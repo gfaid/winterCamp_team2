@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@theme{
+  --font-sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --color-navy:#14224a;--color-navy2:#1f3168;--color-ink:#18213a;--color-sub:#566079;--color-line:#e2e6f0;--color-tint:#f4f6fb;
+  --color-blue:#2456e6;--color-bluebg:#eaf0ff;--color-violet:#6d3fd1;--color-violetbg:#f3eeff;--color-comp:#b08cf2;
+  --color-red:#cf3137;--color-redbg:#fdeeee;--color-amber:#7a4e00;--color-amberbg:#fff3d6;--color-green:#0c7a4d;--color-greenbg:#e6f6ee;
+}
+:root{color-scheme:light}
+*{min-width:0}
+body{margin:0;background:#fff;color:var(--color-ink);font-family:var(--font-sans);font-size:15px;line-height:1.55;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word;font-feature-settings:"tnum"}
+button,select,input[type=checkbox],input[type=file]{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:2px solid var(--color-blue);outline-offset:2px}
+.card{border:1px solid var(--color-line);border-radius:12px;background:#fff;padding:20px}
+.field{height:44px;width:100%;border:1px solid #cbd2e1;border-radius:8px;padding:0 12px;font-size:16px;background:#fff;color:var(--color-ink)}
+textarea.field{height:auto;padding:10px 12px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.primary{background:var(--color-blue);color:#fff}.primary:hover:not(:disabled){background:#1b46c4}
+.ai{background:var(--color-violet);color:#fff}.ai:hover:not(:disabled){background:#5a31b3}
+.line{border:1px solid #cbd2e1;background:#fff;color:var(--color-ink)}.line:hover:not(:disabled){background:var(--color-tint)}
+.danger{background:var(--color-red);color:#fff}.ghost{color:var(--color-blue)}.ghost:hover{text-decoration:underline}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:left;font-weight:600;color:var(--color-sub);padding:10px 12px;border-bottom:1px solid #cbd2e1;white-space:nowrap;background:#fff}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--color-line);vertical-align:top}.tbl tr:last-child td{border-bottom:0}.num{text-align:right!important;white-space:nowrap}
+.scroll{overflow-x:auto}
+.recharts-text{font-size:12px;fill:#566079}
+.recharts-wrapper :focus{outline:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
