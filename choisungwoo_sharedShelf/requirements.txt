@@ -1,3 +1,0 @@
-opencv-contrib-python>=4.8
-pytest>=8
-pillow>=10
