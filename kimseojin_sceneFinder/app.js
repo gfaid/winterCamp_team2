@@ -122,13 +122,14 @@ async function play(el) { if (playing?.el === el) return; stop(); const s = S.sc
   try { await load(v, s); if (playing === me) await v.play() } catch (e) { if (playing === me && e?.name !== 'AbortError' && e?.name !== 'NotAllowedError') (window.playTrouble || (() => toast('이 영상을 재생하지 못했어요.')))(s, v, e) } }
 const openFilm = (id, start) => openFeed(filmShorts(id).map(s => s.id), S.movies[id].title, start, id);
 function openFeed(ids, label, start, back) { if (!ids) { S.order = shuffled(); if (start) S.order = [start, ...S.order.filter(i => i !== start)] } start ||= (ids || S.order)[0]; S.feed = ids ? { ids, label, back } : null; feedKey = ''; if (location.hash === '#shorts') { drawFeed(start); } else { S.start = start; location.hash = 'shorts' } }
-const kwFeed = (w, from) => { const ids = shown().filter(s => (s.keywords || []).some(k => norm(k.w) === norm(w))).map(s => s.id); const rest = similar(S.scenes.find(s => s.id === (from || ids[0]))).filter(s => !ids.includes(s.id)).slice(0, 5).map(s => s.id);
-  const own = from ? ids.filter(i => i !== from) : ids; openFeed([...own, ...rest], w + ', 이어지는 장면', own[0] || rest[0]) };
+// 키워드를 누르면 영상을 틀지 않고 그 단어로 검색한 결과를 보여준다
+function kwSearch(w) { const run = () => { $('q').value = w; for (const i of ['f-emo', 'f-sit', 'f-film']) $(i).value = ''; const h = textHits(w); setHits(w, h, h.length ? h.length + '개 장면을 찾았어요.' : '아직 이 단어로 연결된 장면이 없어요.') };
+  if (!$('v-home').hidden) return run(); addEventListener('hashchange', run, { once: true }); location.hash = 'home' }
 function similar(s) { if (!s) return []; const ks = new Set(s.keywords.map(k => norm(k.w))); return shown().filter(x => x.id !== s.id).map(x => ({ x, p: (x.emotion === s.emotion) * 3 + (x.situation === s.situation) * 3 + (x.movieId !== s.movieId) * 2 + x.keywords.filter(k => ks.has(norm(k.w))).length * 4 })).sort((a, b) => b.p - a.p).map(o => o.x) }
 $('feedbar').lastChild.onclick = () => S.feed?.back ? location.hash = 'film-' + S.feed.back : openFeed(null);
 feedEl.addEventListener('click', e => { const b = e.target.closest('button'), el = e.target.closest('.short'); if (!el) return; const s = S.scenes.find(x => x.id === el.dataset.id);
   if (!b) { const v = mediaOf(el, s); if (!el.querySelector('.spo')) v.paused ? v.play().catch(() => {}) : v.pause(); return }
-  if (b.dataset.kw) return kwFeed(b.dataset.kw, s.id); const a = b.dataset.a;
+  if (b.dataset.kw) { S.start = s.id; return kwSearch(b.dataset.kw) } const a = b.dataset.a;
   if (a === 'like' || a === 'save') { const k = a === 'like' ? 'likes' : 'saved', on = !S.me[k][s.id]; S.me[k] = { ...S.me[k], [s.id]: on }; b.setAttribute('aria-pressed', on); saveMe() }
   if (a === 'open' || a === 'seen') { if (a === 'seen') { S.me.seen = { ...S.me.seen, [s.movieId]: true }; saveMe() } if (playing) playing.open = true; el.querySelector('.spo').remove(); mediaOf(el, s).play().catch(() => {}) }
   if (a === 'movie') return openMovie(s.movieId, s); if (a === 'ask') askSheet(s); if (a === 'word') wordSheet(s); if (a === 'more') moreSheet(s);
@@ -155,7 +156,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-play
   if (b.dataset.movie) return openMovie(b.dataset.movie);
   if (b.dataset.play && filmId()) return openFilm(filmId(), b.dataset.play);
   if (b.dataset.play) { const id = b.dataset.play, l = current().map(s => s.id); openFeed(S.hits && l.includes(id) ? l : null, S.hits && l.includes(id) ? $('rtitle').textContent : '', id) }
-  else if (b.dataset.kw) { const ids = textHits(b.dataset.kw); ids.length ? kwFeed(b.dataset.kw) : toast('아직 이 단어로 연결된 장면이 없어요.') }
+  else if (b.dataset.kw) kwSearch(b.dataset.kw);
   else if (b.dataset.film) openFilm(b.dataset.film);
   else { const m = b.dataset.seen; S.me.seen = { ...S.me.seen, [m]: !S.me.seen[m] }; b.setAttribute('aria-pressed', S.me.seen[m]); saveMe(); draw() } });
 
