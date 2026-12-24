@@ -58,7 +58,7 @@ function drawHome() {
   drawCards() }
 function current() { let l = S.hits ? S.hits.map(id => S.scenes.find(s => s.id === id)).filter(s => s && shown().includes(s)) : shown();
   const e = $('f-emo').value, t = $('f-sit').value, m = $('f-film').value; return l.filter(s => (!e || s.emotion === e) && (!t || s.situation === t) && (!m || s.movieId === m)) }
-function drawCards() { const l = current(); $('cards').innerHTML = l.map(card).join(''); $('clear').hidden = !S.hits;
+function drawCards() { const l = current(); $('cards').innerHTML = l.map(s => card(s)).join(''); $('clear').hidden = !S.hits;
   if (!l.length && !S.hits || !l.length && !$('rnote').textContent) $('rnote').textContent = !S.loaded ? '장면을 불러오는 중이에요.' : S.hits ? '맞는 장면이 없어요.' : '공개된 장면이 아직 없어요. '; else if (!S.hits) $('rnote').textContent = '' }
 function setHits(q, list, note) { S.hits = list.map(x => x.s.id); S.why = Object.fromEntries(list.map(x => [x.s.id, x.why])); $('rtitle').textContent = q; $('rnote').textContent = note || ''; drawCards(); $('results').scrollIntoView({ behavior: 'smooth' }) }
 $('find').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (!q) return $('q').focus(); const h = textHits(q); if (!h.length && S.sample) return $('aifind').click(); setHits(q, h, h.length ? h.length + '개 장면을 찾았어요.' : '') };
