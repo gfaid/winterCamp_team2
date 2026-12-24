@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>Scene Finder</title>
+<meta name="claude:search" content="영화에서 나온 단어로 장면을 찾아 세로 쇼츠로 넘겨보는 다크 톤 웹사이트. 공개 라이선스 단편 영화 세 편의 장면을 키워드로 검색하고, 무작위 쇼츠로 보다가 영화 전체로 이어 볼 수 있다. 관리 화면에서 영화를 등록하고 AI 분석, 편집, 삭제를 체험할 수 있다. Movie scene search, keyword shorts feed.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0d;--up:#19191b;--line:#303034;--ink:#f6f5f2;--dim:#b3b1ab;--hot:#ff5846;--kw:"Black Han Sans","Noto Sans KR",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+input,select,textarea{background:#101011;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px;width:100%}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--kw);font-weight:400;line-height:1.12;margin:0;text-wrap:balance}h2{font-size:28px}p{margin:0}
+.btn{background:var(--hot);color:#190300;font-weight:700;border-radius:8px;min-height:46px;padding:0 18px}.btn.q{background:#2a2a2d;color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.dim{color:var(--dim)}.sm{font-size:14px}
+.view{flex:1;overflow-y:auto;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:40px max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;align-items:center;gap:24px;padding:0 max(16px,4vw);height:58px;flex:none;background:#0c0c0d;z-index:5}
+header>a{font:24px/1 var(--kw);color:var(--ink);text-decoration:none;white-space:nowrap}
+nav{display:flex;gap:4px;margin-left:auto}nav a{color:var(--dim);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500}nav a[aria-current]{color:var(--ink);background:#29292c}
+@media(max-width:600px){header{height:50px;justify-content:center}nav{order:9}nav{position:static}body{padding-bottom:58px}nav{position:fixed;inset:auto 0 0;height:58px;background:#0c0c0d;border-top:1px solid var(--line);margin:0;padding:4px 8px;z-index:6}nav a{flex:1;text-align:center;padding:10px 4px}}
+#aikey{font-size:14px;white-space:nowrap}@media(max-width:600px){#aikey{position:absolute;right:10px;border:0;padding:0 6px;color:var(--dim)}header{justify-content:flex-start}}
+</style></head><body>
+<header><a href="#home">SCENE FINDER</a><nav aria-label="메뉴"><a href="#home">홈</a><a href="#shorts">쇼츠</a><a href="#films">영화</a><a href="#studio">관리</a></nav><button id="aikey" class="pill">AI 연결</button></header>
+
+<style>
+#hero{position:relative;min-height:min(78vh,680px);display:flex;align-items:flex-end;isolation:isolate;overflow:hidden}
+#hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;z-index:-2;transition:opacity .35s}
+#hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0c0c0d33 10%,#0c0c0dcc 58%,#0c0c0d 98%)}
+#hero .wrap{width:100%;margin:0 auto;padding-block:32px 24px}#hero h1{font-size:clamp(34px,6vw,52px);margin-bottom:18px;max-width:12em}
+#find{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;max-width:760px}#find input{background:#000c;border-color:#8a8882;min-height:52px}#find .btn{min-height:52px}
+#wall{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:22px;align-items:baseline}
+#wall button,.kws button{font-family:var(--kw);line-height:1.25;min-height:44px;text-align:start}#wall button:hover,.kws button:hover{color:var(--hot)}
+@media(max-width:600px){#find{grid-template-columns:1fr 1fr}#find input{grid-column:1/-1}#wall{gap:0 18px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:28px 18px;margin-top:20px}
+.card{text-align:start;display:block;width:100%}.card .im{position:relative;display:block;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#222}.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}.card:hover img{transform:scale(1.04)}
+.card .im b{position:absolute;right:8px;bottom:8px;background:#000c;border-radius:5px;padding:1px 7px;font-size:13px;font-weight:500}.card .im i{position:absolute;left:8px;top:8px;background:#000c;border-radius:5px;padding:1px 7px;font-size:13px;font-style:normal}
+.card strong{display:block;font:22px/1.25 var(--kw);margin-top:10px}.card span.sm{display:block}.card .why{color:#ffb4aa}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pill{border:1px solid var(--line);border-radius:99px;min-height:44px;padding:0 15px}.pill[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+#filters{margin-top:16px}#filters select{width:auto;border-radius:99px}
+</style>
+<main class="view" id="v-home">
+ <section id="hero"><img id="heroimg" src="thumbs/dream-8.jpg" alt=""><div class="wrap">
+  <h1>단어 하나로 떠오르는 영화 장면</h1>
+  <form id="find"><input id="q" aria-label="장면 검색" placeholder="빨간 버튼, 로도스의 거상, 믿었던 사람에게 실망한 날" autocomplete="off"><button class="btn q">단어로 찾기</button><button class="btn" type="button" id="aifind">AI로 찾기</button></form>
+  <div id="wall" aria-label="영화에서 나온 키워드"></div></div></section>
+ <section class="wrap" id="results"><h2 id="rtitle">모든 장면</h2><p class="dim" id="rnote" role="status"></p><div class="row" id="filters"><select id="f-emo" aria-label="감정"></select><select id="f-sit" aria-label="상황"></select><select id="f-film" aria-label="영화"></select><button class="pill" id="clear" hidden>검색 지우기</button></div><div class="grid" id="cards"></div></section>
+</main>
+
+<style>
+#v-shorts{overflow-y:auto;scroll-snap-type:y mandatory;background:#000;overscroll-behavior:contain}
+.short{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;justify-content:center;overflow:hidden}
+.stage{position:relative;height:100%;width:min(100%,calc((100vh - 58px)*.5625));background:#000;overflow:hidden;isolation:isolate}
+.stage>.bg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(22px) brightness(.42);z-index:-1}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 36%}.yt{position:absolute;left:0;right:0;top:36%;transform:translateY(-36%);aspect-ratio:16/9;background:#000}.yt img,.yt iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;pointer-events:none}.yt iframe{opacity:0;transition:opacity .2s}.yt.on iframe{opacity:1}.stage.fill video{object-fit:cover;object-position:50% 50%}
+.ctx{position:absolute;top:18px;left:16px;right:16px;font:24px/1.25 var(--kw);text-shadow:0 1px 10px #000;pointer-events:none}.ctx small{display:block;font:500 14px/1.5 "Noto Sans KR",sans-serif;color:#e2e0da}
+.cue{position:absolute;left:16px;right:16px;top:57%;text-align:center;font-weight:700;font-size:18px;line-height:1.45;pointer-events:none}.cue span{background:#000b;padding:3px 9px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.info{position:absolute;left:16px;right:76px;bottom:18px}.info p{font-size:14px;color:#e2e0da;margin-bottom:6px}.kws{display:flex;flex-wrap:wrap;gap:0 16px}.info .kws button{font-size:23px;text-shadow:0 1px 8px #000}
+.info::before{content:"";position:absolute;inset:-90px -76px -18px -16px;background:linear-gradient(#0000,#000d 60%);z-index:-1;pointer-events:none}
+.rail{position:absolute;right:8px;bottom:18px;display:grid;gap:6px}.rail button{width:58px;min-height:52px;font-size:13px;line-height:1.3;display:grid;justify-items:center;align-content:center;gap:2px;text-shadow:0 1px 5px #000}.rail svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.rail [aria-pressed=true]{color:var(--hot)}.rail [aria-pressed=true] svg{fill:currentColor}
+.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#fff3}.bar i{display:block;height:100%;width:0;background:var(--hot)}
+.spo{position:absolute;inset:0;background:#0c0c0df2;display:grid;align-content:center;justify-items:center;gap:12px;padding:28px;text-align:center;z-index:3}
+.tapsnd{position:absolute;top:92px;right:12px;background:#000b;border-radius:99px;min-height:44px;padding:0 14px;font-size:14px;z-index:2}
+#feedbar{position:absolute;z-index:4;left:16px;top:70px;background:#0c0c0de6;border-radius:99px;padding:0 6px 0 16px;display:flex;align-items:center;gap:8px;min-height:44px}#feedbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#feedbar button{flex:none;min-height:44px;padding:0 10px;color:var(--hot);font-weight:700}
+@media(max-width:600px){.stage{width:100%}#feedbar{top:58px;max-width:calc(100% - 32px)}#v-shorts:has(+ #feedbar:not([hidden])) .ctx{top:62px}.tapsnd{top:158px}}
+dialog{border:0;background:var(--up);color:var(--ink);width:min(560px,100%);max-height:86dvh;border-radius:16px;padding:22px;overflow:auto}dialog::backdrop{background:#000a}
+@media(max-width:600px){dialog{margin:auto 0 0;border-radius:16px 16px 0 0;max-width:100%}}
+dialog .top{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:12px}.x{min-width:44px;min-height:44px;font-size:15px;color:var(--dim)}
+.log{display:grid;gap:10px;margin:14px 0}.log p{white-space:pre-wrap;padding:10px 13px;border-radius:10px;background:#242427}.log p.me{background:var(--ink);color:#111;justify-self:end}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.mini{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;width:100%;text-align:start;padding:9px 0;align-items:center}.mini img{width:100%;border-radius:6px;display:block}.mini strong{font:19px/1.25 var(--kw);display:block}
+[data-a=word]{display:none!important}
+</style>
+<main class="view" id="v-shorts" hidden tabindex="0" aria-label="쇼츠 피드"></main>
+<div id="feedbar" hidden><span></span><button>전체 보기</button></div>
+
+<style>
+#v-films h1,#v-studio h1{font-size:40px}#v-films a.card{color:var(--ink);text-decoration:none}
+.cover{display:grid;place-items:center;height:100%;padding:26px 14px;text-align:center;font:clamp(20px,2.2vw,27px)/1.2 var(--kw);background:hsl(var(--h) 48% 27%);color:#fff}.mini .im{aspect-ratio:16/9;border-radius:6px;overflow:hidden}.mini .cover{font-size:15px;padding:6px}
+.card img[src*="ytimg"]{transform:scale(1.3)}.card:hover img[src*="ytimg"]{transform:scale(1.36)}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--dim);text-decoration:none;font-size:15px}.back::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);margin-right:8px}
+.about{max-width:42em;margin-top:10px}.words{margin-top:18px}.words .pill{font-size:15px}
+.bar2{margin-top:36px;border-top:1px solid var(--line);padding-top:24px}.bar2 h2{margin-right:auto}.credit{margin-top:36px}
+</style>
+<main class="view" id="v-films" hidden><div class="wrap"><section id="filmhome"><h1>영화</h1><div class="grid" id="filmlist"></div></section><section id="filmpage" hidden></section></div></main>
+
+<style>
+.studio{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;margin-top:26px}@media(max-width:900px){.studio{grid-template-columns:1fr}}
+#reg{display:grid;gap:12px;background:var(--up);border-radius:14px;padding:22px;align-self:start}#reg label,.ed label{display:grid;gap:4px;font-size:14px;color:var(--dim)}#reg label>*,.ed label>*{color:var(--ink);font-size:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.job{padding:16px 0;border-bottom:1px solid var(--line)}.job h3{font-size:24px}.job .row{margin-top:10px}.job .btn{min-height:44px;padding:0 14px;font-size:15px}.pg{height:6px;background:#2d2d30;border-radius:9px;overflow:hidden;margin:10px 0 4px}.pg i{display:block;height:100%;background:var(--hot)}
+.ed{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:10px}.ed .kw{display:flex;flex-wrap:wrap;gap:6px}.ed .kw button{background:#2a2a2d;border-radius:99px;min-height:44px;padding:0 14px}
+#dbt{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;width:100%}td,th{text-align:start;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;min-width:90px;max-width:320px}th{color:var(--dim);font-weight:500}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:78px;background:var(--ink);color:#111;padding:11px 18px;border-radius:10px;z-index:20;max-width:92vw;font-weight:500}
+</style>
+<main class="view" id="v-studio" hidden><div class="wrap"><h1>영화 등록과 AI 분석</h1><p class="dim">영화를 등록하면 AI가 장면을 나누고 키워드를 뽑아요. 마음껏 등록하고 지워봐도 돼요. 바꾼 내용은 내 화면에서만 보이고, 새로고침하면 처음으로 돌아가요.</p>
+<p id="nodb" class="dim" hidden></p>
+<div class="studio"><form id="reg"><h2>새 영화</h2>
+<label>제목<input id="r-title" required maxlength="80"></label>
+<div class="two"><label>개봉 연도<input id="r-year" inputmode="numeric" maxlength="4"></label><label>장르<input id="r-genre" maxlength="40"></label></div>
+<label>이용 권리<select id="r-lic"><option value="none">아직 확인 안 함 (공개 불가)</option><option value="pd">퍼블릭 도메인</option><option value="cc">CC 라이선스</option><option value="ok">이용 허락 받음</option></select></label>
+<label>권리 근거 또는 출처<input id="r-credit" maxlength="200" placeholder="예: 권리자 이름, 라이선스 주소"></label>
+<label>영화 파일 (MP4, WebM)<input id="r-file" type="file" accept="video/mp4,video/webm" required></label>
+<label>자막 파일 (SRT, VTT, 있으면 대사 키워드까지 뽑아요)<input id="r-sub" type="file" accept=".srt,.vtt,text/vtt"></label>
+<button class="btn" id="r-go">등록</button><p class="sm dim" id="r-note">영상은 어디에도 올라가지 않고 내 기기에서만 열려요. AI 분석은 Gemini를 연결하면 쓸 수 있고, 이때 장면 사진과 자막만 Google로 보내요. 무료 키로 보낸 내용은 Google 제품 개선에 쓰일 수 있으니 개인 영상은 분석하지 마세요.</p></form>
+<section><h2>등록된 영화</h2><div id="jobs"></div></section></div>
+<section style="margin-top:48px"><h2>데이터베이스</h2><div id="dbt"></div><div class="scroll" id="dbv"></div></section></div></main>
+
+<style>
+.where{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:8px}.where>span:first-child{white-space:nowrap}.where .pill{background:#000a;border-color:#fff8;font-size:14px;padding:0 13px;white-space:nowrap}
+.track{position:relative;flex:1;height:4px;border-radius:9px;background:#fff5}.track i{position:absolute;top:-2px;height:8px;border-radius:9px;background:var(--hot)}
+#v-watch h1{font-size:32px;margin-bottom:16px}.screen{position:relative;aspect-ratio:16/9;max-height:58vh;width:min(100%,calc(58vh*16/9));margin:auto;background:#000;border-radius:10px;overflow:hidden}.screen video,.screen iframe{width:100%;height:100%;display:block;border:0}
+.resume{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#19191bf5;border-radius:12px;padding:10px 12px 12px 16px;overflow:hidden;width:max-content;max-width:calc(100% - 24px);z-index:2}.resume p{font-weight:500}.resume .btn{min-height:44px;flex:none}.resume i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--hot);transform-origin:left;animation:drain 5s linear forwards}@keyframes drain{to{transform:scaleX(0)}}
+.wcue{min-height:28px;text-align:center;font-weight:700;margin:12px 0}.marks{position:relative;height:44px;margin-bottom:6px}.marks::before{content:"";position:absolute;left:0;right:0;top:19px;height:6px;border-radius:9px;background:#333337}
+.marks button{position:absolute;top:0;height:44px;min-width:8px}.marks button::after{content:"";position:absolute;left:1px;right:1px;top:15px;height:14px;border-radius:4px;background:#8b8983}.marks button:hover::after{background:#fff}.marks .from::after{background:var(--hot)}.marks>i{position:absolute;top:8px;width:3px;height:28px;margin-left:-1px;background:#fff;border-radius:3px;z-index:1;pointer-events:none}
+</style>
+<main class="view" id="v-watch" hidden></main>
+
+<dialog id="sheet" aria-labelledby="shtitle"><div class="top"><h2 id="shtitle"></h2><button class="x" id="shx">닫기</button></div><div id="shbody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="data.js"></script><script src="youtube.js"></script><script src="watch.js"></script><script src="app.js"></script><script src="studio.js"></script><script src="search.js"></script><script src="gemini.js"></script>
+</body></html>
