@@ -1,0 +1,11 @@
+# API 키가 든 파일은 깃허브에 올리지 않는다
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*credential*
+*apikey*
+*api_key*
+키*.txt
+__pycache__/
