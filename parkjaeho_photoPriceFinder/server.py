@@ -44,10 +44,10 @@ SHOPS = [
 ]
 
 # ---------- 가격 읽기 ----------
-SIGNS = {"$": "USD", "US$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "￥": "JPY", "₩": "KRW", "￦": "KRW",
+SIGNS = {"$": "USD", "US$": "USD", "HK$": "HKD", "NT$": "TWD", "A$": "AUD", "C$": "CAD", "S$": "SGD", "元": "CNY", "위안": "CNY", "€": "EUR", "£": "GBP", "¥": "JPY", "￥": "JPY", "₩": "KRW", "￦": "KRW",
          "원": "KRW", "엔": "JPY", "円": "JPY", "달러": "USD", "유로": "EUR", "파운드": "GBP"}
-CODES = "KRW|USD|EUR|GBP|JPY|CNY|HKD|TWD"
-MONEY = re.compile(rf"(?:(US\$|[$€£¥￥₩￦]|{CODES})\s?)?(\d[\d.,]*\d|\d)(?:\s?(원|엔|円|달러|유로|파운드|€|£|{CODES}))?")
+CODES = "KRW|USD|EUR|GBP|JPY|CNY|HKD|TWD|AUD|CAD|CHF|SGD|NZD|SEK|DKK|NOK|THB"
+MONEY = re.compile(rf"(?:((?:US|HK|NT|[ACS])\$|[$€£¥￥₩￦]|{CODES})\s?)?(\d[\d.,]*\d|\d)(?:\s?(원|엔|円|元|위안|달러|유로|파운드|€|£|{CODES}))?")
 
 
 def amount(text: str, currency: str = "") -> float:
@@ -352,6 +352,14 @@ def alike(ids: list[str]) -> dict:
         return {"items": [x for found in pool.map(one, [i for i in ids if re.fullmatch(r"\d{1,9}", i)][:2]) for x in found]}
 
 
+def exchange() -> dict:
+    """외화 1단위가 몇 원인지 받아 온다. 하루에 한 번 바뀌는 값이라 한 시간 동안 기억해 둔다."""
+    data = call("https://open.er-api.com/v6/latest/USD", 15)
+    won = data["rates"]["KRW"]
+    day = time.strftime("%Y-%m-%d", time.gmtime(data.get("time_last_update_unix", time.time()) + 9 * 3600))
+    return {"date": day, **{code: won / value for code, value in data["rates"].items() if value and code != "KRW"}}
+
+
 def careful(make, fallback):
     """페이지 하나가 이상해도 나머지 결과는 살린다."""
     try:
@@ -484,6 +492,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(200, alike(strings("alike")))
         if self.path == "/shop":
             return self.reply(200, shops(strings("queries")))
+        if self.path == "/fx":
+            found = careful(lambda: remember("fx", exchange, 3600), None)
+            return self.reply(200, found) if found else self.reply(502, {"error": "network"})
         if self.path == "/page":
             return self.reply(200, pages(strings("urls")))
         if self.path == "/img":

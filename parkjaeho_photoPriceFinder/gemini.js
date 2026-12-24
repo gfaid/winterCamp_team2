@@ -192,6 +192,7 @@ if (!window.claude) {
   };
   const shop = {
     search: async (queries, signal) => (await ours('/shop', { queries }, signal)).shops,
+    fx: () => ours('/fx', {}),
     alike: async (ids, signal) => (await ours('/shop', { alike: ids }, signal)).items || [],
     pages: async (urls, signal) => (await ours('/page', { urls }, signal)).pages,
     image: async (url, signal) => { try { const r = await post('/img', { url }, signal); return r.ok ? await small(await r.blob()) : null } catch { return null } },
