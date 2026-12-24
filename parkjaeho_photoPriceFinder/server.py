@@ -339,6 +339,19 @@ def shops(queries: list[str]) -> dict:
         return {"shops": list(pool.map(one, SHOPS))}
 
 
+def alike(ids: list[str]) -> dict:
+    """크림이 상품 사진으로 찾은 유사 상품을 읽는다. 이름이 아니라 생김새가 닮은 제품을 찾을 때 쓴다."""
+    def one(pid):
+        shop = ("KREAM", "https://kream.co.kr/products/image-search/", r"/products/\d+$", False)
+        items = remember("like " + pid, lambda: careful(lambda: read_shop(shop, pid), {"items": []}))["items"]
+        for item in items:  # 품번과 영문 이름이 앞에 붙어 나와서 한글 이름만 남긴다
+            korean = re.search(r"(?:\(W\)\s)?[가-힣].*$", item["title"])
+            item["title"] = korean.group(0) if korean else item["title"]
+        return items
+    with ThreadPoolExecutor(2) as pool:
+        return {"items": [x for found in pool.map(one, [i for i in ids if re.fullmatch(r"\d{1,9}", i)][:2]) for x in found]}
+
+
 def careful(make, fallback):
     """페이지 하나가 이상해도 나머지 결과는 살린다."""
     try:
@@ -467,6 +480,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == "/lens":
             key = (self.headers.get("X-Lens-Key") or "").strip()
             return self.reply(*lens(key, body)) if key and key.isascii() else self.reply(401, {"error": "no_key"})
+        if self.path == "/shop" and strings("alike"):
+            return self.reply(200, alike(strings("alike")))
         if self.path == "/shop":
             return self.reply(200, shops(strings("queries")))
         if self.path == "/page":
