@@ -19,7 +19,7 @@ python server.py
 1. [Google AI Studio](https://aistudio.google.com/apikey)에서 만든 Gemini 키 (사진 분석)
 2. [Tavily](https://app.tavily.com)에서 만든 키 (웹 검색, 월 1,000회 무료, 2026년 12월 기준). 사진 한 장에 약 9~10회를 씁니다.
 
-새로 만든 Gemini 키에는 무료 웹 검색이 없어서 검색은 Tavily가 맡습니다. Tavily는 브라우저에서 직접 부르면 막혀서 `server.py`가 대신 부릅니다. 그래서 `index.html`만 열거나 깃허브 페이지로 접속하면 웹 검색은 되지 않습니다. 키는 그 브라우저에만 저장됩니다. **키를 이 저장소의 파일에 적지 마세요.**
+새로 만든 Gemini 키에는 무료 웹 검색이 없어서 검색은 Tavily가 맡습니다. Tavily는 브라우저에서 직접 부르면 막혀서 `server.py`가 대신 부릅니다. 그래서 `index.html`만 열거나, 중간 서버를 연결하지 않은 깃허브 페이지에서는 웹 검색이 되지 않습니다. 키는 그 브라우저에만 저장됩니다. **키를 이 저장소의 파일에 적지 마세요.**
 
 ## 찾는 순서
 
@@ -55,15 +55,16 @@ python server.py
 - `gemini.js`: Gemini와 검색 서버 연결
 - `match.js`: 상품 사진 비교
 - `server.py`: 내 컴퓨터에서 실행하는 검색 서버
-- `lens-worker.js`: 인터넷에 배포하는 검색, 구글 렌즈 중간 서버 (Cloudflare Workers용)
+- `search-worker.js`: 인터넷 홈페이지용 중간 서버 (Cloudflare Workers용)
+- `web-shop.js`: 중간 서버가 가져온 쇼핑몰 페이지를 브라우저에서 분석
 
-## 깃허브 페이지에서도 검색되게 하기, 구글 렌즈 켜기 (선택)
+## 홈페이지(깃허브 페이지)에서도 가격까지 검색되게 하기
 
-깃허브 페이지는 검색 서비스에 직접 접속할 수 없어서 작은 중간 서버가 필요합니다. 배포하면 웹 검색과 구글 렌즈가 함께 켜집니다. 렌즈는 사진 한 장에 SerpApi 검색을 1회 쓰고, 무료 한도는 월 250회입니다(2026년 12월 기준).
+깃허브 페이지는 화면만 보여줄 수 있어서, 다른 사이트를 대신 읽어 주는 작은 중간 서버가 필요합니다. 연결하기 전에는 사진에서 제품 이름을 추정하고 쇼핑몰 검색 화면으로 이어 줍니다.
 
-1. [SerpApi](https://serpapi.com)에서 키를 만듭니다.
-2. [Cloudflare](https://dash.cloudflare.com)의 Workers에서 새 Worker를 만들고 `lens-worker.js` 내용을 붙여넣어 배포합니다.
-3. Worker 설정의 변수에 `SERPAPI_KEY`를 **Secret**으로 넣습니다. 키는 저장소에 적지 않습니다.
-4. `gemini.js` 맨 위쪽의 `LENS_URL`에 Worker 주소를 넣습니다. 주소는 공개되어도 되지만, 방문자 모두가 같은 무료 한도를 씁니다.
+1. [Cloudflare](https://dash.cloudflare.com)에 무료로 가입하고 Workers에서 새 Worker를 만듭니다.
+2. 코드 편집 화면의 내용을 지우고 `search-worker.js` 내용을 붙여넣어 배포합니다. **키는 넣지 않습니다.**
+3. 나온 주소(`https://이름.계정.workers.dev`)를 `gemini.js`의 `SERVER_URL`에 적습니다. 주소는 공개되어도 됩니다. 적기 전에는 홈페이지의 "검색 서버 연결" 칸에 넣어 시험할 수 있습니다.
 
-올린 사진은 이 서버를 거쳐 SerpApi로 전송됩니다.
+Gemini, Tavily, SerpApi 키는 방문자가 각자 자기 것을 화면에 넣습니다. Tavily와 SerpApi 키는 중간 서버를 거쳐 해당 서비스로만 전달되고, 서버는 저장하거나 기록하지 않습니다. 구글 렌즈를 켜면 올린 사진도 이 서버를 거쳐 SerpApi로 전송됩니다.
+
