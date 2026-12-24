@@ -22,6 +22,10 @@ if (!window.claude) {
   const LOCAL = PROXY === '/api'; // server.py로 열면 키 없이도 웹 검색이 되고, 쇼핑몰 직접 검색과 사진 비교도 된다
   const post = (path, body, signal) => fetch(path, { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const SERVER = '검색 서버에 연결하지 못했어요. server.py 창이 켜져 있는지 확인해 주세요.';
+  const LSTORE = 'photo-price-lens-key';
+  let lmem = '';
+  const getL = () => { try { return localStorage.getItem(LSTORE) || lmem } catch { return lmem } };
+  const setL = k => { lmem = k; try { k ? localStorage.setItem(LSTORE, k) : localStorage.removeItem(LSTORE) } catch {} };
   const gone = new Set(); // 이 키로 안 열린 모델
 
   const ERR = {
@@ -173,6 +177,14 @@ if (!window.claude) {
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
     return new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
   }
+  // 구글 렌즈: 내 컴퓨터의 server.py가 대신 물어본다
+  const LERR = { 401: '구글 렌즈(SerpApi) 키가 맞지 않아요.', 403: '구글 렌즈(SerpApi) 키가 맞지 않아요.', 429: '구글 렌즈 무료 검색을 이번 달에 다 썼어요.' };
+  const lensCall = (body, signal) => fetch('/lens', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'X-Lens-Key': getL() }, body: JSON.stringify(body) });
+  async function lensLocal(blob, signal) {
+    const r = await lensCall({ image: await b64(await shrink(blob)) }, signal);
+    if (!r.ok) throw { lens: LERR[r.status] || `구글 렌즈에 연결하지 못했어요. (${r.status})` };
+    return (await r.json()).items.map(x => ({ ...x, blob: x.image ? toBlob(x.image) : null, image: x.thumb }));
+  }
   const ours = async (path, body, signal) => {
     let r; try { r = await post(path, body, signal) } catch (e) { throw e.name === 'AbortError' ? { code: 'cancelled' } : { say: SERVER } }
     if (!r.ok) throw { say: '이 폴더의 server.py가 옛 버전이에요. 새로 받은 폴더에서 다시 실행해 주세요.' };
@@ -182,7 +194,8 @@ if (!window.claude) {
     search: async (queries, signal) => (await ours('/shop', { queries }, signal)).shops,
     pages: async (urls, signal) => (await ours('/page', { urls }, signal)).pages,
     image: async (url, signal) => { try { const r = await post('/img', { url }, signal); return r.ok ? await small(await r.blob()) : null } catch { return null } },
-    web
+    web,
+    get lens() { return getL() ? lensLocal : null }
   };
 
   window.claude = { standalone: true, shop: LOCAL ? shop : null, lens: LENS_URL ? lens : null, use: async () => getKey() ? sample : null };
@@ -198,9 +211,11 @@ if (!window.claude) {
       used = m; if (g !== 404) break;
     }
     const t = PROXY ? await ping(PROXY, getT() ? { 'X-Search-Key': getT() } : {}, { query: '무신사' }) : -1;
+    let eye = '';
+    if (LOCAL) eye = ' / 구글 렌즈: ' + (getL() ? await lensCall({ check: true }).then(async r => r.ok ? `정상 (이번 달 ${(await r.json()).left}회 남음)` : LERR[r.status] || `오류 (${r.status})`, () => '연결 안 됨') : '키를 넣으면 켜져요');
     let malls = '';
     if (LOCAL) malls = ' / 쇼핑몰: ' + await shop.search(['칼하트 WIP OG 액티브 자켓', 'OG ACTIVE JACKET']).then(L => L.map(s => `${s.store} ${s.items.length ? s.items.length + '개' : '직접 검색 안 됨'}`).join(', '), e => e.say || '확인 못 함');
-    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / 웹 검색: ${t < 0 ? 'server.py로 열어야 돼요' : word(t, !!getT() || LOCAL)}${malls}`);
+    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / 웹 검색: ${t < 0 ? 'server.py로 열어야 돼요' : word(t, !!getT() || LOCAL)}${eye}${malls}`);
   }
 
   const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need') } };
@@ -218,5 +233,10 @@ if (!window.claude) {
     $('tform').onsubmit = e => { e.preventDefault(); const k = $('tkey').value.trim(); if (!k) return; setT(k); $('tkey').value = ''; $('msg').textContent = ''; tshow() };
     $('tdel').onclick = () => { setT(''); tshow() };
     tshow();
+    $('lenskey').hidden = !LOCAL;
+    const lshow = () => { $('loff').hidden = !!getL(); $('lon').hidden = !getL() };
+    $('lform').onsubmit = e => { e.preventDefault(); const k = $('lkey').value.trim(); if (!k) return; setL(k); $('lkey').value = ''; lshow() };
+    $('ldel').onclick = () => { setL(''); lshow() };
+    lshow();
   });
 }

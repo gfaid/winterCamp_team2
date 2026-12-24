@@ -4,9 +4,11 @@
   /api   웹 검색(Tavily). 키가 없으면 키 없이 쓰는 무료 방식으로 검색한다
   /shop  국내 쇼핑몰 검색 화면에서 상품 목록을 읽는다
   /page  상품 페이지가 열리는지 확인하고 이름, 가격, 사진, 품절 여부를 읽는다
+  /lens  구글 렌즈(SerpApi)로 같은 사진이 실린 페이지를 찾는다. 키를 넣었을 때만 쓴다
   /img   사진 비교에 쓸 상품 사진을 가져온다
 사이트의 자동 접근 규칙(robots.txt)이 막은 페이지는 읽지 않는다. 키는 저장하거나 출력하지 않는다.
 """
+import base64
 import gzip
 import html
 import ipaddress
@@ -18,13 +20,14 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import quote, urlencode, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 PORT = 8000
@@ -325,7 +328,7 @@ def shops(queries: list[str]) -> dict:
     def one(shop):
         found, state = {}, "ok"
         for query in queries[:4]:
-            result = remember(f"shop {shop[0]} {query}", lambda: read_shop(shop, query))
+            result = remember(f"shop {shop[0]} {query}", lambda: careful(lambda: read_shop(shop, query), {"store": shop[0], "state": "fail", "items": []}))
             state = result["state"]
             for item in result["items"]:
                 found.setdefault(item["url"], item)
@@ -336,9 +339,17 @@ def shops(queries: list[str]) -> dict:
         return {"shops": list(pool.map(one, SHOPS))}
 
 
+def careful(make, fallback):
+    """페이지 하나가 이상해도 나머지 결과는 살린다."""
+    try:
+        return make()
+    except Exception:  # 사이트마다 페이지 모양이 달라 어떤 오류가 날지 미리 알 수 없다
+        return fallback
+
+
 def pages(urls: list[str]) -> dict:
     with ThreadPoolExecutor(8) as pool:
-        return {"pages": list(pool.map(lambda u: remember("page " + u, lambda: read_page(u)), urls[:40]))}
+        return {"pages": list(pool.map(lambda u: remember("page " + u, lambda: careful(lambda: read_page(u), {"url": u, "state": "fail"})), urls[:40]))}
 
 
 def search(key: str, body: dict) -> tuple[int, dict]:
@@ -360,6 +371,72 @@ def search(key: str, body: dict) -> tuple[int, dict]:
         return 502, {"error": "network"}
 
 
+# ---------- 구글 렌즈 ----------
+LENS = "https://serpapi.com"
+
+
+def call(request, timeout: int = 60) -> dict:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.load(response)
+
+
+def thumbnail(url: str):
+    """렌즈 결과에 딸린 작은 사진. 구글과 SerpApi 주소만 받는다."""
+    if not re.match(r"https://(encrypted-tbn\d\.gstatic\.com|serpapi\.com)/", url or ""):
+        return None
+    status, _, kind, body = get(url, 300_000, "image/jpeg,image/png,image/webp")
+    if status != 200 or not re.match(r"image/(jpeg|png|webp)", kind):
+        return None
+    return {"type": kind.split(";")[0], "data": base64.b64encode(body).decode()}
+
+
+def lens(key: str, body: dict) -> tuple[int, dict]:
+    """같은 사진이 실린 페이지를 먼저 찾고, 상품이 적으면 닮은 사진까지 찾는다. 사진 한 장에 검색 1~2회를 쓴다."""
+    try:
+        if body.get("check"):
+            left = call(f"{LENS}/account.json?" + urlencode({"api_key": key}), 20).get("total_searches_left", 0)
+            return 200, {"left": left}
+        photo = base64.b64decode(str(body.get("image", "")), validate=True)
+        if not photo or len(photo) > 490_000:
+            return 413, {"error": "size"}
+        mark = uuid.uuid4().hex
+        form = (f'--{mark}\r\nContent-Disposition: form-data; name="api_key"\r\n\r\n{key}\r\n'
+                f'--{mark}\r\nContent-Disposition: form-data; name="image"; filename="photo.jpg"\r\n'
+                f"Content-Type: image/jpeg\r\n\r\n").encode() + photo + f"\r\n--{mark}--\r\n".encode()
+        image = call(urllib.request.Request(f"{LENS}/image", form, {"Content-Type": f"multipart/form-data; boundary={mark}"})).get("image_id")
+        if not image:
+            return 502, {"error": "upload"}
+        items, seen = [], set()
+        for kind in ("exact_matches", "visual_matches"):
+            query = urlencode({"engine": "google_lens", "type": kind, "image_id": image, "country": "kr", "hl": "ko", "api_key": key})
+            try:
+                found = call(f"{LENS}/search.json?{query}").get(kind) or []
+            except urllib.error.HTTPError:
+                if not items and kind == "visual_matches":
+                    raise
+                continue
+            for m in found[:30]:
+                url = str(m.get("link") or "")
+                if not url.startswith("https://") or url in seen:
+                    continue
+                seen.add(url)
+                cost = m.get("price") if isinstance(m.get("price"), dict) else {"value": m.get("price")}
+                value, currency = sale(str(cost.get("value") or ""))
+                items.append({"title": str(m.get("title") or "")[:200], "store": str(m.get("source") or "")[:60], "url": url,
+                              "price": value, "currency": currency or "KRW", "exact": kind == "exact_matches",
+                              "soldout": m.get("in_stock") is False, "thumb": str(m.get("thumbnail") or "")})
+            if sum(bool(re.search(r"/(products?|goods|item)", i["url"], re.I)) for i in items) >= 4:
+                break  # 같은 사진이 실린 상품이 충분하면 검색 횟수를 아낀다
+        with ThreadPoolExecutor(8) as pool:
+            for item, picture in zip(items, pool.map(lambda i: thumbnail(i["thumb"]), items[:24])):
+                item["image"] = picture
+        return 200, {"items": items[:40]}
+    except urllib.error.HTTPError as e:
+        return e.code, {"error": "lens"}  # 오류 주소에 키가 들어 있어 내용은 돌려주지 않는다
+    except (urllib.error.URLError, OSError, ValueError):
+        return 502, {"error": "network"}
+
+
 # ---------- 화면과 주고받기 ----------
 class Handler(SimpleHTTPRequestHandler):
     def local(self) -> bool:
@@ -376,7 +453,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
-        if not self.local() or "json" not in (self.headers.get("Content-Type") or "") or length > 40_000:
+        if not self.local() or "json" not in (self.headers.get("Content-Type") or "") or length > (900_000 if self.path == "/lens" else 40_000):
             return self.reply(403, {"error": "blocked"})
         try:
             body = json.loads(self.rfile.read(length))
@@ -387,6 +464,9 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == "/api":
             key = (self.headers.get("X-Search-Key") or "").strip()
             return self.reply(*search(key if key.isascii() else "", body))
+        if self.path == "/lens":
+            key = (self.headers.get("X-Lens-Key") or "").strip()
+            return self.reply(*lens(key, body)) if key and key.isascii() else self.reply(401, {"error": "no_key"})
         if self.path == "/shop":
             return self.reply(200, shops(strings("queries")))
         if self.path == "/page":
