@@ -529,11 +529,12 @@ const sell=(i,signal)=>kit()?Promise.allSettled([shopSell(i,signal)]):Promise.al
 사이트마다 사이트 이름과 모델명을 함께 넣어 하나씩 따로 검색하고, 있는 곳은 빠짐없이 넣어.
 상품마다 match를 엄격하게 판단해.
 - exact: 상품 제목이나 설명에서 브랜드와 모델명(또는 품번)이 모두 일치하고 색상도 맞음
-- variant: 같은 모델인데 색상이나 버전, 연식이 다름
+- variant: 같은 모델인데 색상, 워싱, 성별용, 버전, 연식이 다름
 - similar: 단어나 종류만 비슷하거나, 브랜드가 다르거나, 같은 모델이라는 근거가 부족함
 애매하면 exact로 하지 마. official은 그 브랜드가 직접 운영하는 공식 홈페이지일 때만 true야. used는 중고 물품이면 true야.
 score는 같은 제품이라고 확신하는 정도 0~100이야. why에는 판단 근거를 짧게 써. 한 사이트에서 최대 3개, 전체 14개까지 넣어.
 ${SZ?`${wantSize()}`:""}${SIZE}${RULE}{"offers":[{"sizes":["M"],"measure":"","title":"상품명","store":"판매처","url":"https://...","price":"100,000원","currency":"KRW","official":false,"used":false,"soldout":false,"match":"exact","score":95,"why":"품번 일치"}]}`,signal,where.startsWith("중고")?[{q:(i.model||i.q)+(SZ?" "+SZ:""),domains:USEDS},{q:(i.qe||i.q)+" used",domains:USEDS}]:[{q:(i.model||i.q)+" 구매",domains:SHOPS},{q:(i.model||i.q)+" 공식 홈페이지 가격"}]);
+  for(const o of L){if(o.match=="exact"&&clash(i.model||i.q,o))o.match="variant";if(!itemUrl(o.url)&&!o.used)o.match="skip"} // 이름이 어긋나거나 상품 페이지가 아니면 뺀다
   add("same",L.filter(o=>o.match=="exact"));add("similar",L.filter(o=>o.match=="variant").map(o=>({...o,score:95,why:"같은 모델의 다른 색상이나 버전"})));results()}));
 function moreSize(){const i=item(),look=S.tab=="similar"||!(i.model||i.typed),k=look?"similar":"same";later=false;if(S.tab=="sites")S.tab="same";
  return work(SZ+" 사이즈 매물을 찾는 중",async signal=>{if(!limits.webSearch)throw{say:"이 화면에서는 웹 검색을 쓸 수 없어요."};
@@ -593,7 +594,7 @@ ${RULE}{"status":"unknown","reason":"판단 근거 한 문장","season":"2022 FW
  const L=clean(r.offers,sources).filter(o=>!o.used).sort((a,b)=>b.official-a.official).slice(0,6);
  S.life={status:["discontinued","active"].includes(r.status)?r.status:"unknown",reason:str(r.reason,200),season:str(r.season,40),...money(r.price,r.currency),
   sizes:chart(r),links:L};rates([S.life])}
-const SELL=[["새 상품으로 파는 곳에서","브랜드 공식 홈페이지를 가장 먼저 확인하고, 무신사, 29CM, W컨셉, KREAM, SSG, 롯데온, 네이버 스마트스토어 순서로 찾아. 국내에 없으면 해외 공식몰도 찾아."],
+const SELL=[["새 상품으로 파는 곳에서","브랜드 공식 홈페이지를 가장 먼저 확인하고, 무신사, 29CM, W컨셉, KREAM, 웍스아웃, SSG, 롯데온, 네이버 스마트스토어 순서로 국내부터 찾아. 품절된 상품 페이지도 제품 정보를 볼 수 있으니 soldout을 true로 해서 넣어. 국내에 없으면 해외 공식몰도 찾아."],
  ["중고 거래 사이트에서","번개장터, 중고나라, 후루츠패밀리, 당근을 먼저 찾고, 메루카리, 야후 옥션, 이베이, 그레일드도 찾아. 판매가 끝난 물품은 soldout을 true로 해."]];
 
 const LOOK=[[true,"SPA 브랜드 공식몰과 입점몰에서","유니클로, GU, 자라, H&M, 무신사 스탠다드, 탑텐, 스파오, 에잇세컨즈, 미쏘, COS, 아르켓, 마시모두띠, 망고, 풀앤베어, 버쉬카. 한 브랜드에 몰리지 않게 여러 브랜드를 확인해."],
