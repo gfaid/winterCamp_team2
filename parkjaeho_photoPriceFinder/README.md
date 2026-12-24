@@ -14,7 +14,7 @@ Python 3.9 이상이 필요하고, 따로 설치할 패키지는 없습니다. �
 python server.py
 ```
 
-브라우저에 `http://localhost:8000`이 열립니다(맥은 `python3 server.py`). 화면 위쪽에 본인의 키를 넣습니다. 둘 다 무료로 만들 수 있고, Tavily 키는 없어도 됩니다.
+윈도우에서는 `start.bat`을 더블클릭해도 됩니다. 브라우저에 `http://localhost:8000`이 열립니다(맥은 `python3 server.py`). 화면 위쪽에 본인의 키를 넣습니다. 둘 다 무료로 만들 수 있고, Tavily 키는 없어도 됩니다.
 
 1. [Google AI Studio](https://aistudio.google.com/apikey)에서 만든 Gemini 키 (사진 분석)
 2. [Tavily](https://app.tavily.com)에서 만든 키 (웹 검색, 월 1,000회 무료, 2026년 12월 기준). 사진 한 장에 약 9~10회를 씁니다.
