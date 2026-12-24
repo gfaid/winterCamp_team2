@@ -84,7 +84,25 @@ if (!window.claude) {
   const sample = async (p, o) => { const { text, meta } = await call(p, o); suggest(meta); return ground(text, meta) };
   sample.json = async (p, o) => { const { text, meta } = await call(p, o, true); suggest(meta); return parse(text) };
   sample.limits = async () => ({ images: { maxCount: 6 }, webSearch: true });
-  window.claude = { standalone: true, use: async () => getKey() ? sample : null };
+  // 선택 기능: Cloud Vision의 웹 감지로 같은 사진이나 닮은 사진이 실린 페이지를 찾는다 (구글 렌즈와 같은 방향의 사진 검색)
+  const VSTORE = 'photo-price-vision-key';
+  let vmem = '';
+  const getV = () => { try { return localStorage.getItem(VSTORE) || vmem } catch { return vmem } };
+  const setV = k => { vmem = k; try { k ? localStorage.setItem(VSTORE, k) : localStorage.removeItem(VSTORE) } catch {} };
+  async function lens(blob, signal) {
+    if (!getV()) return null;
+    const note = t => { const e = document.getElementById('vmsg'); if (e) e.textContent = t };
+    const r = await fetch('https://vision.googleapis.com/v1/images:annotate', {
+      method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getV() },
+      body: JSON.stringify({ requests: [{ image: { content: await b64(blob) }, features: [{ type: 'WEB_DETECTION', maxResults: 20 }] }] }) });
+    const w = r.ok ? (await r.json()).responses?.[0]?.webDetection : null;
+    if (!w) { note('사진 검색이 안 됐어요. 키와 Cloud Vision API, 결제 설정을 확인해 주세요.'); return null }
+    note('사진 검색을 함께 쓰고 있어요.');
+    const plain = t => new DOMParser().parseFromString(t || '', 'text/html').body.textContent.trim();
+    return { titles: [...(w.pagesWithMatchingImages || []).map(p => plain(p.pageTitle)), ...(w.bestGuessLabels || []).map(l => l.label), ...(w.webEntities || []).filter(e => e.score > .5).map(e => e.description)].filter(Boolean) };
+  }
+
+  window.claude = { standalone: true, lens, use: async () => getKey() ? sample : null };
 
   addEventListener('DOMContentLoaded', () => {
     const $ = i => document.getElementById(i), show = on => {
@@ -93,5 +111,9 @@ if (!window.claude) {
     $('gform').onsubmit = e => { e.preventDefault(); const k = $('gkey').value.trim(); if (!k) return; setKey(k); show(true); $('msg').textContent = '' };
     $('gdel').onclick = () => { setKey(''); show(false) };
     show(!!getKey());
+    const vshow = () => { $('vform').hidden = !!getV(); $('vdel').hidden = !getV(); $('vmsg').textContent = getV() ? '사진 검색 키가 연결됐어요.' : '' };
+    $('vform').onsubmit = e => { e.preventDefault(); const k = $('vkey').value.trim(); if (!k) return; setV(k); $('vkey').value = ''; vshow() };
+    $('vdel').onclick = () => { setV(''); vshow() };
+    vshow();
   });
 }
