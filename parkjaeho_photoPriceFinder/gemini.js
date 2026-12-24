@@ -83,26 +83,28 @@ if (!window.claude) {
 
   const sample = async (p, o) => { const { text, meta } = await call(p, o); suggest(meta); return ground(text, meta) };
   sample.json = async (p, o) => { const { text, meta } = await call(p, o, true); suggest(meta); return parse(text) };
-  sample.limits = async () => ({ images: { maxCount: 6 }, webSearch: true });
-  // 선택 기능: Cloud Vision의 웹 감지로 같은 사진이나 닮은 사진이 실린 페이지를 찾는다 (구글 렌즈와 같은 방향의 사진 검색)
-  const VSTORE = 'photo-price-vision-key';
-  let vmem = '';
-  const getV = () => { try { return localStorage.getItem(VSTORE) || vmem } catch { return vmem } };
-  const setV = k => { vmem = k; try { k ? localStorage.setItem(VSTORE, k) : localStorage.removeItem(VSTORE) } catch {} };
+  sample.limits = async () => ({ images: { maxCount: 13 }, webSearch: true });
+  // 구글 렌즈 자동 검색. lens-worker.js를 배포한 주소를 넣으면 켜진다. 비워 두면 렌즈 없이 동작한다.
+  const LENS_URL = '';
+  async function shrink(blob) {
+    const b = await createImageBitmap(blob), c = document.createElement('canvas');
+    for (let side = 1000, q = .85; ; side *= .8, q -= .05) {
+      const k = Math.min(1, side / Math.max(b.width, b.height));
+      c.width = Math.max(1, b.width * k | 0); c.height = Math.max(1, b.height * k | 0);
+      c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+      const p = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+      if (p.size < 450000 || side < 300) return p;
+    }
+  }
+  const toBlob = i => new Blob([Uint8Array.from(atob(i.data), c => c.charCodeAt(0))], { type: i.type });
   async function lens(blob, signal) {
-    if (!getV()) return null;
-    const note = t => { const e = document.getElementById('vmsg'); if (e) e.textContent = t };
-    const r = await fetch('https://vision.googleapis.com/v1/images:annotate', {
-      method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getV() },
-      body: JSON.stringify({ requests: [{ image: { content: await b64(blob) }, features: [{ type: 'WEB_DETECTION', maxResults: 20 }] }] }) });
-    const w = r.ok ? (await r.json()).responses?.[0]?.webDetection : null;
-    if (!w) { note('사진 검색이 안 됐어요. 키와 Cloud Vision API, 결제 설정을 확인해 주세요.'); return null }
-    note('사진 검색을 함께 쓰고 있어요.');
-    const plain = t => new DOMParser().parseFromString(t || '', 'text/html').body.textContent.trim();
-    return { titles: [...(w.pagesWithMatchingImages || []).map(p => plain(p.pageTitle)), ...(w.bestGuessLabels || []).map(l => l.label), ...(w.webEntities || []).filter(e => e.score > .5).map(e => e.description)].filter(Boolean) };
+    const r = await fetch(LENS_URL, { method: 'POST', signal, headers: { 'Content-Type': 'image/jpeg' }, body: await shrink(blob) });
+    if (!r.ok) return null;
+    const items = ((await r.json()).items || []).map(x => ({ ...x, blob: x.image ? toBlob(x.image) : null, image: undefined }));
+    return { items, titles: items.map(x => x.title).filter(Boolean) };
   }
 
-  window.claude = { standalone: true, lens, use: async () => getKey() ? sample : null };
+  window.claude = { standalone: true, lens: LENS_URL ? lens : null, use: async () => getKey() ? sample : null };
 
   addEventListener('DOMContentLoaded', () => {
     const $ = i => document.getElementById(i), show = on => {
@@ -111,9 +113,5 @@ if (!window.claude) {
     $('gform').onsubmit = e => { e.preventDefault(); const k = $('gkey').value.trim(); if (!k) return; setKey(k); show(true); $('msg').textContent = '' };
     $('gdel').onclick = () => { setKey(''); show(false) };
     show(!!getKey());
-    const vshow = () => { $('vform').hidden = !!getV(); $('vdel').hidden = !getV(); $('vmsg').textContent = getV() ? '사진 검색 키가 연결됐어요.' : '' };
-    $('vform').onsubmit = e => { e.preventDefault(); const k = $('vkey').value.trim(); if (!k) return; setV(k); $('vkey').value = ''; vshow() };
-    $('vdel').onclick = () => { setV(''); vshow() };
-    vshow();
   });
 }
