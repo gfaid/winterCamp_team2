@@ -160,6 +160,20 @@ if (!window.claude) {
 
   window.claude = { standalone: true, lens: LENS_URL ? lens : null, use: async () => getKey() ? sample : null };
 
+  // 연결 상태 확인: 키가 없으면 서비스에 닿는지만, 있으면 그 키로 실제로 되는지 본다 (Tavily 검색 1회 사용)
+  async function check(say) {
+    const post = (u, h, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(b) }).then(r => r.status, () => 0);
+    const word = (s, has) => s === 0 ? '연결 안 됨 (브라우저나 네트워크에서 막힘)' : s === 200 ? '정상' : !has && [400, 401, 403].includes(s) ? '연결 가능, 키를 넣으면 돼요' : has && [400, 401, 403].includes(s) ? '키가 맞지 않아요' : s === 429 || s === 432 ? '한도에 걸렸어요' : `오류 (${s})`;
+    say('확인하는 중이에요.');
+    let g = 0, used = '';
+    for (const m of LOOK) {
+      g = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { 'x-goog-api-key': getKey() || 'none' }, { contents: [{ parts: [{ text: 'OK라고만 답해' }] }] });
+      used = m; if (g !== 404) break;
+    }
+    const t = await post('https://api.tavily.com/search', { Authorization: 'Bearer ' + (getT() || 'none') }, { query: '무신사', max_results: 1 });
+    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / Tavily: ${word(t, !!getT())}`);
+  }
+
   const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need') } };
   addEventListener('DOMContentLoaded', () => {
     const $ = i => document.getElementById(i), show = on => {
@@ -168,6 +182,7 @@ if (!window.claude) {
     $('gform').onsubmit = e => { e.preventDefault(); const k = $('gkey').value.trim(); if (!k) return; gone.clear(); setKey(k); show(true); $('msg').textContent = '' };
     $('gdel').onclick = () => { setKey(''); show(false) };
     show(!!getKey());
+    $('chk').onclick = async e => { e.target.disabled = true; await check(t => $('chkmsg').textContent = t); e.target.disabled = false };
     const tshow = () => { $('toff').hidden = !!getT(); $('ton').hidden = !getT(); $('tv').classList.remove('need') };
     $('tform').onsubmit = e => { e.preventDefault(); const k = $('tkey').value.trim(); if (!k) return; setT(k); $('tkey').value = ''; $('msg').textContent = ''; tshow() };
     $('tdel').onclick = () => { setT(''); tshow() };

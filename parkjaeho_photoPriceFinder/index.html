@@ -21,7 +21,7 @@ input::placeholder{color:var(--soft)}.soft{color:var(--soft);font-size:14px}.car
 /* 머리말과 전체 배치 */
 .bar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
 .bar div{max-width:1160px;margin:auto;padding:8px 20px;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-#gem{width:min(1120px,100% - 40px);margin:20px auto 0;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#gem .szin{margin:10px 0;max-width:520px}#gem input{font:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}#gem a{color:var(--blue)}#tv{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}#tv.need{outline:2px solid var(--btn);outline-offset:8px;border-radius:4px}#gon,#ton{display:flex;align-items:center;gap:14px}#gsug iframe{display:block;width:100%;height:58px;border:0}@media(max-width:899px){#gem{width:calc(100% - 32px);margin:12px auto}}
+#gem{width:min(1120px,100% - 40px);margin:20px auto 0;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#gem .szin{margin:10px 0;max-width:520px}#gem input{font:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}#gem a{color:var(--blue)}.chkrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0 8px}#tv{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}#tv.need{outline:2px solid var(--btn);outline-offset:8px;border-radius:4px}#gon,#ton{display:flex;align-items:center;gap:14px}#gsug iframe{display:block;width:100%;height:58px;border:0}@media(max-width:899px){#gem{width:calc(100% - 32px);margin:12px auto}}
 #out{max-width:1120px;margin:20px auto 0;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--warnbg);font-size:15px}
 .app{max-width:1160px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
 /* 왼쪽: 사진과 제품 */
@@ -94,6 +94,7 @@ h1{display:flex;align-items:center;gap:9px}
 <div id="tv" hidden><div id="toff"><b>2. 웹 검색도 연결해 주세요</b><p class="soft">새로 만든 Gemini 키에는 무료 웹 검색이 없어요. <a href="https://app.tavily.com" target="_blank" rel="noopener">Tavily</a>에 가입해서 나온 키를 붙여넣으세요. 카드 없이 매달 1,000회까지 무료예요.</p>
 <form id="tform" class="szin"><input id="tkey" type="password" aria-label="Tavily API 키" placeholder="Tavily API 키 (tvly-로 시작)" autocomplete="off"><button class="main">연결</button></form></div>
 <div id="ton" hidden><b>2. Tavily 연결됨 (웹 검색)</b><button id="tdel">연결 끊기</button></div></div>
+<div class="chkrow"><button id="chk">연결 상태 확인</button><span class="soft" id="chkmsg" role="status"></span></div>
 <p class="soft">무료 키로 보낸 사진은 Google 제품 개선에 쓰일 수 있어요. 얼굴이나 개인정보가 나온 사진은 올리지 마세요.</p></section>
 <main class="app">
 <section class="card left"><input id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="제품 사진">
