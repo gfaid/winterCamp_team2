@@ -11,7 +11,7 @@ if (!window.claude) {
   const setKey = k => { mem = k; try { k ? localStorage.setItem(STORE, k) : localStorage.removeItem(STORE) } catch {} };
 
   // search-worker.js를 배포한 주소. 여기에 적으면 홈페이지 방문자 모두에게 검색이 켜진다. 키가 아니라 주소라서 공개해도 된다.
-  const SERVER_URL = '';
+  const SERVER_URL = 'https://photo-search.qkrwogh722.workers.dev';
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // server.py로 열면 내 컴퓨터가 직접 검색한다
   const USTORE = 'photo-price-server';
   const getU = () => { try { return localStorage.getItem(USTORE) || '' } catch { return '' } };
