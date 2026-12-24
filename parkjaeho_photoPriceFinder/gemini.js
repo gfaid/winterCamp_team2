@@ -218,8 +218,8 @@ if (!window.claude) {
     if (LOCAL) eye = ' / 구글 렌즈: ' + (getL() ? await lensCall({ check: true }).then(async r => r.ok ? `정상 (이번 달 ${(await r.json()).left}회 남음)` : LERR[r.status] || `오류 (${r.status})`, () => '연결 안 됨') : '키를 넣으면 켜져요');
     if (remote) eye = ' / 구글 렌즈: ' + (getL() ? await remote.check().then(d => `정상 (이번 달 ${d.left}회 남음)`, e => e.lens || '연결 안 됨') : '키를 넣으면 켜져요');
     let malls = '';
-    if (LOCAL || remote) malls = ' / 쇼핑몰: ' + await (LOCAL ? shop : remote).search(['칼하트 WIP OG 액티브 자켓', 'OG ACTIVE JACKET']).then(L => L.map(s => `${s.store} ${s.items.length ? s.items.length + '개' : '직접 검색 안 됨'}`).join(', '), e => e.say || '확인 못 함');
-    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / 웹 검색: ${t < 0 ? '검색 서버 연결 전' : word(t, true)}${eye}${malls}`);
+    if (LOCAL || remote) malls = ' / 쇼핑몰: ' + await (LOCAL ? shop : remote).search(['칼하트 WIP OG 액티브 자켓', 'OG ACTIVE JACKET']).then(L => L.map(s => `${s.store} ${s.items.length ? `${s.items.length}개 (가격 ${s.items.filter(i => i.price).length}개)` : s.state === 'ok' ? '화면에서 상품을 못 읽음' : s.state === 'skip' ? '사이트가 자동 읽기를 막음' : '응답을 받지 못함'}`).join(', '), e => e.say || '확인 못 함');
+    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / 웹 검색: ${t < 0 ? '검색 서버 연결 전' : !getT() && t !== 200 && t ? '키 없는 검색은 한도에 걸렸어요. Tavily 무료 키를 넣으면 돼요' : word(t, true)}${eye}${malls}`);
   }
 
   const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need') } };
@@ -234,7 +234,7 @@ if (!window.claude) {
     $('toff').querySelector('form').hidden = !PROXY; $('tnote').hidden = !!PROXY;
     if (!PROXY) { $('tt').textContent = '2. 가격 모아 보기는 준비 중이에요'; $('toff').querySelector('p').hidden = true }
     if (SERVER) $('toff').querySelector('p').append(' 키는 검색 서버를 거쳐 Tavily로만 전달되고 저장되지 않아요.');
-    if (PROXY) $('tt').textContent = '2. 웹 검색 키 (선택). 없어도 검색되지만, 넣으면 더 많이 찾을 수 있어요';
+    if (PROXY) $('tt').textContent = SERVER ? '2. 웹 검색 키 (꼭 넣는 걸 추천). 없으면 일부 쇼핑몰 가격만 나올 수 있어요' : '2. 웹 검색 키 (선택). 없어도 검색되지만, 넣으면 더 많이 찾을 수 있어요';
     const tshow = () => { $('toff').hidden = !!getT(); $('ton').hidden = !getT(); $('tv').classList.remove('need') };
     $('tform').onsubmit = e => { e.preventDefault(); const k = $('tkey').value.trim(); if (!k) return; setT(k); $('tkey').value = ''; $('msg').textContent = ''; tshow() };
     $('tdel').onclick = () => { setT(''); tshow() };
