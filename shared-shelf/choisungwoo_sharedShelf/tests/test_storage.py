@@ -163,11 +163,11 @@ def test_DB가_잠겨_있으면_사건을_버리지_않고_다시_반영한다(t
 
 
 def test_선반_크기와_물품을_설정만으로_바꿀_수_있다(tmp_path):
-    text = (ROOT / "config.toml").read_text("utf-8")
+    text = (ROOT / "config.default.toml").read_text("utf-8")
     text = text.replace("floors = 4", "floors = 2").replace("slots = 4", "slots = 5")
     head, *kinds = text.split("[[kinds]]")
     tail = "[camera]" + kinds[-1].split("[camera]")[1]
-    kinds[1] = kinds[1].replace("[4, 5, 6, 7]", "[4, 5, 6, 7, 20]")
+    kinds[1] = kinds[1].replace("[4, 5, 6, 7]", "[4, 5, 6, 7, 20]").replace("count = 4", "count = 5")
     (tmp_path / "config.toml").write_text(
         head + "[[kinds]]" + kinds[0] + "[[kinds]]" + kinds[1] + tail, "utf-8")
     store = Store(load_config(tmp_path / "config.toml"))

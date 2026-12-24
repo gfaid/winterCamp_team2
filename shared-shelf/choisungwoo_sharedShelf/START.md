@@ -21,6 +21,9 @@ CLAUDE.md와 docs/기획서_1차.md를 읽고 1차 개발을 진행해줘.
 
 # 테스트하는 방법 (1차 개발 완료 시점, 2026-12-23)
 
+> 2026-12-24부터 기본 인식 방식은 형태 인식이다. 모델 학습과 물품 종류·개수 조정은 `docs/형태인식_안내.md`를 본다.
+> 형태 인식 모델이 아직 없으므로 6장의 실물 시험은 `--method marker`를 붙여 마커 방식으로 한다.
+
 위의 "시작하는 방법"은 1차 개발을 처음 시작할 때 쓴 내용이고, 그 5단계는 모두 구현되어 있다.
 구현된 결과를 시험만 하려면 아래를 순서대로 따라 한다. 모든 명령은 이 폴더에서 연 PowerShell에서 실행한다.
 
@@ -49,7 +52,7 @@ py -m venv .venv
 .venv\Scripts\python -m pytest
 ```
 
-`97 passed`가 나오면 정상이다. 5초와 15초 설정을 모두 시험하지만, 가상의 시각을 쓰므로 실제로 기다리지 않는다.
+`163 passed`가 나오면 정상이다. 5초와 15초 설정을 모두 시험하지만, 가상의 시각을 쓰므로 실제로 기다리지 않는다.
 
 단계별로 나눠서 볼 수도 있다.
 
@@ -61,6 +64,9 @@ py -m venv .venv
 | 실행 프로그램과 인쇄용 마커 | `.venv\Scripts\python -m pytest tests/test_app.py` |
 | 기획서 2.6의 시나리오 | `.venv\Scripts\python -m pytest tests/test_scenarios.py` |
 | 가상 카메라 | `.venv\Scripts\python -m pytest tests/test_simulator.py` |
+| 형태 인식과 종류별 수량 | `.venv\Scripts\python -m pytest tests/test_shape.py` |
+| 물품 종류 수와 개수 조정 | `.venv\Scripts\python -m pytest tests/test_kinds.py` |
+| 학습 데이터 나누기 | `.venv\Scripts\python -m pytest tests/test_training.py` |
 
 ## 3. 시연 영상 만들기 (자동)
 
@@ -122,8 +128,8 @@ DB 파일을 직접 읽어 확인하는 테스트만 실행하려면 다음과 �
 | 순서 | 명령 | 내용 |
 |---|---|---|
 | 1 | `.venv\Scripts\python -m shared_shelf markers` | 인쇄용 마커를 `markers` 폴더에 만든다. 실제 크기(100%)로 인쇄한다 |
-| 2 | `.venv\Scripts\python -m shared_shelf measure` | 물품을 모두 제자리에 두고 프레임 기준 정확도를 잰다 |
-| 3 | `.venv\Scripts\python -m shared_shelf run --show` | 웹캠으로 대여와 반납을 판정한다. 끝낼 때는 `q` |
-| 4 | `.venv\Scripts\python -m shared_shelf status` | 실제 DB(`data\shelf.db`)의 재고와 선반 상태를 본다 |
+| 2 | `.venv\Scripts\python -m shared_shelf measure --method marker` | 물품을 모두 제자리에 두고 프레임 기준 정확도를 잰다 |
+| 3 | `.venv\Scripts\python -m shared_shelf run --show --method marker` | 웹캠으로 대여와 반납을 판정한다. 끝낼 때는 `q` |
+| 4 | `.venv\Scripts\python -m shared_shelf status --method marker` | 실제 DB(`data\shelf.db`)의 재고와 선반 상태를 본다 |
 
 기준 시간, 카메라 번호 같은 값은 `config.toml`에서 바꾼다. 실제 카메라의 영상은 저장하지 않는다.

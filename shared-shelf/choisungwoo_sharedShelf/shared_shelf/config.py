@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+METHODS = ("shape", "marker")
+
+
 class ConfigError(ValueError):
     pass
 
@@ -41,11 +44,24 @@ class Markers:
 
 
 @dataclass(frozen=True)
+class Shape:
+    """형태 인식 모델."""
+
+    model: Path
+    labels: tuple[str, ...]
+    input_size: int
+    confidence: float
+    overlap: float
+
+
+@dataclass(frozen=True)
 class Kind:
     name: str
+    label: str
     floor: int
-    marker_ids: tuple[int, ...]
-    marker_size_mm: float
+    marker_ids: tuple[int, ...]  # 형태 방식에서는 수량을 세는 번호
+    marker_size_mm: float = 40
+    slots: tuple[int, ...] | None = None  # 지정 칸. None이면 층 전체
 
 
 @dataclass(frozen=True)
@@ -59,10 +75,12 @@ class Camera:
 
 @dataclass(frozen=True)
 class Config:
+    method: str  # METHODS 중 하나
     profile: str
     timing: Timing
     shelf: Shelf
     markers: Markers
+    shape: Shape
     kinds: tuple[Kind, ...]
     camera: Camera
     database: Path
@@ -80,33 +98,78 @@ class Config:
     def home_floors(self) -> dict[int, int]:
         return {m: k.floor for k in self.kinds for m in k.marker_ids}
 
+    def home_slots(self, kind: Kind) -> tuple[int, ...]:
+        return kind.slots or tuple(range(1, self.shelf.slots + 1))
 
-def load_config(path: str | Path = "config.toml", profile: str | None = None) -> Config:
+    @property
+    def designated(self) -> dict[tuple[int, int], Kind]:
+        """(층, 칸) → 지정 종류. 지정하지 않은 칸은 없다."""
+        return {(k.floor, s): k for k in self.kinds for s in self.home_slots(k)}
+
+    def floor_name(self, floor: int) -> str:
+        return ", ".join(k.name for k in self.kinds if k.floor == floor) or "지정 없음"
+
+
+def load_config(path: str | Path = "config.toml", profile: str | None = None,
+                method: str | None = None) -> Config:
     path = Path(path).resolve()
     with path.open("rb") as f:
         raw = tomllib.load(f)
+    try:
+        config = _build(path, raw, profile, method)
+    except (KeyError, TypeError) as error:
+        raise ConfigError(f"빠졌거나 모르는 설정이 있습니다: {error}") from error
+    _validate(config)
+    return config
+
+
+def _build(path: Path, raw: dict, profile: str | None, method: str | None) -> Config:
     timing = dict(raw["timing"])
     profiles = timing.pop("profiles")
     profile = profile or timing["profile"]
     timing.pop("profile")
     if profile not in profiles:
         raise ConfigError(f"기준 시간 묶음 '{profile}'이 설정에 없습니다: {sorted(profiles)}")
-    config = Config(
+    method = method or raw["recognition"]["method"]
+    if method not in METHODS:
+        raise ConfigError(f"인식 방식 '{method}'을 모릅니다: {list(METHODS)}")
+    shape = raw["shape"]
+    return Config(
+        method=method,
         profile=profile,
         timing=Timing(**timing, **profiles[profile]),
         shelf=Shelf(**raw["shelf"]),
         markers=Markers(**raw["markers"]),
-        kinds=tuple(Kind(**{**k, "marker_ids": tuple(k["marker_ids"])}) for k in raw["kinds"]),
+        shape=Shape(**{**shape, "model": path.parent / shape["model"],
+                       "labels": tuple(shape["labels"])}),
+        kinds=tuple(_kind(k, method, shape["labels"]) for k in raw["kinds"]),
         camera=Camera(**raw["camera"]),
-        database=path.parent / raw["storage"]["database"],
+        database=path.parent / raw["storage"][f"{method}_database"],
         log=path.parent / raw["storage"]["log"],
         accuracy_target=raw["accuracy"]["target"],
         simulator_image=path.parent / raw["simulator"]["image"],
         simulator_database=path.parent / raw["simulator"]["database"],
         simulator_video=path.parent / raw["simulator"]["video"],
     )
-    _validate(config)
-    return config
+
+
+def _kind(raw: dict, method: str, labels: list[str]) -> Kind:
+    raw = {"label": raw["name"], **raw}
+    ids = list(raw.pop("marker_ids", []))
+    count = raw.pop("count", len(ids))
+    if not isinstance(count, int) or not 1 <= count <= 100:
+        raise ConfigError(f"{raw['name']}의 count는 1~100이어야 합니다")
+    if method == "marker" and len(ids) != count:
+        raise ConfigError(f"{raw['name']}: 마커 방식에서는 marker_ids가 count와 같은 {count}개여야 합니다")
+    if method == "shape":
+        if raw["label"] not in labels:
+            raise ConfigError(f"[shape] labels에 없는 label입니다: {raw['label']}")
+        # 모자란 번호는 마커와 겹치지 않는 값으로 채운다. 다시 시작해도 같은 번호가 나온다.
+        first = 1000 + 100 * labels.index(raw["label"])
+        ids = ids[:count] + list(range(first, first + count - len(ids)))
+    if "slots" in raw:
+        raw["slots"] = tuple(raw["slots"])
+    return Kind(**raw, marker_ids=tuple(ids))
 
 
 def _validate(config: Config) -> None:
@@ -124,8 +187,25 @@ def _validate(config: Config) -> None:
         raise ConfigError("마커 ID가 중복됩니다")
     if len({k.name for k in config.kinds}) != len(config.kinds):
         raise ConfigError("물품 종류 이름이 중복됩니다")
-    if sorted(k.floor for k in config.kinds) != list(range(1, shelf.floors + 1)):
-        raise ConfigError("층마다 지정 물품 종류가 정확히 하나 있어야 합니다")
+    if not config.kinds:
+        raise ConfigError("물품 종류가 하나 이상 있어야 합니다")
+    taken: dict[tuple[int, int], str] = {}
     for kind in config.kinds:
-        if len(kind.marker_ids) > shelf.slots:
-            raise ConfigError(f"{kind.name}의 수량이 한 층의 칸 수보다 많습니다")
+        if not 1 <= kind.floor <= shelf.floors:
+            raise ConfigError(f"{kind.name}의 층은 1~{shelf.floors}이어야 합니다")
+        if kind.slots is not None and (
+            not kind.slots or not set(kind.slots) <= set(range(1, shelf.slots + 1))
+        ):
+            raise ConfigError(f"{kind.name}의 slots는 1~{shelf.slots} 중에서 골라야 합니다")
+        for slot in config.home_slots(kind):
+            other = taken.setdefault((kind.floor, slot), kind.name)
+            if other != kind.name:
+                raise ConfigError(f"{kind.floor}층 {slot}번 칸이 {other}과(와) {kind.name}에 함께 지정됐습니다. "
+                                  "한 층에 여러 종류를 두려면 slots로 나누세요")
+    if config.method == "shape":
+        if len({k.label for k in config.kinds}) != len(config.kinds):
+            raise ConfigError("물품 종류의 label이 중복됩니다")
+        if config.shape.input_size < 32 or config.shape.input_size % 32:
+            raise ConfigError("input_size는 32의 배수여야 합니다")
+        if not (0 < config.shape.confidence < 1 and 0 < config.shape.overlap < 1):
+            raise ConfigError("confidence와 overlap은 0과 1 사이여야 합니다")

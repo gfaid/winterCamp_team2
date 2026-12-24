@@ -107,9 +107,9 @@ class Demo:
         left = self.now
         self.move(KEYBOARD, OUTSIDE[KEYBOARD])
         arrived = self.now
-        self.caption(f"마커가 {self.hold:g}초 동안 안 보이면 대여로 판정합니다")
+        self.caption(f"물품이 {self.hold:g}초 동안 안 보이면 대여로 판정합니다")
         self.wait(self.hold + 0.3)
-        self.caption("보관 4개 → 3개. 대여 시각은 마커가 사라진 시각입니다")
+        self.caption("보관 4개 → 3개. 대여 시각은 물품이 사라진 시각입니다")
         [loan] = self.session.store.loans()
         return (loan["marker_id"] == KEYBOARD and loan["returned_at"] is None
                 and to_text(left) <= loan["rented_at"] <= to_text(arrived)
@@ -120,9 +120,9 @@ class Demo:
         left = self.now
         self.move(KEYBOARD, self.home(KEYBOARD))
         arrived = self.now
-        self.caption(f"마커가 {self.hold:g}초 동안 유지되면 반납으로 판정합니다")
+        self.caption(f"물품이 {self.hold:g}초 동안 유지되면 반납으로 판정합니다")
         self.wait(self.hold + 0.3)
-        self.caption("보관 3개 → 4개. 반납 시각은 마커가 다시 보인 시각입니다")
+        self.caption("보관 3개 → 4개. 반납 시각은 물품이 다시 보인 시각입니다")
         [loan] = self.session.store.loans()
         return (loan["returned_at"] is not None
                 and to_text(left) <= loan["returned_at"] <= to_text(arrived + 0.2)

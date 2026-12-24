@@ -95,8 +95,9 @@ class Screen:
             self._banner(draw, "카메라 연결 끊김: 판정 멈춤", RED)
         elif session.result.positions is None:
             self._banner(draw, "모서리 기준 마커가 안 보임: 판정 멈춤", ORANGE)
-        draw.rounded_rectangle((12, 12, 142, 38), 6, fill=BACK)
-        self._text(draw, (22, 25), "가상 카메라", 14, TEXT, anchor="lm")
+        by_kind = session.config.method == "shape"
+        draw.rounded_rectangle((12, 12, 232 if by_kind else 142, 38), 6, fill=BACK)
+        self._text(draw, (22, 25), "가상 카메라 · 모의 형태 탐지" if by_kind else "가상 카메라", 14, TEXT, anchor="lm")
         if overlay and overlay.title:
             self._explain(draw, overlay)
         return image
@@ -129,13 +130,14 @@ class Screen:
     def _marks(self, draw) -> None:
         session = self.session
         pending = session.pending()
-        for marker_id, outline in session.result.outlines.items():
+        outlines, by_kind = session.outlines(), session.config.method == "shape"
+        for marker_id, outline in outlines.items():
             points = [tuple(p) for p in (outline * SCALE).tolist()]
             if marker_id not in self.names:
                 color = QUIET
             elif session.snapshot.items[marker_id]["status"] == "예외":
                 color = ORANGE
-            elif marker_id in (session.result.positions or {}):
+            elif by_kind or marker_id in (session.result.positions or {}):
                 color = GREEN
             else:
                 color = BLUE
@@ -146,6 +148,8 @@ class Screen:
                 if item["floor"] is None:
                     continue
                 x, y = session.scene.slot_centers[item["floor"], item["seen_slot"]]
+            elif by_kind and marker_id in outlines:  # 번호는 배정한 것이라 가상 물품의 번호와 다를 수 있다
+                x, y = outlines[marker_id].mean(axis=0)
             else:
                 x, y = session.scene.marker_of(marker_id)
             self._timer(draw, x * SCALE, y * SCALE - 30, marker_id, kind, elapsed, needed)
@@ -245,10 +249,9 @@ class Screen:
         self._text(draw, (20, 694), "DB 배열과 연결 리스트", 16, TEXT, True, "lm")
         self._text(draw, (850, 694), "왼쪽 숫자: 노드 번호  ·  → 숫자: DB의 next_id  ·  !: 예외 물품", 12, QUIET,
                    anchor="rm")
-        designated = {k.floor: k.name for k in config.kinds}
         for row, floor in enumerate(range(config.shelf.floors, 0, -1)):
             y = 725 + row * 35
-            self._text(draw, (20, y), f"[{floor}] {floor}층 {designated[floor]}", 14, QUIET, anchor="lm")
+            self._text(draw, (20, y), f"[{floor}] {floor}층 {config.floor_name(floor)}", 14, QUIET, anchor="lm")
             for i, node in enumerate(snapshot.floors.get(floor, [])):
                 x = 170 + i * 176
                 if node["is_exception"]:

@@ -41,7 +41,8 @@ class Scene:
         if found.positions is None or set(found.positions) != set(BOXES) or (
             set(config.item_ids) != set(BOXES)
         ):
-            raise ValueError("가상 카메라는 기본 선반 설정(4층 4칸, 물품 0~15)에서만 쓸 수 있습니다")
+            raise ValueError("가상 카메라는 물품 그림이 정해져 있어 기본 설정에서만 쓸 수 있습니다. "
+                             "--config config.default.toml을 붙여 실행하세요")
         self.slot_centers = {
             place: tuple(found.outlines[m].mean(axis=0)) for m, place in found.positions.items()
         }
@@ -91,6 +92,22 @@ class Scene:
     def marker_of(self, marker_id: int) -> tuple[float, float]:
         (x, y), (mx, my) = self.corner_of(marker_id), self.sprites[marker_id].marker
         return x + mx, y + my
+
+    def visible_items(self) -> dict[int, tuple[tuple[int, int, int, int], float]]:
+        """물품마다 (화면 영역, 앞의 물품이나 손에 가리지 않은 비율)."""
+        front = np.zeros((self.size[1], self.size[0]), np.uint8)
+        if self.hand:
+            _draw_hand(front, *map(int, self.hand), (1, 1, 1), (1, 1, 1))
+        result = {}
+        for marker_id in reversed(self.order):
+            x, y = self.corner_of(marker_id)
+            solid = self.sprites[marker_id].mask[..., 0] > 0.5
+            height, width = solid.shape
+            area = front[y:y + height, x:x + width]
+            visible = float((solid & (area == 0)).sum() / solid.sum())
+            result[marker_id] = (x, y, x + width, y + height), visible
+            area[solid] = 1
+        return result
 
     def at(self, x: float, y: float) -> int | None:
         """그 자리에서 가장 앞에 있는 물품."""
@@ -161,9 +178,8 @@ def _paste(frame, image, mask, x, y) -> None:
     area[:] = image * mask + area * (1 - mask)
 
 
-def _draw_hand(frame, x, y) -> None:
+def _draw_hand(frame, x, y, skin=(150, 180, 226), sleeve=(120, 88, 60)) -> None:
     """오른쪽에서 뻗은 팔과 손."""
-    skin, sleeve = (150, 180, 226), (120, 88, 60)
     w, h = HAND_SIZE
     cv2.rectangle(frame, (x + w // 2 - 40, y - h // 2 + 20), (frame.shape[1], y + h // 2 - 5), sleeve, -1)
     cv2.rectangle(frame, (x - w // 4, y - h // 2), (x + w // 2, y + h // 2), skin, -1, cv2.LINE_AA)

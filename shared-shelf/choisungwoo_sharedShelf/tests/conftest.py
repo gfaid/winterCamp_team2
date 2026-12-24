@@ -13,12 +13,19 @@ FIXTURES = ROOT / "tests" / "fixtures"
 
 @pytest.fixture(params=["test", "operation"], ids=["5초", "15초"])
 def config(request):
-    return load_config(ROOT / "config.toml", request.param)
+    """마커 방식."""
+    return load_config(ROOT / "config.default.toml", request.param, "marker")
 
 
 @pytest.fixture
 def test_config():
-    return load_config(ROOT / "config.toml", "test")
+    """마커 방식."""
+    return load_config(ROOT / "config.default.toml", "test", "marker")
+
+
+@pytest.fixture(params=["test", "operation"], ids=["5초", "15초"])
+def shape_config(request):
+    return load_config(ROOT / "config.default.toml", request.param, "shape")
 
 
 @pytest.fixture

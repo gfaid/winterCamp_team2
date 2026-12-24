@@ -37,6 +37,15 @@ class Status(Enum):
 
 
 @dataclass(frozen=True)
+class Track:
+    """물품의 현재 판정 상태. 형태 방식에서 번호를 배정할 때 쓴다."""
+
+    status: Status
+    position: Position | None
+    waiting: bool  # 이동이나 반납을 확인하는 중
+
+
+@dataclass(frozen=True)
 class _Mark:
     """대기가 시작된 순간. 경과는 관측 시간으로, 기록은 실제 시각으로 한다."""
 
@@ -97,6 +106,12 @@ class Judge:
             if event:
                 events.append(event)
         return events
+
+    def tracks(self) -> dict[int, Track]:
+        return {
+            m: Track(i.status, i.position, bool(i.appeared or i.candidate_mark))
+            for m, i in self._items.items()
+        }
 
     def pending(self) -> dict[int, tuple[EventType, float, float]]:
         """판정 대기 중인 물품: (판정될 내용, 지난 시간, 기준 시간). 화면 표시용이다."""

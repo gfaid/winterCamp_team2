@@ -124,7 +124,7 @@ def test_인쇄용_마커를_다시_읽으면_ID와_크기가_맞다(test_config
 
 def test_명령줄(tmp_path, capsys):
     config = tmp_path / "config.toml"
-    config.write_text((ROOT / "config.toml").read_text("utf-8"), "utf-8")
+    config.write_text((ROOT / "config.default.toml").read_text("utf-8"), "utf-8")
     assert main(["--config", str(config), "status"]) == 1
     assert main(["--config", str(config), "markers", "--output", str(tmp_path / "m")]) == 0
     assert main(["--config", str(tmp_path / "없음.toml"), "status"]) == 2

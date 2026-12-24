@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS item (               -- 물품
     kind_id INTEGER NOT NULL REFERENCES item_kind(id),
     status TEXT CHECK (status IN ('보관', '대여', '예외')),  -- NULL: 아직 확인 전
     floor INTEGER,                              -- 현재 층
-    slot INTEGER,                               -- 현재 칸. 초과 반납이면 비움
+    slot INTEGER,                               -- 현재 칸. 들어갈 칸이 없으면 비움
     seen_slot INTEGER,                          -- 카메라가 읽은 칸
     placed_at TEXT
 );
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS shelf_node (         -- 칸 = 층 목록의 노드
     id INTEGER PRIMARY KEY,
     floor INTEGER NOT NULL,
     slot INTEGER NOT NULL,
-    kind_id INTEGER NOT NULL REFERENCES item_kind(id),   -- 지정 종류. 예외여도 바뀌지 않음
+    kind_id INTEGER REFERENCES item_kind(id),   -- 지정 종류. 예외여도 바뀌지 않음. 비면 지정 없음
     marker_id INTEGER UNIQUE,                   -- 이 노드의 지정 종류 물품
     is_exception INTEGER NOT NULL DEFAULT 0,
     exception_marker_id INTEGER,                -- 예외일 때 실제 놓인 물품
@@ -81,6 +81,10 @@ class Store:
         self._db = sqlite3.connect(path, timeout=0.5)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode = WAL")  # 2차의 앱이 읽는 동안에도 쓸 수 있게
+        # 층 목록은 시작할 때마다 새로 만든다. 지정 없는 칸을 둘 수 없던 예전 표만 지운다.
+        if any(r["name"] == "kind_id" and r["notnull"]
+               for r in self._db.execute("PRAGMA table_info(shelf_node)")):
+            self._db.execute("DROP TABLE shelf_node")
         self._db.executescript(SCHEMA)
         with self._db:
             self._sync_config()
@@ -127,9 +131,10 @@ class Store:
 
     def _rearrange(self) -> None:
         """현재 놓인 물품에 맞춰 층 목록과 예외 목록을 다시 잇는다."""
-        homes = self._config.home_floors
+        kinds = {m: k for k in self._config.kinds for m in k.marker_ids}
         placed = [
-            Placed(r["marker_id"], homes[r["marker_id"]], r["floor"], r["seen_slot"], r["placed_at"])
+            Placed(r["marker_id"], kinds[r["marker_id"]].floor, r["floor"], r["seen_slot"],
+                   r["placed_at"], kinds[r["marker_id"]].slots)
             for r in self._db.execute("SELECT * FROM item WHERE floor IS NOT NULL")
         ]
         layout = arrange(placed, self._config.shelf.slots)
@@ -220,33 +225,36 @@ class Store:
         db.execute("DELETE FROM shelf_node")
         db.execute("DELETE FROM shelf_array")
         slots = config.shelf.slots
-        for kind in sorted(config.kinds, key=lambda k: k.floor):
-            first = (kind.floor - 1) * slots + 1
-            db.execute("INSERT INTO shelf_array VALUES (?, '층', ?)", (kind.floor, first))
+        designated = config.designated
+        for floor in range(1, config.shelf.floors + 1):
+            first = (floor - 1) * slots + 1
+            db.execute("INSERT INTO shelf_array VALUES (?, '층', ?)", (floor, first))
             for slot in range(1, slots + 1):
-                node = first + slot - 1
+                node, kind = first + slot - 1, designated.get((floor, slot))
                 db.execute(
                     "INSERT INTO shelf_node (id, floor, slot, kind_id, next_id)"
                     " VALUES (?, ?, ?, (SELECT id FROM item_kind WHERE name = ?), ?)",
-                    (node, kind.floor, slot, kind.name, node + 1 if slot < slots else None),
+                    (node, floor, slot, kind and kind.name, node + 1 if slot < slots else None),
                 )
         db.execute("INSERT INTO shelf_array VALUES (?, '예외', NULL)", (config.shelf.floors + 1,))
         db.execute(
             "DELETE FROM item_kind WHERE id NOT IN (SELECT kind_id FROM item)"
-            " AND id NOT IN (SELECT kind_id FROM shelf_node)"
+            " AND id NOT IN (SELECT kind_id FROM shelf_node WHERE kind_id IS NOT NULL)"
         )
 
     # 읽기 ---------------------------------------------------------------
 
     def saved_state(self) -> tuple[dict[int, Position], list[int]]:
-        """판정 모듈을 다시 시작할 때 쓸 (보관 위치, 대여 중) 상태."""
+        """판정 모듈을 다시 시작할 때 쓸 (보관 위치, 대여 중) 상태. 대여는 먼저 나간 순서다."""
         stored, rented = {}, []
+        out = {x["marker_id"]: (x["rented_at"], x["id"]) for x in self._rows(
+            "SELECT * FROM loan WHERE returned_at IS NULL")}
         for row in self._rows("SELECT * FROM item"):
             if row["status"] == "대여":
                 rented.append(row["marker_id"])
             elif row["status"]:
                 stored[row["marker_id"]] = (row["floor"], row["seen_slot"])
-        return stored, rented
+        return stored, sorted(rented, key=lambda m: out.get(m, ("", 0)))
 
     def inventory(self) -> list[dict]:
         """종류별 수량. 보관에는 예외도 들어간다. 확인 전은 첫 실행 직후에만 있다."""
@@ -274,8 +282,12 @@ class Store:
         return self.array(self._config.shelf.floors + 1)
 
     def floor_items(self, floor: int) -> list[int]:
-        """그 층에 실제로 있는 모든 물품. 지정 물품 뒤에 예외 물품이 온다."""
+        """그 층에 실제로 있는 모든 물품. 지정 물품, 칸을 못 받은 지정 물품, 예외 물품 순서다."""
         return [n["marker_id"] for n in self.array(floor) if n["marker_id"] is not None] + [
+            r["marker_id"] for r in self._rows(
+                "SELECT marker_id FROM item WHERE status = '보관' AND slot IS NULL AND floor = ?"
+                " ORDER BY placed_at, marker_id", floor)
+        ] + [
             n["marker_id"] for n in self.exceptions() if n["floor"] == floor
         ]
 

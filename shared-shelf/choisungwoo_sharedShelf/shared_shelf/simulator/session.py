@@ -7,8 +7,10 @@ from pathlib import Path
 from ..config import Config
 from ..judge import Event
 from ..recognition import Recognition, Recognizer
-from ..service import ShelfService
+from ..service import ShelfService, create_service
+from ..shape import ShapeRecognizer
 from ..storage import Store
+from .detector import SceneDetector
 from .scene import Scene
 
 
@@ -33,7 +35,9 @@ class Session:
         self.snapshot = Snapshot()
         self.store: Store | None = None
         self.service: ShelfService | None = None
-        self._recognizer = Recognizer(config)
+        self._recognizer = (
+            ShapeRecognizer(config, SceneDetector(config, self.scene))
+            if config.method == "shape" else Recognizer(config))
         self._recognized: tuple | None = None
 
     @property
@@ -42,7 +46,7 @@ class Session:
 
     def power_on(self, now: float) -> None:
         self.store = Store(self.config, self.database)
-        self.service = ShelfService(self.config, self.store)
+        self.service = create_service(self.config, self.store)
         self._read()
         self.note(now, "시스템 시작")
 
@@ -71,6 +75,10 @@ class Session:
         if events:
             self._read()
         return events
+
+    def outlines(self) -> dict:
+        """번호마다 화면에 그릴 외곽선."""
+        return self.service.assigned(self.result) if self.service else {}
 
     def pending(self):
         return self.service.pending() if self.service else {}

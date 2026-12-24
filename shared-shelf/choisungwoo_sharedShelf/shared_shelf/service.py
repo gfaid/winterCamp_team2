@@ -2,16 +2,20 @@
 
 import logging
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
+from .assign import KindAssigner
 from .config import Config
 from .judge import Event, Judge, Position
+from .shape import Sighting
 from .storage import Store, to_text
 
 log = logging.getLogger(__name__)
 
 
 class ShelfService:
+    """마커 방식: 읽힌 마커 번호를 그대로 판정한다."""
+
     def __init__(self, config: Config, store: Store):
         self._store = store
         stored, rented = store.saved_state()
@@ -49,6 +53,10 @@ class ShelfService:
         self._waiting = []
         return True
 
+    def assigned(self, result) -> dict[int, object]:
+        """화면 표시용: 번호 → 화면 속 외곽선."""
+        return result.outlines
+
     def _log_differences(self, positions: Mapping[int, Position]) -> None:
         before, self._before = self._before, None
         differences = sorted(
@@ -57,3 +65,36 @@ class ShelfService:
         log.info(
             "재시작: DB와 선반이 다른 물품 %s", differences or "없음",
         )
+
+
+class KindShelfService(ShelfService):
+    """형태 방식: 본 물품에 종류별 번호를 배정한 뒤 같은 판정을 거친다."""
+
+    def __init__(self, config: Config, store: Store):
+        super().__init__(config, store)
+        self._assigner = KindAssigner(
+            {k.name: k.marker_ids for k in config.kinds}, store.saved_state()[1])
+        self._matched: dict[int, int] = {}
+        self._extra: list[str] = []
+
+    def process(self, now: float, positions: Sequence[Sighting] | None) -> list[Event]:
+        if positions is None:
+            self._matched = {}
+            return super().process(now, None)
+        self._matched, extra = self._assigner.assign(positions, self._judge.tracks())
+        extra = sorted(positions[i].kind for i in extra)
+        if extra and extra != self._extra:
+            log.warning("보유 수량보다 많이 보이는 물품을 무시합니다: %s", ", ".join(extra))
+        self._extra = extra
+        events = super().process(
+            now, {m: positions[i].position for m, i in self._matched.items()})
+        self._assigner.record(events)
+        return events
+
+    def assigned(self, result) -> dict[int, object]:
+        return {m: result.positions[i].outline for m, i in self._matched.items()
+                if result.positions is not None and i < len(result.positions)}
+
+
+def create_service(config: Config, store: Store) -> ShelfService:
+    return (KindShelfService if config.method == "shape" else ShelfService)(config, store)
