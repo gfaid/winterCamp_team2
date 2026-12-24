@@ -12,3 +12,5 @@
 - *Sintel* © Blender Foundation, [durian.blender.org](https://durian.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - *Big Buck Bunny* © 2008 Blender Foundation, [www.bigbuckbunny.org](https://www.bigbuckbunny.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - *Elephants Dream* © 2006 Blender Foundation / Netherlands Media Art Institute, [www.elephantsdream.org](https://www.elephantsdream.org), [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/)
+- *WING IT!* © Blender Foundation, [studio.blender.org](https://studio.blender.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- *Caminandes: Gran Dillama* © Blender Foundation, [caminandes.com](http://www.caminandes.com), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). 이 영화에서 만든 파일(`films/caminandes.mp4`, `clips/caminandes-*`, `thumbs/caminandes-*`)도 같은 CC BY-SA 3.0입니다.
