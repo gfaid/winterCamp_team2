@@ -171,7 +171,8 @@ if (!window.claude) {
       used = m; if (g !== 404) break;
     }
     const t = await post('https://api.tavily.com/search', { Authorization: 'Bearer ' + (getT() || 'none') }, { query: '무신사', max_results: 1 });
-    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / Tavily: ${word(t, !!getT())}`);
+    const j = await fetch('https://s.jina.ai/', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Respond-With': 'no-content', Authorization: 'Bearer none' }, body: JSON.stringify({ q: '무신사', gl: 'KR', hl: 'ko' }) }).then(r => r.status, () => 0);
+    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / Tavily: ${word(t, !!getT())} / Jina: ${word(j, false)}`);
   }
 
   const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need') } };
