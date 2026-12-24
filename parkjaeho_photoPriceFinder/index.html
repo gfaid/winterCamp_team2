@@ -777,7 +777,9 @@ async function gather(queries,finds,signal,had0=JUDGED){queries=[...new Set(quer
  for(const h of (b.value||[]))put({title:h.title,url:h.url,text:h.text,image:h.image,web:true});return L.slice(0,40)}
 // 상품 페이지를 실제로 열어 보고, 없어진 상품은 버린다. 가격과 사진은 페이지에 적힌 값을 쓴다
 async function openPages(L,signal){const P=new Map((L.length?await kit().pages(L.map(o=>o.url),signal):[]).map(p=>[p.url,p]));if(signal.aborted)throw{code:"cancelled"};
- return L.flatMap(o=>{const p=P.get(o.url);if(!p||p.state=="dead"||p.state=="fail"&&o.web)return[];if(p.state!="ok")return[o];
+ // 사이트 전체가 서버를 막은 곳은 상품이 없어진 게 아니므로, 웹 검색에서 찾은 상품을 버리지 않고 검색 결과에 적힌 내용으로 보여준다
+ const home=u=>new URL(u).hostname,open=new Set([...P.values()].filter(p=>p.state=="ok"||p.state=="dead").map(p=>home(p.url)));
+ return L.flatMap(o=>{const p=P.get(o.url);if(!p||p.state=="dead"||p.state=="fail"&&o.web&&(open.has(home(o.url))||!HOST.some(([d])=>home(o.url).endsWith(d))))return[];if(p.state!="ok")return[o];
   return[{...o,seen:true,title:o.web||!o.title?p.title||o.title:o.title,page:p.title,text:[p.sku,p.text].filter(Boolean).join(" "),image:p.image||o.image,...(p.price?{price:p.price,currency:p.currency}:{}),soldout:p.soldout||!!o.soldout}]})}
 async function photos(L,signal){const Q=[...L],run=async()=>{for(let o;o=Q.shift();){if(signal.aborted||!o.blob&&!/^https:/.test(o.image||""))continue;o.blob=o.blob||await kit().image(o.image,signal);if(o.blob&&MINE)try{const v=await photoMatch.read(o.blob);o.m0=photoMatch.compare(MINE.look,v);o.m=[MINE.look,...MINE.all.filter(Boolean)].map(m=>photoMatch.compare(m,v)).sort((a,b)=>b.score-a.score)[0]}catch{}}};await Promise.all(Array.from({length:6},run));if(signal.aborted)throw{code:"cancelled"};return L}
 // 사진 점수로 추린 뒤 AI가 마지막으로 판단한다. AI가 틀려도 색이 다르면 막고, 사진이 똑같으면 살린다
