@@ -274,18 +274,18 @@ def read_page(url: str) -> dict:
     text = re.sub(r"\s+", " ", " ".join(page.text))
     head = re.split(r"\s[|\-–]\s|\s{2,}", title)[0][:40]
     at = max(text.lower().find(head.lower()), 0) if head else 0
-    near = text[at:at + 700]
+    near = text[at:at + 1500]
     if not price:
         price, currency = sale(near[:350])
     stock = f"{offer.get('availability', '')} {meta.get('product:availability', '')} {meta.get('og:availability', '')}".lower()
     gone = bool(re.search(r"outofstock|out of stock|soldout|oos|discontinued", stock)) or (
-        not re.search(r"in ?stock", stock) and bool(re.search(r"품절|sold ?out|판매완료", near, re.I)) and not re.search(r"구매하기|바로 ?구매|buy now", text, re.I))
+        not re.search(r"in ?stock", stock) and bool(re.search(r"품절|sold ?out|판매완료", near[:700], re.I)) and not re.search(r"구매하기|바로 ?구매|buy now", text, re.I))
     image = first(data.get("image")) or meta.get("og:image") or ""
     image = image.get("url", "") if isinstance(image, dict) else str(image)
     about = str(meta.get("og:description") or data.get("description") or "")[:300]
     return {"url": url, "state": "ok", "title": html.unescape(title)[:160], "price": price, "currency": currency or "KRW",
             "image": urljoin(final, image) if image else "", "sku": str(data.get("sku") or data.get("mpn") or "")[:40],
-            "soldout": gone, "text": f"{about} {near}"[:900]}
+            "soldout": gone, "text": f"{about} {near}"[:1800]}
 
 
 def read_shop(shop, query: str) -> dict:
@@ -344,6 +344,8 @@ def pages(urls: list[str]) -> dict:
 def search(key: str, body: dict) -> tuple[int, dict]:
     """Tavily에 검색을 부탁하고 (상태 코드, 결과)를 돌려준다. 키가 없으면 키 없는 무료 방식을 쓴다."""
     data = {"query": str(body.get("query", ""))[:350], "max_results": 10, "include_images": True}
+    if body.get("include_raw_content") is True:
+        data["include_raw_content"] = True  # 후기 본문에서 실측과 원단을 찾을 때만 쓴다
     if isinstance(body.get("include_domains"), list):
         data["include_domains"] = [d for d in body["include_domains"] if isinstance(d, str)][:20]
     access = {"Authorization": f"Bearer {key}"} if key else {"X-Tavily-Access-Mode": "keyless"}

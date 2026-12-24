@@ -75,7 +75,7 @@ if (!window.claude) {
   // Tavily로 웹을 찾아 제목, 주소, 요약만 가져온다. 중간 서버가 있으면 그쪽 키를 쓴다
   async function web(find, signal) {
     const one = async f => {
-      const body = { query: String(f.q).slice(0, 350), max_results: 10, include_images: true, ...(f.domains ? { include_domains: f.domains } : {}) };
+      const body = { query: String(f.q).slice(0, 350), max_results: 10, include_images: true, ...(f.domains ? { include_domains: f.domains } : {}), ...(f.raw ? { include_raw_content: true } : {}) };
       let r;
       try {
         r = await fetch(PROXY, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(getT() ? { 'X-Search-Key': getT() } : {}) }, body: JSON.stringify(body) });
@@ -90,7 +90,7 @@ if (!window.claude) {
     if (!ok.length) throw got[0]?.reason || { say: '검색어가 없어요.' };
     const seen = new Set();
     return ok.flatMap(x => x.value).filter(x => /^https:/.test(x.url || '') && !seen.has(x.url) && seen.add(x.url))
-      .map(x => ({ title: x.title || '', url: x.url, text: String(x.content || '').slice(0, 700), image: [x.images?.[0]].map(i => i?.url || i)[0] || '' }));
+      .map(x => ({ title: x.title || '', url: x.url, text: String(x.content || '').slice(0, 700), raw: String(x.raw_content || '').slice(0, 20000), image: [x.images?.[0]].map(i => i?.url || i)[0] || '' }));
   }
 
   async function call(prompt, o = {}, json) {
