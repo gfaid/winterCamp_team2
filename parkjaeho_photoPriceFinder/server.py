@@ -286,7 +286,7 @@ def read_page(url: str) -> dict:
     image = first(data.get("image")) or meta.get("og:image") or ""
     image = image.get("url", "") if isinstance(image, dict) else str(image)
     about = str(meta.get("og:description") or data.get("description") or "")[:300]
-    return {"url": url, "state": "ok", "title": html.unescape(title)[:160], "price": price, "currency": currency or "KRW",
+    return {"url": url, "final": final, "state": "ok", "title": html.unescape(title)[:160], "price": price, "currency": currency or "KRW",
             "image": urljoin(final, image) if image else "", "sku": str(data.get("sku") or data.get("mpn") or "")[:40],
             "soldout": gone, "text": f"{about} {near}"[:1800]}
 

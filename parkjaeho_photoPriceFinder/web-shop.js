@@ -50,7 +50,7 @@ window.webShop = (base, { web, small, shrink, lensKey, exchange }) => {
     const stock = `${offer.availability || ''} ${meta['product:availability'] || ''} ${meta['og:availability'] || ''}`.toLowerCase();
     const gone = /outofstock|out of stock|soldout|oos|discontinued/.test(stock) || !/in ?stock/.test(stock) && /품절|sold ?out|판매완료/i.test(near.slice(0, 700)) && !/구매하기|바로 ?구매|buy now/i.test(text);
     let image = first(data.image) || meta['og:image'] || ''; image = typeof image === 'object' ? image.url || '' : String(image);
-    return { url, state: 'ok', title: title.slice(0, 160), price, currency: currency || 'KRW', image: image ? join(image, p.final) : '', sku: String(data.sku || data.mpn || '').slice(0, 40), soldout: gone, text: `${String(meta['og:description'] || data.description || '').slice(0, 300)} ${near}`.slice(0, 1800) };
+    return { url, final: p.final, state: 'ok', title: title.slice(0, 160), price, currency: currency || 'KRW', image: image ? join(image, p.final) : '', sku: String(data.sku || data.mpn || '').slice(0, 40), soldout: gone, text: `${String(meta['og:description'] || data.description || '').slice(0, 300)} ${near}`.slice(0, 1800) };
   }
   async function readShop([name, address, shape, used], query, signal) {
     const p = await open(address + encodeURIComponent(query), signal); if (p.state !== 'ok') return { store: name, state: p.state, items: [] };
@@ -67,7 +67,7 @@ window.webShop = (base, { web, small, shrink, lensKey, exchange }) => {
   }
   const image = async (url, signal) => { try { const r = await turn(() => post('/get', { url, kind: 'img' }, signal)); return r.headers.get('X-State') === 'ok' ? await small(await r.blob()) : null } catch { return null } };
   const LERR = { 401: '구글 렌즈(SerpApi) 키가 맞지 않아요.', 403: '구글 렌즈(SerpApi) 키가 맞지 않아요.', 429: '구글 렌즈 무료 검색을 이번 달에 다 썼어요.' };
-  const lensGo = async (step, body, signal, raw) => { const h = { 'X-Lens-Key': lensKey() }, r = raw ? await fetch(base + '/lens/' + step, { method: 'POST', signal, headers: { ...h, 'Content-Type': 'image/jpeg' }, body }) : await post('/lens/' + step, body, signal, h); if (!r.ok) throw { lens: LERR[r.status] || `구글 렌즈에 연결하지 못했어요. (${r.status})` }; return r.json() };
+  const lensGo = async (step, body, signal, raw) => { const k = lensKey(), h = k === 'server' ? {} : { 'X-Lens-Key': k }, r = raw ? await fetch(base + '/lens/' + step, { method: 'POST', signal, headers: { ...h, 'Content-Type': 'image/jpeg' }, body }) : await post('/lens/' + step, body, signal, h); if (!r.ok) throw { lens: LERR[r.status] || `구글 렌즈에 연결하지 못했어요. (${r.status})` }; return r.json() };
   async function lens(blob, signal) {
     const { id } = await lensGo('image', await shrink(blob), signal, true), items = [], seen = new Set(); let err = null;
     for (const kind of ['exact_matches', 'visual_matches']) {

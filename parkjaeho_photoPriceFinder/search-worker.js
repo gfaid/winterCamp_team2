@@ -1,12 +1,19 @@
 // 사진으로 최저가 찾기: 인터넷용 중간 서버 (Cloudflare Workers 무료 요금제)
 // 브라우저는 다른 사이트를 직접 읽을 수 없어서, 이 서버가 대신 가져다준다. 내용 분석은 방문자의 브라우저가 한다.
-// 키는 여기에 적지 않는다. 방문자가 화면에 넣은 자기 키를 그대로 전달하고, 저장하거나 기록하지 않는다.
+// 키는 이 파일에 절대 적지 않는다. Cloudflare의 Settings > Variables and Secrets에 Secret으로 넣으면 방문자는 키 없이 쓸 수 있다.
+//   GEMINI_KEY (사진 분석, 이것 하나면 된다)   TAVILY_KEY (선택: 가격을 더 많이 찾음)   SERPAPI_KEY (선택: 구글 렌즈)
+// 방문자가 화면에 자기 키를 넣었으면 그 키를 쓰고, 어느 쪽 키도 기록하거나 화면으로 돌려주지 않는다.
 const ALLOWED = ['https://gfaid.github.io', 'https://qkrwogh722-star.github.io']; // 이 홈페이지에서 온 요청만 받는다
 const BOT = 'PhotoPriceFinder', AGENT = `Mozilla/5.0 (compatible; ${BOT}/1.0)`, MAX = 4_000_000;
-const ROBOTS = new Map();
+const ROBOTS = new Map(), CALLS = new Map();
+// 한 사람이 서버의 키를 너무 많이 쓰지 못하게 한다 (10분에 AI 90번, 검색 90번 정도)
+function busy(request, kind, max = 90) {
+  const id = kind + (request.headers.get('CF-Connecting-IP') || ''), now = Date.now(), L = (CALLS.get(id) || []).filter(t => now - t < 6e5);
+  if (CALLS.size > 2000) CALLS.clear(); L.push(now); CALLS.set(id, L); return L.length > max;
+}
 
 export default {
-  async fetch(request) {
+  async fetch(request, env = {}) {
     const origin = request.headers.get('Origin') || '', ok = ALLOWED.includes(origin);
     const cors = { 'Access-Control-Allow-Origin': ok ? origin : ALLOWED[0], 'Access-Control-Allow-Headers': 'Content-Type, X-Search-Key, X-Lens-Key',
       'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Expose-Headers': 'X-State, X-Final, X-Kind', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
@@ -16,22 +23,38 @@ export default {
     if (request.method !== 'POST' || !ok) return reply({ error: 'not_allowed' }, 403);
     try {
       const path = new URL(request.url).pathname;
-      if (path === '/api') return await search(request, reply);
+      if (path === '/status') return reply({ ai: !!env.GEMINI_KEY, web: !!env.TAVILY_KEY, lens: !!env.SERPAPI_KEY, colo: request.cf?.colo || '' });
+      if (path.startsWith('/ai/')) return await ai(path.slice(4), request, env, reply);
+      if (path === '/api') return await search(request, reply, env);
       if (path === '/get') return await page(await request.json(), reply, cors);
-      if (path.startsWith('/lens/')) return await lens(path.slice(6), request, reply);
+      if (path.startsWith('/lens/')) return await lens(path.slice(6), request, reply, env);
       return reply({ error: 'not_found' }, 404);
     } catch { return reply({ error: 'failed' }, 502) } // 오류 내용에 키가 든 주소가 있을 수 있어 그대로 보내지 않는다
   },
 };
 
-// 웹 검색 (Tavily). 키가 없으면 키 없이 쓰는 무료 방식으로 검색한다
-async function search(request, reply) {
-  const key = (request.headers.get('X-Search-Key') || '').trim(), b = await request.json();
+// 사진 분석 (Gemini). 서버에 넣어 둔 키로 부른다. 내용은 읽지 않고 그대로 흘려보낸다
+async function ai(model, request, env, reply) {
+  if (!env.GEMINI_KEY) return reply({ error: 'no_key' }, 401);
+  if (!/^gemini-[\d.]+-flash(-lite)?$/.test(model) || Number(request.headers.get('Content-Length')) > 20_000_000) return reply({ error: 'not_allowed' }, 400);
+  if (busy(request, 'ai')) return reply({ error: 'busy' }, 429);
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', body: request.body,
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY.trim() } });
+  if (r.ok) return pass(r, 'application/json', reply);
+  const why = (await r.text()).slice(0, 2000); // 구글이 막는 지역에서 서버가 돌면 알려 준다
+  return reply({ error: /location is not supported/i.test(why) ? 'region' : 'ai' }, r.status);
+}
+
+// 웹 검색 (Tavily). 키가 없거나 다 썼으면 키 없이 쓰는 무료 방식으로 검색한다
+async function search(request, reply, env) {
+  const own = (request.headers.get('X-Search-Key') || '').trim(), key = own || (busy(request, 'web') ? '' : (env.TAVILY_KEY || '').trim()), b = await request.json();
   const body = { query: String(b.query || '').slice(0, 350), max_results: 10, include_images: true };
   if (b.include_raw_content === true) body.include_raw_content = true;
   if (Array.isArray(b.include_domains)) body.include_domains = b.include_domains.filter(d => typeof d === 'string').slice(0, 20);
-  const r = await fetch('https://api.tavily.com/search', { method: 'POST', body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : { 'X-Tavily-Access-Mode': 'keyless' }) } });
+  const go = k => fetch('https://api.tavily.com/search', { method: 'POST', body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(k ? { Authorization: 'Bearer ' + k } : { 'X-Tavily-Access-Mode': 'keyless' }) } });
+  let r = await go(key);
+  if (!r.ok && key && !own) r = await go('');
   return r.ok ? pass(r, 'application/json', reply) : reply({ error: 'search' }, r.status);
 }
 
@@ -92,9 +115,9 @@ async function page(b, reply, cors) {
   return reply({ state: 'fail' });
 }
 
-// 구글 렌즈 (SerpApi). 방문자가 넣은 키로만 쓴다
-async function lens(step, request, reply) {
-  const key = (request.headers.get('X-Lens-Key') || '').trim(), S = 'https://serpapi.com';
+// 구글 렌즈 (SerpApi). 키가 있을 때만 쓴다
+async function lens(step, request, reply, env) {
+  const key = (request.headers.get('X-Lens-Key') || env.SERPAPI_KEY || '').trim(), S = 'https://serpapi.com';
   if (!key) return reply({ error: 'no_key' }, 401);
   if (step === 'check') { const r = await fetch(`${S}/account.json?` + new URLSearchParams({ api_key: key })); return r.ok ? reply({ left: (await r.json()).total_searches_left || 0 }) : reply({ error: 'lens' }, r.status) }
   if (step === 'image') {

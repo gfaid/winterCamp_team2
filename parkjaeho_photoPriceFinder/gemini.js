@@ -17,6 +17,9 @@ if (!window.claude) {
   const getU = () => { try { return localStorage.getItem(USTORE) || '' } catch { return '' } };
   const SERVER = LOCAL ? '' : (SERVER_URL || getU()).replace(/\/+$/, '');
   // 검색 서비스는 브라우저에서 직접 부르면 막혀서, 중간 서버나 server.py가 대신 부른다.
+  // 만든 사람이 서버에 키를 넣어 두었으면 방문자는 키 없이 쓴다. {ai, web, lens}
+  let HAS = {};
+  const ready = SERVER ? fetch(SERVER + '/status', { method: 'POST' }).then(r => r.ok ? r.json() : {}, () => ({})).then(v => HAS = v || {}) : Promise.resolve({});
   const PROXY = LOCAL ? '/api' : SERVER ? SERVER + '/api' : '';
   const NOPROXY = '이 홈페이지에는 아직 검색 서버가 연결되지 않았어요. 사이트 검색 탭의 링크를 이용해 주세요.';
   const TSTORE = 'photo-price-tavily-key';
@@ -60,8 +63,8 @@ if (!window.claude) {
       for (let n = 0; ; n++) {
         let r;
         try {
-          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-            method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getKey() }, body: JSON.stringify(body) });
+          r = await fetch(getKey() ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` : `${SERVER}/ai/${model}`, {
+            method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(getKey() ? { 'x-goog-api-key': getKey() } : {}) }, body: JSON.stringify(body) });
         } catch (e) { throw e.name === 'AbortError' ? { code: 'cancelled' } : { say: 'Gemini에 연결하지 못했어요. 인터넷을 확인해 주세요.' } }
         if (r.ok) {
           const c = (await r.json()).candidates?.[0], text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
@@ -70,6 +73,7 @@ if (!window.claude) {
         }
         if (r.status === 404) { gone.add(model); return null }
         if ((r.status === 503 && n < 3) || (r.status === 429 && n < 2)) { await wait(r.status === 429 ? 25000 : 4000, signal); continue }
+        if (!getKey()) { const w = await r.json().catch(() => ({})); throw { say: w.error === 'region' ? '검색 서버가 Gemini를 쓸 수 없는 지역에서 실행됐어요. 잠시 뒤 다시 시도해 주세요.' : r.status === 429 ? '지금 많은 사람이 쓰고 있어서 무료 한도에 걸렸어요. 조금 뒤에 다시 시도해 주세요.' : `사진 분석 서버에 문제가 있어요. 잠시 뒤 다시 시도해 주세요. (${r.status})` } }
         throw { say: ERR[r.status] || `Gemini 오류가 났어요. (${r.status})` };
       }
     }, signal);
@@ -87,7 +91,7 @@ if (!window.claude) {
       try {
         r = await fetch(PROXY, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(getT() ? { 'X-Search-Key': getT() } : {}) }, body: JSON.stringify(body) });
       } catch (e) { throw e.name === 'AbortError' ? { code: 'cancelled' } : { say: LOCAL ? '검색 서버에 연결하지 못했어요. server.py 창이 켜져 있는지 확인해 주세요.' : '검색 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' } }
-      if (!getT() && [401, 403, 429, 432].includes(r.status)) { need(); throw { say: '키 없이 쓰는 웹 검색 한도에 걸렸어요. 위에서 Tavily 무료 키를 연결하면 계속 쓸 수 있어요.' } }
+      if (!getT() && [401, 403, 429, 432].includes(r.status)) { need(); throw { say: '키 없이 쓰는 웹 검색 한도에 걸렸어요. 위의 연결 설정에서 Tavily 무료 키를 연결하면 계속 쓸 수 있어요.' } }
       if (!r.ok) throw { say: { 502: '검색 서버가 인터넷에 연결하지 못했어요.', 401: 'Tavily 키가 맞지 않아요.', 403: 'Tavily 키가 맞지 않아요.', 429: 'Tavily 검색이 너무 잦아요. 잠시 뒤 다시 시도해 주세요.', 432: 'Tavily 무료 검색을 이번 달에 다 썼어요.' }[r.status] || `웹 검색 오류가 났어요. (${r.status})` };
       return (await r.json()).results || [];
     };
@@ -101,7 +105,7 @@ if (!window.claude) {
   }
 
   async function call(prompt, o = {}, json) {
-    if (!getKey()) throw { code: 'none' };
+    if (!getKey() && !HAS.ai) throw { code: 'none' };
     const parts = [{ text: prompt }];
     for (const i of [o.images || []].flat()) parts.push({ inlineData: { mimeType: i.type || 'image/jpeg', data: await b64(i) } });
     const body = { contents: [{ role: 'user', parts }] };
@@ -199,42 +203,44 @@ if (!window.claude) {
     const r = await fetch('https://open.er-api.com/v6/latest/USD'), d = await r.json(), won = d.rates.KRW, day = new Date((d.time_last_update_unix + 9 * 3600) * 1000).toISOString().slice(0, 10);
     return { date: day, ...Object.fromEntries(Object.entries(d.rates).filter(([k, v]) => v && k !== 'KRW').map(([k, v]) => [k, won / v])) };
   }
-  const remote = SERVER && window.webShop ? window.webShop(SERVER, { web, small, shrink, lensKey: getL, exchange }) : null;
+  const remote = SERVER && window.webShop ? window.webShop(SERVER, { web, small, shrink, lensKey: () => getL() || (HAS.lens ? 'server' : ''), exchange }) : null;
 
-  window.claude = { standalone: true, shop: LOCAL ? shop : remote, lens: null, use: async () => getKey() ? sample : null };
+  window.claude = { standalone: true, shop: LOCAL ? shop : remote, lens: null, use: async () => { await ready; return getKey() || HAS.ai ? sample : null } };
 
   // 연결 상태 확인: 키가 없으면 서비스에 닿는지만, 있으면 그 키로 실제로 되는지 본다 (Tavily 검색 1회 사용)
   async function check(say) {
     const ping = (u, h, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(b) }).then(r => r.status, () => 0);
-    const word = (s, has) => s === 0 ? '연결 안 됨' : s === 200 ? '정상' : !has && [400, 401, 403].includes(s) ? '연결 가능, 키를 넣으면 돼요' : has && [400, 401, 403].includes(s) ? '키가 맞지 않아요' : s === 429 || s === 432 ? '한도에 걸렸어요' : `오류 (${s})`;
-    say('확인하는 중이에요.');
+    const word = (s, has) => s === -1 ? `서버 위치(${HAS.colo || '알 수 없음'})에서 Gemini를 쓸 수 없어요` : s === 0 ? '연결 안 됨' : s === 200 ? '정상' : !has && [400, 401, 403].includes(s) ? '연결 가능, 키를 넣으면 돼요' : has && [400, 401, 403].includes(s) ? '키가 맞지 않아요' : s === 429 || s === 432 ? '한도에 걸렸어요' : `오류 (${s})`;
+    say('확인하는 중이에요.'); await ready;
     let g = 0, used = '';
     for (const m of LOOK) {
-      g = await ping(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { 'x-goog-api-key': getKey() || 'none' }, { contents: [{ parts: [{ text: 'OK라고만 답해' }] }] });
+      g = await ping(!getKey() && HAS.ai ? `${SERVER}/ai/${m}` : `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, !getKey() && HAS.ai ? {} : { 'x-goog-api-key': getKey() || 'none' }, { contents: [{ parts: [{ text: 'OK라고만 답해' }] }] });
       used = m; if (g !== 404) break;
     }
+    if (!getKey() && HAS.ai && g === 400) { const w = await fetch(`${SERVER}/ai/${LOOK[0]}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: 'OK' }] }] }) }).then(r => r.json(), () => ({})); if (w.error === 'region') g = -1 }
     const t = PROXY ? await ping(PROXY, getT() ? { 'X-Search-Key': getT() } : {}, { query: '무신사' }) : -1;
     let eye = '';
     if (LOCAL) eye = ' / 구글 렌즈: ' + (getL() ? await lensCall({ check: true }).then(async r => r.ok ? `정상 (이번 달 ${(await r.json()).left}회 남음)` : LERR[r.status] || `오류 (${r.status})`, () => '연결 안 됨') : '키를 넣으면 켜져요');
-    if (remote) eye = ' / 구글 렌즈: ' + (getL() ? await remote.check().then(d => `정상 (이번 달 ${d.left}회 남음)`, e => e.lens || '연결 안 됨') : '키를 넣으면 켜져요');
+    if (remote) eye = ' / 구글 렌즈: ' + (getL() || HAS.lens ? await remote.check().then(d => `정상 (이번 달 ${d.left}회 남음)`, e => e.lens || '연결 안 됨') : '키를 넣으면 켜져요');
     let malls = '';
     if (LOCAL || remote) malls = ' / 쇼핑몰: ' + await (LOCAL ? shop : remote).search(['칼하트 WIP OG 액티브 자켓', 'OG ACTIVE JACKET']).then(L => L.map(s => `${s.store} ${s.items.length ? `${s.items.length}개 (가격 ${s.items.filter(i => i.price).length}개)` : s.state === 'ok' ? '화면에서 상품을 못 읽음' : s.state === 'skip' ? '사이트가 자동 읽기를 막음' : '응답을 받지 못함'}`).join(', '), e => e.say || '확인 못 함');
-    say(`Gemini: ${word(g, !!getKey())}${g === 200 ? ` (${used})` : ''} / 웹 검색: ${t < 0 ? '검색 서버 연결 전' : !getT() && t !== 200 && t ? '키 없는 검색은 한도에 걸렸어요. Tavily 무료 키를 넣으면 돼요' : word(t, true)}${eye}${malls}`);
+    say(`Gemini: ${word(g, !!getKey() || HAS.ai)}${g === 200 ? ` (${used})` : ''} / 웹 검색: ${t < 0 ? '검색 서버 연결 전' : !getT() && t !== 200 && t ? '키 없는 검색은 한도에 걸렸어요. Tavily 무료 키를 넣으면 돼요' : word(t, true)}${eye}${malls}`);
   }
 
-  const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need') } };
+  const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need'); for (const d of ['keybox', 'more']) document.getElementById(d).open = true } };
   addEventListener('DOMContentLoaded', () => {
     const $ = i => document.getElementById(i), show = on => {
-      $('tv').hidden = !on; $('gon').hidden = !on; $('goff').hidden = on; if (!on) $('gkey').value = '';
+      $('gon').hidden = !on; $('goff').hidden = on; if (!on) $('gkey').value = '';
     };
     $('gform').onsubmit = e => { e.preventDefault(); const k = $('gkey').value.trim(); if (!k) return; gone.clear(); setKey(k); show(true); $('msg').textContent = '' };
     $('gdel').onclick = () => { setKey(''); show(false) };
     show(!!getKey());
+    ready.then(() => { if (!HAS.ai) return; $('ready').hidden = false; $('keybox').open = !!getKey(); $('keysum').textContent = '내 키로 쓰기 (선택)' });
     $('chk').onclick = async e => { e.target.disabled = true; await check(t => $('chkmsg').textContent = t); e.target.disabled = false };
     $('toff').querySelector('form').hidden = !PROXY; $('tnote').hidden = !!PROXY;
-    if (!PROXY) { $('tt').textContent = '2. 가격 모아 보기는 준비 중이에요'; $('toff').querySelector('p').hidden = true }
+    if (!PROXY) { $('tt').textContent = '가격 모아 보기는 준비 중이에요'; $('toff').querySelector('p').hidden = true }
     if (SERVER) $('toff').querySelector('p').append(' 키는 검색 서버를 거쳐 Tavily로만 전달되고 저장되지 않아요.');
-    if (PROXY) $('tt').textContent = SERVER ? '2. 웹 검색 키 (꼭 넣는 걸 추천). 없으면 일부 쇼핑몰 가격만 나올 수 있어요' : '2. 웹 검색 키 (선택). 없어도 검색되지만, 넣으면 더 많이 찾을 수 있어요';
+    if (PROXY) $('tt').textContent = SERVER ? '웹 검색 키. 넣으면 가격을 더 많이 찾아요' : '웹 검색 키. 없어도 검색되지만, 넣으면 더 많이 찾을 수 있어요';
     const tshow = () => { $('toff').hidden = !!getT(); $('ton').hidden = !getT(); $('tv').classList.remove('need') };
     $('tform').onsubmit = e => { e.preventDefault(); const k = $('tkey').value.trim(); if (!k) return; setT(k); $('tkey').value = ''; $('msg').textContent = ''; tshow() };
     $('tdel').onclick = () => { setT(''); tshow() };
