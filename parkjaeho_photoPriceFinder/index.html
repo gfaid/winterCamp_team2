@@ -555,7 +555,7 @@ async function gather(queries,finds,signal,had0=JUDGED){queries=[...new Set(quer
 async function openPages(L,signal){const P=new Map((L.length?await kit().pages(L.map(o=>o.url),signal):[]).map(p=>[p.url,p]));if(signal.aborted)throw{code:"cancelled"};
  return L.flatMap(o=>{const p=P.get(o.url);if(!p||p.state=="dead"||p.state=="fail"&&o.web)return[];if(p.state!="ok")return[o];
   return[{...o,seen:true,title:o.web||!o.title?p.title||o.title:o.title,page:p.title,text:[p.sku,p.text].filter(Boolean).join(" "),image:p.image||o.image,...(p.price?{price:p.price,currency:p.currency}:{}),soldout:p.soldout||!!o.soldout}]})}
-async function photos(L,signal){const Q=[...L],run=async()=>{for(let o;o=Q.shift();){if(signal.aborted||!o.blob&&!/^https:/.test(o.image||""))continue;o.blob=o.blob||await kit().image(o.image,signal);if(o.blob&&MINE)try{const v=await photoMatch.read(o.blob);o.m=[MINE.look,...MINE.all.filter(Boolean)].map(m=>photoMatch.compare(m,v)).sort((a,b)=>b.score-a.score)[0]}catch{}}};await Promise.all(Array.from({length:6},run));if(signal.aborted)throw{code:"cancelled"};return L}
+async function photos(L,signal){const Q=[...L],run=async()=>{for(let o;o=Q.shift();){if(signal.aborted||!o.blob&&!/^https:/.test(o.image||""))continue;o.blob=o.blob||await kit().image(o.image,signal);if(o.blob&&MINE)try{const v=await photoMatch.read(o.blob);o.m0=photoMatch.compare(MINE.look,v);o.m=[MINE.look,...MINE.all.filter(Boolean)].map(m=>photoMatch.compare(m,v)).sort((a,b)=>b.score-a.score)[0]}catch{}}};await Promise.all(Array.from({length:6},run));if(signal.aborted)throw{code:"cancelled"};return L}
 // 사진 점수로 추린 뒤 AI가 마지막으로 판단한다. AI가 틀려도 색이 다르면 막고, 사진이 똑같으면 살린다
 async function judge(i,L,signal,name="",ref="",done=JUDGED){
  const withPic=L.filter(o=>o.blob).sort((a,b)=>!!b.exact-!!a.exact||(b.m?.score||0)-(a.m?.score||0)).slice(0,MINE?11:0),rest=L.filter(o=>!o.blob||!MINE).sort((a,b)=>cover(name||i.q,b.title)-cover(name||i.q,a.title)).slice(0,8),T=[...withPic,...rest];
@@ -579,7 +579,7 @@ JSON만 답해: {"name":"","en":"","ref":"","items":[{"index":0,"match":"same","
   else if(o.exact&&k!="different"&&!clash(name||out.name,o)){k="same";sc=98;why="구글에서 똑같은 사진이 나온 상품이에요"}
   else if(ref&&hasRef(ref,all)){k="same";sc=Math.max(sc,97);why="품번이 같아요 ("+ref+")"}
   else if(k=="same"&&clash(name||out.name,o)){k="variant";why=clash(name||out.name,o)}
-  else if(k=="same"&&m&&m.flat&&(m.tone>14||m.score<60)){k="variant";why="사진을 비교하니 색이나 모양이 달라요"}
+  else if(k=="same"&&m&&(o.m0.flat&&o.m0.tone>14||m.flat&&m.score<60)){k="variant";why="사진을 비교하니 색이나 모양이 달라요"}
   else if(k=="same"&&!(o.blob&&MINE)&&cover(name||out.name||i.model||i.q,all)<.75){k="similar";why="사진이 없고 이름이 다 맞지 않아 확인이 필요해요"};
   const row={...o,title:o.title.replace(/\s*\((?:\(W\))?[\x20-\x7e]+\)$/,"").replace(/\s+sold$/i,""),thumb:o.blob?URL.createObjectURL(o.blob):o.image,store:o.store||HOST.find(([d])=>new URL(o.url).hostname.endsWith(d))?.[1]||"",sizes:j.sizes,official:j.official===true,price:o.price||j.price,score:sc,why};
   if(k=="same")out.same.push(row);else if(k=="variant")out.similar.push({...row,score:Math.max(sc,90),why:why||"같은 모델의 다른 색상이나 버전"});else if(k=="similar"&&sc>=55)out.similar.push(row)});
