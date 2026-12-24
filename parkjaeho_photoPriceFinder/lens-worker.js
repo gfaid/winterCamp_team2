@@ -1,6 +1,6 @@
 // 구글 렌즈 중간 서버 (Cloudflare Workers용)
 // 사진을 받아 SerpApi의 Google Lens로 검색하고, 필요한 정보(제목, 판매처, 링크, 가격, 작은 사진)만 돌려준다.
-// SerpApi 키는 코드에 적지 말고 Workers 설정의 Secret에 SERPAPI_KEY라는 이름으로 넣는다.
+// SerpApi 키는 코드에 적지 말고 Workers 설정의 Secret에 SERPAPI_KEY라는 이름으로 넣는다. 웹 검색도 맡기려면 TAVILY_KEY도 넣는다.
 const ALLOWED = ['https://gfaid.github.io'];
 const MAX_BYTES = 480_000; // SerpApi 이미지 업로드 한도는 500KB
 const CURRENCY = { '₩': 'KRW', '￦': 'KRW', '$': 'USD', 'US$': 'USD', '¥': 'JPY', '€': 'EUR', '£': 'GBP' };
@@ -15,8 +15,17 @@ export default {
     const reply = (data, status = 200) => Response.json(data, { status, headers });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method !== 'POST' || !ALLOWED.includes(origin)) return reply({ error: 'not_allowed' }, 403);
-    if (!env.SERPAPI_KEY) return reply({ error: 'no_key' }, 500);
 
+    if ((request.headers.get('Content-Type') || '').startsWith('application/json')) { // 웹 검색 (선택: TAVILY_KEY를 넣었을 때)
+      if (!env.TAVILY_KEY) return reply({ error: 'no_key' }, 500);
+      try {
+        const b = await request.json(), strings = v => Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 20) : undefined;
+        const r = await fetch('https://api.tavily.com/search', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_KEY },
+          body: JSON.stringify({ query: String(b.query || '').slice(0, 350), max_results: 10, include_images: true, include_domains: strings(b.include_domains) }) });
+        return r.ok ? reply({ results: (await r.json()).results || [] }) : reply({ error: 'search' }, r.status);
+      } catch { return reply({ error: 'failed' }, 502) }
+    }
+    if (!env.SERPAPI_KEY) return reply({ error: 'no_key' }, 500);
     const photo = await request.arrayBuffer();
     if (!photo.byteLength || photo.byteLength > MAX_BYTES) return reply({ error: 'bad_size' }, 413);
     try {
