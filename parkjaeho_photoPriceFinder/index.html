@@ -45,14 +45,14 @@ input::placeholder{color:var(--soft)}.soft{color:var(--soft);font-size:14px}.car
 #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);scroll-margin-top:61px}
 #tabs button{background:none;border:0;border-radius:0;min-height:54px;padding:8px 4px;color:var(--soft);box-shadow:none}#tabs button[aria-selected=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px var(--btn)}
 .right>section,.best{margin:20px 24px 0}.pane{padding:20px 24px 24px}
-#near,#life{padding:16px 18px;border-radius:8px;background:var(--fill);font-size:15px}#life{background:var(--warnbg)}#near p,#life p{margin-top:4px}
+#near,#life{padding:16px 18px;border-radius:8px;background:var(--fill);font-size:15px}#near p,#life p{margin-top:4px}
 #lensbox{padding:16px 18px;border:1px solid var(--btn);border-radius:8px;font-size:15px}#lensbox ol{margin:8px 0 12px;padding-left:20px}#lensbox a{color:var(--blue)}#lp{min-height:48px;padding:12px;border:1px dashed var(--soft);border-radius:8px;text-align:center;overflow:hidden;margin-bottom:8px;cursor:text}#lp:empty::before{content:attr(data-h);color:var(--soft)}#lf{position:absolute;opacity:0;width:1px;height:1px}#lf:focus-visible+*,label:has(+#lf:focus-visible){outline:3px solid var(--blue)}
 #near .alts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#near button{white-space:normal}
 #life h3{margin:16px 0 6px}#life dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px}#life dt{font-weight:700}
 .old{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .best{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:clip}
 .best>*{display:block;padding:16px 18px;color:inherit;text-decoration:none}.best>*+*{border-left:1px solid var(--line)}.best a:hover{background:var(--fill)}
-.best span{display:block;font-size:14px;color:var(--soft)}.best b{display:block;font-size:clamp(21px,3vw,28px);line-height:1.4;letter-spacing:-.02em}.best a span:last-child{color:var(--blue)}.best div b{color:var(--soft);font-weight:600}
+.best span{display:block;font-size:14px;color:var(--soft)}.best b{display:block;font-size:clamp(21px,3vw,28px);line-height:1.4;letter-spacing:-.02em}.best b.shopn{font-size:21px}.best a span:last-child{color:var(--blue)}.best div b{color:var(--soft);font-weight:600}
 #review .one{font-size:16px;margin-top:4px}#review dl{display:grid;grid-template-columns:104px minmax(0,1fr);margin-top:12px;border-bottom:1px solid var(--line)}
 #review dt,#review dd{padding:9px 0;border-top:1px solid var(--line);font-size:15px}#review dt{color:var(--soft)}#review dd b{color:var(--red)}#review h3{margin-top:20px}#review h3+dl{margin-top:8px}#review .on{color:var(--blue);font-weight:700}#review .soft{margin-top:10px}#review .soft a{color:var(--blue)}
 .tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button,#szs button{padding:6px 13px}#sort{font-size:15px;font-weight:600;margin-left:auto;cursor:pointer}
@@ -75,7 +75,7 @@ h1{display:flex;align-items:center;gap:9px}
 .meta i.o{background:light-dark(#e8eefc,#1d2a4d);color:var(--blue)}.meta i.s{background:var(--warnbg);color:var(--warn)}.meta i.w{background:none;padding:0;color:var(--red)}
 .z{color:var(--ink);font-weight:600}.z.ok{color:var(--blue)}.z.no{color:var(--soft);font-weight:400}.why{display:block;font-size:14px;color:var(--soft);margin-top:4px}
 .side{text-align:right}.side strong{display:block;font-size:19px;line-height:1.4;letter-spacing:-.02em}.side strong.np{font-size:15px;color:var(--soft)}.side small{display:block;font-size:14px;color:var(--soft)}
-.acts{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.acts a{padding:6px 12px}.r .acts a:last-child{border-color:var(--btn);color:var(--blue)}.off{opacity:.62}
+.acts{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.acts a{padding:6px 12px}.r .acts a:last-child{border-color:var(--btn);color:var(--blue)}.side strong:not(.np){white-space:nowrap}#list>.box:last-child{border-bottom:1px solid var(--line)}#life li a:not(.btn){color:var(--blue);text-underline-offset:3px}@media(max-width:560px){.r.r.off .side{display:block}.r.r.off .acts{margin-top:8px;justify-content:flex-start}}.off .th img{opacity:.75}.off .side strong{color:var(--soft)}
 #note{padding-top:16px;border-top:1px solid var(--line)}
 .grp{margin-bottom:24px}.grp h3{padding-bottom:8px}.grp li>a{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:1px solid var(--line);color:inherit;text-decoration:none}.grp li>a:hover{background:var(--fill)}.go{color:var(--blue);font-weight:600;font-size:14px}.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin-bottom:12px}
 #rest{border-top:1px solid var(--line)}
@@ -163,11 +163,13 @@ function row(o,gap){const url=o.link||o.url,fx=o.currency!="KRW"&&krw(o),n=v=>v.
   el("div",{},out({href:url,className:"t"},...(o.used?[el("b",{className:"u",textContent:"(중고) "})]:[]),o.title),
    el("div",{className:"meta"},el("i",{className:o.official?"o":o.used?"s":"",textContent:o.used?"중고":o.official?"공식 홈페이지":"새 상품"}),el("span",{textContent:o.store}),size,...(o.soldout?[el("i",{className:"w",textContent:"품절"})]:[]),...(o.seen?[]:[el("i",{className:"w",textContent:"링크 확인 필요"})])),
    ...(o.measure||o.why?[el("span",{className:"why",textContent:[o.measure&&"실측 "+o.measure,o.why].filter(Boolean).join(" · ")})]:[])),
-  el("div",{className:"side"},el("strong",{className:o.price>0?"":"np"},...(gap===0?[el("span",{className:"low",textContent:"최저가"})]:[]),o.price>0?fx?"약 "+n(fx):won(o):"가격은 사이트에서 확인"),...(fx||gap>0?[el("small",{textContent:[fx&&won(o).split(" (")[0],gap>0&&"최저가보다 +"+n(gap)].filter(Boolean).join(" · ")})]:[]),
-   el("div",{className:"acts"},out({href:IMG+encodeURIComponent(o.title+" "+o.store),className:"btn",textContent:"사진 보기"}),out({href:url,className:"btn",textContent:"보러 가기"}))))}
+  el("div",{className:"side"},...(o.soldout&&o.price>0?[el("small",{textContent:"마지막 가격"})]:[]),el("strong",{className:o.price>0?"":"np"},...(gap===0?[el("span",{className:"low",textContent:"최저가"})]:[]),o.price>0?fx?"약 "+n(fx):won(o):"가격은 사이트에서 확인"),...(fx||gap>0?[el("small",{textContent:[fx&&won(o).split(" (")[0],gap>0&&"최저가보다 +"+n(gap)].filter(Boolean).join(" · ")})]:[]),
+   el("div",{className:"acts"},out({href:IMG+encodeURIComponent(o.title+" "+o.store),className:"btn",textContent:"사진 보기"}),out({href:url,className:"btn",textContent:o.soldout?"제품 정보 보기":"보러 가기"}))))}
 function best(label,used){if(SZ&&S.same.some(o=>fit(o)==2))label+=" ("+SZ+")";const known=S.same.some(o=>fit(o)==2),P=S.same.filter(o=>(!SZ||!known||fit(o)==2)&&o.price>0&&!o.soldout&&o.used==used),low=L=>L.sort((a,b)=>krw(a)-krw(b))[0];
  const o=low(P.filter(o=>o.currency=="KRW"))||low(P.filter(krw)),ab=o&&o.currency!="KRW"; // 배송비와 관세가 붙는 해외 상품은 국내 가격이 없을 때만 쓴다
- const k=[el("span",{textContent:label+(ab?" (해외)":"")}),el("b",{textContent:o?ab?"약 "+krw(o).toLocaleString("ko-KR")+"원":won(o):"없음"}),el("span",{textContent:o?(used?"(중고) ":"")+o.store+"에서 보기"+(ab?" · "+o.price.toLocaleString("ko-KR")+" "+o.currency:""):S.same.some(o=>o.used==used&&o.soldout)?"지금은 모두 품절이에요":"가격을 찾지 못했어요"})];return o?out({href:o.link||o.url},...k):el("div",{},...k)}
+ if(!o){const g=S.same.filter(o=>o.used==used&&o.soldout).sort((a,b)=>b.official-a.official||(b.price>0)-(a.price>0)||b.score-a.score)[0];
+  if(g)return out({href:g.link||g.url},el("span",{textContent:used?"중고 (판매 완료)":"새 상품 (지금은 품절)"}),el("b",{className:"shopn",textContent:g.store}),el("span",{textContent:(g.price?"마지막 가격 "+won(g)+" · ":"")+"제품 정보 보기"}))}
+ const k=[el("span",{textContent:label+(ab?" (해외)":"")}),el("b",{textContent:o?ab?"약 "+krw(o).toLocaleString("ko-KR")+"원":won(o):"없음"}),el("span",{textContent:o?(used?"(중고) ":"")+o.store+"에서 보기"+(ab?" · "+o.price.toLocaleString("ko-KR")+" "+o.currency:""):"가격을 찾지 못했어요"})];return o?out({href:o.link||o.url},...k):el("div",{},...k)}
 const FIL={same:[["all","전체"],["off","공홈"],["mall","쇼핑몰"],["used","중고"]],similar:[["all","전체"],["spa","SPA 브랜드"],["shop","쇼핑몰"],["used","중고"]]};
 // 사이즈: "95(M)", "KR 270", "라지"처럼 제각각인 표기를 조각으로 나눠 비교한다. 브랜드마다 달라서 US와 mm는 서로 바꾸지 않는다.
 let SZ=""; // 옷과 신발은 사이즈가 달라서 제품이 바뀌면 비운다
@@ -218,13 +220,16 @@ function review(){const v=S.review,wait=pend.has("review"),on=S.tab=="same"&&!S.
   el("h3",{id:"sh"},wear?"사이즈표":"크기 정보",...est(guess,"후기로 추정")),...(v.sizes?.length?[el("dl",{},...v.sizes.flatMap(z=>{const on=SZ&&fit({sizes:[z.size]})==2;return[el("dt",{className:on?"on":"",textContent:z.size}),el("dd",{className:on?"on":"",textContent:z.detail?z.est?about(z.detail):z.detail:"실측 정보 없음"})]})),
    ...(guess?[el("p",{className:"soft",textContent:"공식 치수를 찾지 못해 구매 후기와 판매글에 적힌 치수로 어림잡았어요. 실제와 1~3cm쯤 다를 수 있어요."})]:[])]:[el("p",{className:"soft",textContent:"공식 정보와 후기에서 치수를 찾지 못했어요. 아래 글에 실측이 있는지 확인해 보세요."})]),
   ...(rows.length&&v.links.length?[el("p",{className:"soft",style:"margin-top:12px"},(v.basis=="review"?"구매 후기와 상품 설명을 짧게 정리했어요. ":"상품 설명을 보고 정리했어요. "),...v.links.flatMap((l,n)=>[n?", ":"출처: ",out({href:l.url,textContent:l.store})]))]:[]),...postBox())}
-function life(){const l=S.same&&S.life,on=!!l&&S.tab!="similar";$("life").hidden=!on;if(!on)return;const gone=l.status=="discontinued",used=S.same.some(o=>o.used&&!o.soldout);
- $("life").replaceChildren(el("h2",{textContent:gone?"현재 단종된 모델이에요":l.status=="active"?"판매 중이라는 정보가 있지만 살 수 있는 곳을 찾지 못했어요":"지금 새 상품으로 파는 곳을 찾지 못했어요"}),
-  el("p",{textContent:[l.reason&&l.reason.replace(/[.\s]*$/,"."),gone||l.status=="active"?"":"단종인지는 확인되지 않았어요.",used?"중고 매물은 아래에 있어요.":""].filter(Boolean).join(" ")}),
-  ...(l.season||l.price?[el("p",{className:"soft",textContent:[l.season&&"발매 "+l.season,l.price&&!S.review?.price&&"발매가 "+won(l)].filter(Boolean).join(" · ")})]:[]),
-  ...(l.sizes.length&&!S.review?.sizes?.length?[el("h3",{textContent:"사이즈"}),el("dl",{},...l.sizes.flatMap(z=>[el("dt",{textContent:z.size}),el("dd",{textContent:z.detail||"실측 정보 없음"})]))]:[]),
-  ...(l.links.length?[el("h3",{textContent:"예전 판매 페이지와 상품 정보"}),el("ul",{},...l.links.map(o=>el("li",{className:"old"},el("div",{},el("b",{textContent:o.title}),el("span",{className:"why",textContent:[(o.official?"공식 홈페이지 · ":"")+o.store,o.why,!o.seen&&"링크 확인 필요"].filter(Boolean).join(" · ")})),
-   el("div",{className:"acts"},out({href:o.link||o.url,className:"btn",textContent:"상품 정보 보기"}),out({href:"https://web.archive.org/web/"+o.url,className:"btn",textContent:"옛 페이지 보기"}))))),el("p",{className:"soft",textContent:"상품 정보 페이지가 사라졌으면 옛 페이지 보기를 눌러 보세요. 인터넷 보관소에 저장된 화면이 있을 때만 열려요."})]:[el("p",{className:"soft",textContent:"예전 판매 페이지는 찾지 못했어요."})]))}
+function life(){const l=S.life,N=(S.same||[]).filter(o=>!o.used),on=!!S.same&&!S.demo&&S.tab=="same"&&!N.some(o=>!o.soldout)&&(l||N.length>0);$("life").hidden=!on;if(!on)return;
+ const had=new Set,L=[...N,...(l?.links||[])].filter(o=>{const k=key(o.url);return!had.has(k)&&had.add(k)}).sort((a,b)=>b.official-a.official).slice(0,8),i=item(),q=i.model||i.q,G="https://www.google.com/search?q=",old=l?.links||[];
+ const state=l?.status=="discontinued"?"지금은 단종된 모델이에요.":N.length?"지금은 새 상품이 품절이에요.":"지금 새 상품으로 파는 곳은 찾지 못했어요.";
+ $("life").replaceChildren(el("h2",{textContent:L.length?"제품 정보를 볼 수 있는 사이트":"이 사이트에서 제품 정보를 찾아보세요"}),
+  ...(L.length?[el("ul",{},...L.map(o=>el("li",{className:"old"},el("div",{},out({href:o.link||o.url},el("b",{textContent:o.title})),el("span",{className:"why",textContent:[(o.official?"공식 홈페이지 · ":"")+o.store,o.price>0&&"마지막 가격 "+won(o),N.includes(o)?"품절":o.why,!o.seen&&"링크 확인 필요"].filter(Boolean).join(" · ")})),
+   el("div",{className:"acts"},out({href:o.link||o.url,className:"btn",textContent:"제품 정보 보기"}),...(old.includes(o)?[out({href:"https://web.archive.org/web/"+o.url,className:"btn",textContent:"옛 페이지 보기"})]:[])))))]:[]),
+  el("div",{className:"morelinks"},out({className:"btn",href:G+encodeURIComponent((i.brand?i.brand+" ":"")+q+" 공식 홈페이지"),textContent:"공식 홈페이지 찾기"}),...SITES.shop.slice(0,3).map(([n,u])=>out({className:"btn",href:u+encodeURIComponent(q),textContent:n+"에서 찾기"}))),
+  el("p",{className:"soft",style:"margin-top:12px",textContent:[state,l?.reason&&l.reason.replace(/[.\s]*$/,"."),l?.season&&"발매 "+l.season+".",S.same.some(o=>o.used&&!o.soldout)&&"살 수 있는 중고 매물은 아래에 있어요."].filter(Boolean).join(" ")}),
+  ...(l?.sizes.length&&!S.review?.sizes?.length?[el("h3",{textContent:"사이즈"}),el("dl",{},...l.sizes.flatMap(z=>[el("dt",{textContent:z.size}),el("dd",{textContent:z.detail||"실측 정보 없음"})]))]:[]),
+  ...(old.length?[el("p",{className:"soft",textContent:"페이지가 사라졌으면 옛 페이지 보기를 눌러 보세요. 인터넷 보관소에 저장된 화면이 있을 때만 열려요."})]:[]))}
 const closest=()=>[...S.similar||[]].filter(o=>!o.soldout).sort((a,b)=>b.score-a.score).slice(0,6);
 function near(fill){const i=item(),c=i.near,on=S.tab!="similar"&&(!!c||fill);$("lensbox").hidden=!on||!S.img||!!busy;$("near").hidden=!on;if(!on)return;
  const alts=c?(i.alts||[]).filter(x=>x.name!=c.name):[];
@@ -235,7 +240,7 @@ function near(fill){const i=item(),c=i.near,on=S.tab!="similar"&&(!!c||fill);$("
 // 가격 비교 목록: 새 상품과 중고를 나누고, 묶음마다 최저가와의 차이를 보여준다
 let OPEN=false,STEP=0;
 function list(V,split){const cut=6,out=[];
- for(const [name,used] of split?[["새 상품",false],["중고",true]].filter(([,u])=>F=="all"||(F=="used")==u):[["",null]]){const G=used===null?V:V.filter(o=>o.used==used),top=out,rows=[];if(!G.length){if(name)top.push(el("li",{className:"box"+(used?" us":"")},el("div",{className:"gh"},name+" 0개"),el("ul",{},el("li",{className:"none",textContent:pend.has("same")?"찾는 중이에요.":used?"같은 제품의 중고 매물을 찾지 못했어요.":"새 상품으로 파는 곳을 찾지 못했어요."}))));continue}
+ for(const [name,used] of split?[["새 상품",false],["중고",true]].filter(([,u])=>F=="all"||(F=="used")==u):[["",null]]){const G=used===null?V:V.filter(o=>o.used==used),top=out,rows=[];if(!G.length){if(name)top.push(el("li",{className:"box"+(used?" us":"")},el("div",{className:"gh"},name+" 0개"),el("ul",{},el("li",{className:"none",textContent:pend.has("same")?"찾는 중이에요.":used?"같은 제품의 중고 매물을 찾지 못했어요.":"새 상품 페이지를 찾지 못했어요. 위의 사이트에서 직접 찾아볼 수 있어요."}))));continue}
   const home=G.some(o=>!o.soldout&&o.currency=="KRW"&&o.price>0),cmp=o=>!o.soldout&&krw(o)>0&&(!home||o.currency=="KRW"); // 맨 위 최저가처럼 국내 가격끼리 먼저 비교한다
   const live=G.filter(o=>cmp(o)&&(!SZ||fit(o)==2||!G.some(x=>fit(x)==2))).map(krw),low=split&&live.length>1?Math.min(...live):0;let first=true;
   const bar=el("div",{className:"gh"},name+" "+G.length+"개",...(live.length>1?[el("small",{textContent:Math.min(...live).toLocaleString("ko-KR")+"원 ~ "+Math.max(...live).toLocaleString("ko-KR")+"원"})]:[]));
@@ -511,7 +516,7 @@ JSON만 답해: {"ko":["",""],"en":["",""]}`,{images:[MINE.blob],signal,modelTie
 async function shopSell(i,signal){if(!MINE&&S.img)await myLook(i);tell("다른 판매처를 더 찾는 중");const n=i.model||i.q,sz=SZ?" "+SZ:"",en=/[a-z]/i.test(i.qe)?i.qe:"";
  const L=await gather([i.ref,n+sz,n.replace(/\s*(블루|블랙|네이비|화이트|브라운|그레이|올리브|베이지|카키).*$/,""),en].filter(Boolean),[{q:n+sz+(i.ref?" "+i.ref:""),domains:KOR},{q:n+sz+" 중고",domains:USEDK},{q:(i.ref||en||n)+" "+(i.brand||"")+" 공식 온라인스토어"}],signal);
  const r=await judge(i,await photos(await openPages(L,signal),signal),signal,n,i.ref);
- add("same",r.same);add("similar",r.similar);const home=S.same.some(o=>o.currency=="KRW"&&!o.soldout);if(home)S.same=S.same.filter(o=>o.currency=="KRW");
+ add("same",r.same);add("similar",r.similar);const home=S.same.some(o=>o.currency=="KRW"&&!o.soldout&&!o.used);if(home)S.same=S.same.filter(o=>o.currency=="KRW");else S.same=S.same.filter(o=>o.currency=="KRW"||!o.used);
  S.same.sort((a,b)=>b.score-a.score);results();if(r.err&&!S.same.length)throw r.err}
 async function shopLook(i,spa,signal){if(!MINE&&S.img&&!pend.has("same"))await myLook(i);const w=looks(i),L=await gather(spa?[]:[i.color+" "+i.category],[{q:w,domains:spa?SPAS:KOR},{q:[i.color,i.category,spa?"유니클로 자라 탑텐 스파오":"추천"].join(" "),domains:spa?SPAS:undefined}],signal,new Set);
  const r=await judge({...i,model:"",brand:""},await photos(await openPages(L,signal),signal),signal,"","",new Set);
