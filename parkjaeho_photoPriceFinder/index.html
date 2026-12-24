@@ -91,7 +91,7 @@ h1{display:flex;align-items:center;gap:9px}
 <section id="gem"><div id="goff"><b>Gemini를 연결하면 사진 검색이 켜져요</b><p class="soft"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 무료 키를 만들어 붙여넣으세요. 키는 이 브라우저에만 저장되고 Google에만 보내요.</p>
 <form id="gform" class="szin"><input id="gkey" type="password" aria-label="Gemini API 키" placeholder="Gemini API 키" autocomplete="off"><button class="main">연결</button></form></div>
 <div id="gon" hidden><b>1. Gemini 연결됨 (사진 분석)</b><button id="gdel">연결 끊기</button></div>
-<div id="tv" hidden><div id="toff"><b>2. 웹 검색도 연결해 주세요</b><p class="soft">새로 만든 Gemini 키에는 무료 웹 검색이 없어요. <a href="https://app.tavily.com" target="_blank" rel="noopener">Tavily</a>에 가입해서 나온 키를 붙여넣으세요. 카드 없이 매달 1,000회까지 무료예요.</p>
+<div id="tv" hidden><div id="toff"><b>2. 웹 검색도 연결해 주세요</b><p class="soft">새로 만든 Gemini 키에는 무료 웹 검색이 없어요. <a href="https://app.tavily.com" target="_blank" rel="noopener">Tavily</a>에 가입해서 나온 키를 붙여넣으세요. 카드 없이 매달 1,000회까지 무료예요.</p><p id="tnote" style="margin-top:6px"><b>이 주소에서는 웹 검색이 안 돼요.</b> 내려받은 폴더에서 server.py를 실행하면 켜져요.</p>
 <form id="tform" class="szin"><input id="tkey" type="password" aria-label="Tavily API 키" placeholder="Tavily API 키 (tvly-로 시작)" autocomplete="off"><button class="main">연결</button></form></div>
 <div id="ton" hidden><b>2. Tavily 연결됨 (웹 검색)</b><button id="tdel">연결 끊기</button></div></div>
 <div class="chkrow"><button id="chk">연결 상태 확인</button><span class="soft" id="chkmsg" role="status"></span></div>

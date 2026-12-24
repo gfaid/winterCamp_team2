@@ -10,17 +10,18 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const headers = {
       'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0],
-      'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Search-Key', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin',
     };
     const reply = (data, status = 200) => Response.json(data, { status, headers });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method !== 'POST' || !ALLOWED.includes(origin)) return reply({ error: 'not_allowed' }, 403);
 
     if ((request.headers.get('Content-Type') || '').startsWith('application/json')) { // 웹 검색 (선택: TAVILY_KEY를 넣었을 때)
-      if (!env.TAVILY_KEY) return reply({ error: 'no_key' }, 500);
+      const key = request.headers.get('X-Search-Key') || env.TAVILY_KEY; // 방문자가 넣은 키를 먼저 쓴다
+      if (!key) return reply({ error: 'no_key' }, 401);
       try {
         const b = await request.json(), strings = v => Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 20) : undefined;
-        const r = await fetch('https://api.tavily.com/search', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_KEY },
+        const r = await fetch('https://api.tavily.com/search', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
           body: JSON.stringify({ query: String(b.query || '').slice(0, 350), max_results: 10, include_images: true, include_domains: strings(b.include_domains) }) });
         return r.ok ? reply({ results: (await r.json()).results || [] }) : reply({ error: 'search' }, r.status);
       } catch { return reply({ error: 'failed' }, 502) }
