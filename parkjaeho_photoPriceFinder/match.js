@@ -53,7 +53,7 @@ window.photoMatch = (() => {
     const ratio = Math.min(a.ratio, b.ratio) / Math.max(a.ratio, b.ratio), c = Math.max(0, 1 - best.tone / 30);
     best.ratio = ratio; best.score = Math.round(100 * Math.max(0, .35 * best.shape * ratio + .4 * Math.max(0, best.detail) + .25 * c));
     // 배경이 단순하고 모든 값이 거의 겹치면 같은 상품 사진으로 본다
-    best.same = best.flat && ratio > .95 && best.shape > .92 && best.detail > .85 && best.tone < 6;
+    best.same = best.flat && ratio > .95 && best.shape > .92 && best.detail > .92 && best.tone < 3;
     return best;
   }
   return { read, compare };

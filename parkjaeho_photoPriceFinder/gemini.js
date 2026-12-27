@@ -227,7 +227,7 @@ if (!window.claude) {
     say(`Gemini: ${word(g, !!getKey() || HAS.ai)}${g === 200 ? ` (${used})` : ''} / 웹 검색: ${t < 0 ? '검색 서버 연결 전' : !getT() && t !== 200 && t ? '키 없는 검색은 한도에 걸렸어요. Tavily 무료 키를 넣으면 돼요' : word(t, true)}${eye}${malls}`);
   }
 
-  const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need'); for (const d of ['keybox', 'more']) document.getElementById(d).open = true } };
+  const need = () => { const e = document.getElementById('tv'); if (e) { e.hidden = false; e.classList.add('need'); for (const d of ['keybox', 'keymore']) document.getElementById(d).open = true } };
   addEventListener('DOMContentLoaded', () => {
     const $ = i => document.getElementById(i), show = on => {
       $('gon').hidden = !on; $('goff').hidden = on; if (!on) $('gkey').value = '';
