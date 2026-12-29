@@ -9,6 +9,7 @@ const mockPush = jest.fn();
 jest.mock('@/contracts', () => ({ useSession: () => ({ userId: 'me', loading: false }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('../hooks/useTimeline');
+jest.mock('@/lib/useRefreshOnFocus', () => ({ useRefreshOnFocus: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
 }));

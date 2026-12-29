@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useSession } from '@/contracts';
+import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import { AppText, Button, EmptyState, ErrorState, Loading, Screen } from '@/ui';
 
 import { TimelineCard } from '../components/TimelineCard';
@@ -21,6 +22,8 @@ export function TimelineScreen({ patientId }: { patientId?: string }) {
   const target = patientId ?? userId;
   const { owner, list } = useTimeline(target, filters, limit);
   const isOther = target !== userId;
+  // 탭 화면은 계속 살아 있으므로, 돌아올 때마다 새 기록을 확인한다.
+  useRefreshOnFocus(['timeline', target]);
   const filtered = filters.search.trim() || filters.hospitalId || filters.period !== 'all';
 
   const change = (next: TimelineFilters) => {
