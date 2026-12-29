@@ -1,7 +1,7 @@
 import { callFunction } from '@/lib/callFunction';
 import { supabase } from '@/lib/supabase';
 
-/** 이 시간 안에 만든 '도착' 상태의 진료는 다시 쓴다. */
+/** 이 시간 안에 만든 끝나지 않은 진료는 다시 쓴다. 앱이 꺼졌던 진료로 돌아갈 수 있다. */
 const REUSE_MS = 3 * 60 * 60 * 1000;
 
 const pending = new Map<string, Promise<{ visitId: string }>>();
@@ -15,7 +15,7 @@ async function findOrCreate(hospitalId?: string): Promise<{ visitId: string }> {
     .from('visits')
     .select('id')
     .eq('patient_id', userId)
-    .eq('status', 'arrived')
+    .in('status', ['arrived', 'in_progress'])
     .gte('created_at', new Date(Date.now() - REUSE_MS).toISOString());
   if (hospitalId) query = query.eq('hospital_id', hospitalId);
   const existing = await query.order('created_at', { ascending: false }).limit(1);
