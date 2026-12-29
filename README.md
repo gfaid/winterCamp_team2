@@ -9,7 +9,7 @@
 | **0단계 공통 뼈대** | ✅ **완료 (2026-12-29). 파트1과 파트2는 이제 시작할 수 있어요** | 아래 "다른 파트 시작하기" 참고 |
 | 파트1 도착 감지, 녹음, 실시간 질문 | 다른 컴퓨터에서 진행 | `feat/part1-visit` |
 | 파트2 요약, 기록, 질문 담기 | 다른 컴퓨터에서 진행 | `claude/quirky-edison-k193r4` (계약 이름: `feat/part2-records`) |
-| 파트3 로그인, 구독, 가족, 알림 | 0단계 다음에 진행 | `claude/affectionate-brown-y8hms3` |
+| 파트3 로그인, 구독, 가족, 알림 | 구현 완료. 실제 휴대폰 푸시 확인이 남음 | `claude/affectionate-brown-y8hms3` |
 
 병합 순서는 파트3 → 파트2 → 파트1입니다. 이 저장소에 있던 예전 프로젝트는 `legacy` 브랜치에 있습니다.
 
@@ -55,7 +55,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY>
 EXPO_PUBLIC_DEMO_MODE=true
 ```
 
-`.env.local`에는 `EXPO_PUBLIC_` 값만 둡니다. 휴대폰에서는 `127.0.0.1`로 컴퓨터에 닿지 않으므로 컴퓨터의 내부 IP로 바꿉니다(Android 에뮬레이터는 `10.0.2.2`).
+`.env.local`에는 `EXPO_PUBLIC_` 값과 푸시 설정 파일의 위치(`GOOGLE_SERVICES_JSON`)만 둡니다. 휴대폰에서는 `127.0.0.1`로 컴퓨터에 닿지 않으므로 컴퓨터의 내부 IP로 바꿉니다(Android 에뮬레이터는 `10.0.2.2`).
 
 ```bash
 npm run android
@@ -101,7 +101,7 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 npm run verify
 ```
 
-타입 검사, 린트, 앱 테스트, 함수 타입 검사와 테스트를 모두 실행합니다. DB 권한 테스트는 로컬 Supabase를 켠 상태에서 따로 실행합니다.
+타입 검사, 린트, 앱 테스트, 함수 타입 검사와 테스트를 모두 실행합니다. DB 권한 테스트와 통합 테스트는 로컬 Supabase를 켠 상태에서 따로 실행합니다.
 
 ```bash
 npm run test:db
@@ -116,6 +116,49 @@ npm run test:db
 
 - 로컬 `supabase functions serve` 컨테이너는 작업 환경의 인증서 문제로 켜 보지 못했습니다. 같은 함수를 Deno로 직접 띄워 로컬 로그인 토큰으로 확인했습니다.
 
-## 임시로 만든 것
+## 파트3 안내
 
-파트3이 진짜 구현으로 바꿉니다: 데모 로그인 화면(`app/(auth)/login.tsx`), 탭 화면(`app/(tabs)/`), 알림 이동(`src/lib/notificationNavigation.ts`), `src/contracts/fakes.ts`의 `useSession`과 `useWards`.
+### 다른 파트가 쓸 것
+
+- `useSession()`과 `useWards()`는 진짜 구현으로 바뀌었습니다. 쓰는 방법은 같습니다.
+- `notify` 호출: 파트1은 도착했을 때 `{ type: 'visit_arrived', visitId }`, 파트2는 요약을 저장하고 `visits.status`를 `done`으로 바꾼 **뒤** `{ type: 'summary_ready', visitId }`(원래 요청의 JWT 그대로), 보호자가 질문을 추가하면 `{ type: 'question_added', questionId }`를 보냅니다. 앱에서는 `src/lib/callFunction.ts`를 씁니다. 같은 사건은 여러 번 불러도 한 번만 갑니다.
+- `delete-data` 호출: `{ target: 'audio' | 'visit', visitId }`. 파일을 못 지우면 `file_delete_failed` 오류가 오고 기록은 남습니다.
+- 녹음은 계약대로 `recordings/{patient_id}/{visit_id}.<확장자>`에 올려야 지워집니다. 삭제는 `audio_path` 값이 아니라 이 경로로 파일을 찾습니다.
+- 알림을 눌러 이동하는 처리는 앱 전체에서 한 번만 합니다. 로컬 알림도 `data: { path: '/visit/...' }`만 넣으면 같은 방식으로 이동합니다.
+- 공통 컴포넌트 `Checkbox`, `SwitchRow`, `ChoiceGroup`, `ConfirmButton`을 추가했습니다.
+
+### 푸시 켜기
+
+설정하지 않아도 앱은 동작하고, 알림은 앱 안의 목록에만 쌓입니다.
+
+1. Expo 계정으로 `npx eas-cli init`을 실행하고, 나온 프로젝트 ID를 `app.config.ts`의 `EAS_PROJECT_ID`에 적습니다.
+2. **Android**: Firebase 프로젝트에 `com.wintercamp.caremate` 앱을 추가하고 `google-services.json`을 프로젝트 맨 위에 둡니다(커밋되지 않음). `.env.local`에 `GOOGLE_SERVICES_JSON=./google-services.json`을 적습니다. EAS에서 빌드하면 같은 이름의 파일 환경변수로 올립니다. 서비스 계정 키(FCM V1)는 `npx eas-cli credentials`로 Expo에 올립니다.
+3. **iPhone**: Apple Developer 유료 계정이 필요합니다. `npx eas-cli credentials`에서 푸시 키를 만듭니다.
+4. 네이티브 설정이 바뀌므로 개발 빌드를 다시 설치하고, 앱의 설정 화면에서 "알림 켜기"를 누릅니다.
+
+### 30일 지난 녹음 지우기
+
+`CRON_SECRET`을 Edge Function 비밀값에 넣고, Supabase SQL 편집기에서 같은 값을 Vault에 넣으면 매일 03:17(한국 시각)에 실행됩니다. 넣지 않으면 실행되지 않습니다.
+
+```sql
+select vault.create_secret('https://<프로젝트>.supabase.co', 'project_url');
+select vault.create_secret('<CRON_SECRET과 같은 값>', 'cron_secret');
+```
+
+### 파트3 테스트
+
+로컬 Supabase를 켠 상태에서 실행합니다. 동시 참여, 알림 중복, 파일 삭제를 실제 DB와 저장소로 확인합니다.
+
+```bash
+npm run test:integration
+```
+
+### 파트3에서 확인하지 못한 것
+
+- **실제 휴대폰에서 푸시를 받고 눌러 요약을 여는 것.** Expo 서버 응답을 흉내 낸 테스트만 했습니다. 위 "푸시 켜기"가 끝나야 확인할 수 있습니다.
+- 배포한 Supabase에서 예약 삭제가 실제로 실행되는 것.
+- 화면은 웹 브라우저에서만 확인했습니다.
+
+## 아직 가짜인 것
+
+`src/contracts/`의 `startVisitManually`(파트1), `getVisitContext`, `markQuestionAsked`, `dismissQuestion`(파트2)은 아직 가짜 구현입니다.

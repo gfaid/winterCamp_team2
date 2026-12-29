@@ -22,6 +22,7 @@ export function AppText({ variant = 'body', tone = 'default', bold, style, ...re
   return (
     <Text
       accessibilityRole={variant === 'title' ? 'header' : undefined}
+      lineBreakStrategyIOS="hangul-word"
       {...rest}
       style={[
         styles[variant],

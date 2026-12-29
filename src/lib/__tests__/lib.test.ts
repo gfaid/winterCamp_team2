@@ -1,4 +1,4 @@
-import { pathFromData } from '../notificationNavigation';
+import { pathFromData } from '@/features/notifications/api';
 import { sessionStorage } from '../sessionStorage';
 
 const mockStore = new Map<string, string>();

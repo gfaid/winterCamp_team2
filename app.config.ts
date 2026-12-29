@@ -1,5 +1,11 @@
 import type { ExpoConfig } from 'expo/config';
 
+// `npx eas-cli init`이 알려 주는 프로젝트 ID. 비밀값이 아니다. 비어 있으면 푸시만 꺼진다.
+const EAS_PROJECT_ID = '';
+
+// FCM 설정 파일의 위치. 파일은 저장소에 올리지 않는다. (README "푸시 켜기" 참고)
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+
 // 세 파트에 필요한 권한을 여기 한 번에 모아 둔다.
 const config: ExpoConfig = {
   name: 'CareMate',
@@ -16,6 +22,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.wintercamp.caremate',
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/images/android-icon-foreground.png',
@@ -60,6 +67,7 @@ const config: ExpoConfig = {
     'expo-notifications',
   ],
   experiments: { typedRoutes: true },
+  ...(EAS_PROJECT_ID ? { extra: { eas: { projectId: EAS_PROJECT_ID } } } : {}),
 };
 
 export default config;

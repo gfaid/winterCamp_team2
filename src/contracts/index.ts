@@ -13,4 +13,5 @@ export async function startVisitManually(_hospitalId?: string): Promise<{ visitI
 }
 
 // 파트3 제공
-export { useSession, useWards } from './fakes';
+export { useSession } from '@/features/account/session';
+export { useWards } from '@/features/family/api';

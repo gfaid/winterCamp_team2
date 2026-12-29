@@ -1,7 +1,8 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { signIn } from '@/features/account/auth';
 import { env, isConfigured } from '@/lib/env';
-import { supabase } from '@/lib/supabase';
 import { AppText, Button, Field, Notice, Screen } from '@/ui';
 
 const DEMO_ACCOUNTS = [
@@ -11,18 +12,18 @@ const DEMO_ACCOUNTS = [
   { name: '김하늘 (자녀)', email: 'haneul@demo.caremate.test' },
 ];
 
-/** 임시 화면(0단계). 파트3이 가입과 로그인 화면으로 바꾼다. */
 export default function LoginScreen() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const signIn = async (email: string) => {
-    setBusy(email);
+  const submit = async () => {
+    setBusy(true);
     setError(null);
-    const result = await supabase.auth.signInWithPassword({ email, password });
-    if (result.error) setError('로그인하지 못했어요. 비밀번호와 인터넷 연결을 확인해 주세요.');
-    setBusy(null);
+    setError(await signIn(email, password));
+    setBusy(false);
   };
 
   return (
@@ -30,34 +31,50 @@ export default function LoginScreen() {
       <AppText variant="title" style={{ marginTop: 48 }}>
         CareMate
       </AppText>
+      <AppText>진료 내용을 쉽게 정리해 가족과 나눠요.</AppText>
       {!isConfigured ? (
         <Notice message="서버 주소가 설정되지 않았어요. README의 환경변수 설정을 확인해 주세요." />
       ) : null}
+      <Field
+        label="이메일"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoComplete="email"
+        autoCorrect={false}
+        keyboardType="email-address"
+        textContentType="username"
+      />
+      <Field
+        label="비밀번호"
+        value={password}
+        onChangeText={setPassword}
+        autoCapitalize="none"
+        autoComplete="current-password"
+        secureTextEntry
+        textContentType="password"
+      />
+      {error ? <Notice tone="danger" message={error} /> : null}
+      <Button
+        label="로그인"
+        loading={busy}
+        disabled={email.trim() === '' || password === ''}
+        onPress={() => void submit()}
+      />
+      <Button label="처음이에요. 가입할게요" variant="secondary" onPress={() => router.push('/signup')} />
       {env.demoMode ? (
         <>
-          <AppText>데모 계정을 골라 주세요.</AppText>
-          <Field
-            label="데모 비밀번호"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-          />
-          {error ? <Notice tone="danger" message={error} /> : null}
+          <AppText tone="muted">데모 계정을 누르면 이메일이 채워져요.</AppText>
           {DEMO_ACCOUNTS.map((account) => (
             <Button
               key={account.email}
               label={account.name}
               variant="secondary"
-              disabled={password === '' || busy !== null}
-              loading={busy === account.email}
-              onPress={() => void signIn(account.email)}
+              onPress={() => setEmail(account.email)}
             />
           ))}
         </>
-      ) : (
-        <Notice message="로그인 화면은 준비 중이에요." />
-      )}
+      ) : null}
     </Screen>
   );
 }

@@ -2,16 +2,26 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import { useSession } from '@/contracts';
-import { useNotificationNavigation } from '@/lib/notificationNavigation';
+import { signOut } from '@/features/account/auth';
+import { useAccountStatus } from '@/features/account/session';
+import { useNotificationSetup } from '@/features/notifications/useNotificationSetup';
+import { NETWORK_MESSAGE } from '@/lib/errorMessage';
 import { queryClient } from '@/lib/queryClient';
-import { colors, fontSize, Loading } from '@/ui';
+import { Button, colors, ErrorState, fontSize, Loading, Screen } from '@/ui';
 
 function RootNavigator() {
-  const { userId, loading } = useSession();
-  useNotificationNavigation(!loading && userId !== null);
+  const { status, userId, retry } = useAccountStatus();
+  useNotificationSetup(userId, status === 'ready');
 
-  if (loading) return <Loading />;
+  if (status === 'loading') return <Loading />;
+  if (status === 'error') {
+    return (
+      <Screen>
+        <ErrorState message={NETWORK_MESSAGE} onRetry={retry} />
+        <Button label="로그아웃" variant="secondary" onPress={() => userId && void signOut(userId)} />
+      </Screen>
+    );
+  }
   return (
     <Stack
       screenOptions={{
@@ -20,7 +30,7 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Protected guard={userId !== null}>
+      <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="hospitals/index" options={{ title: '병원과 도착 알림' }} />
         <Stack.Screen name="visit/[visitId]" options={{ title: '진료' }} />
@@ -28,10 +38,19 @@ function RootNavigator() {
         <Stack.Screen name="records/[visitId]" options={{ title: '진료 요약' }} />
         <Stack.Screen name="questions/index" options={{ title: '담아 둔 질문' }} />
         <Stack.Screen name="family/index" options={{ title: '가족' }} />
+        <Stack.Screen name="family/connect/[userId]" options={{ title: '가족 연결하기' }} />
+        <Stack.Screen name="family/link/[linkId]" options={{ title: '가족 연결 요청' }} />
         <Stack.Screen name="settings/index" options={{ title: '설정' }} />
+        <Stack.Screen name="settings/notifications" options={{ title: '알림' }} />
+        <Stack.Screen name="settings/health" options={{ title: '건강 정보' }} />
+        <Stack.Screen name="settings/delete-account" options={{ title: '계정 지우기' }} />
       </Stack.Protected>
-      <Stack.Protected guard={userId === null}>
+      <Stack.Protected guard={status === 'onboarding'}>
+        <Stack.Screen name="(auth)/onboarding" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)/signup" options={{ title: '가입하기' }} />
       </Stack.Protected>
     </Stack>
   );

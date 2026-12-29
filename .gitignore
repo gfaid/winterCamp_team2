@@ -30,6 +30,11 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# 푸시 설정 (각자 보관)
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+
 # local env files
 .env*.local
 
