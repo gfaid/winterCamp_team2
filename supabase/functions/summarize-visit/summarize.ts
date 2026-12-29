@@ -1,27 +1,32 @@
 // 요약의 전체 흐름: 자료 확인 → LLM 호출 → 형식 검사(1회 재시도) → 근거 검사
-// DB를 읽고 쓰는 부분은 0단계가 올라온 뒤 index.ts에서 만듭니다.
+// DB를 읽고 쓰는 부분은 repository.ts, 연결은 index.ts에 있습니다.
 import { type LlmOutput, llmOutputSchema, type Material, type SummaryResult } from "./schema.ts";
 import { buildUserPrompt, SYSTEM_PROMPT } from "./prompt.ts";
 import { hasMaterial } from "./sources.ts";
 import { validateSummary } from "./validate.ts";
 
-// 실제 callLLM()의 모양은 _shared/llm.ts가 올라오면 맞춰 연결합니다.
-export type AskLlm = (system: string, user: string) => Promise<string>;
+// JSON 글자 또는 이미 객체가 된 답을 돌려줍니다. 실제 연결은 llm.ts에 있습니다.
+export type AskLlm = (system: string, user: string) => Promise<unknown>;
 
 export const EMPTY_SENTENCE = "기록된 내용이 없어요";
 const MAX_TRIES = 2; // 처음 1번 + 재시도 1번
 
 export class SummaryFormatError extends Error {}
 
-/** 글자로 온 답을 JSON으로 바꾸고 형식을 검사합니다. 틀리면 null. */
-export function parseLlmOutput(raw: string): LlmOutput | null {
-  const json = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+/** 글자로 온 답은 JSON으로 바꿉니다. JSON이 아니면 null. */
+function toJson(raw: unknown): unknown {
+  if (typeof raw !== "string") return raw;
   try {
-    const parsed = llmOutputSchema.safeParse(JSON.parse(json));
-    return parsed.success ? parsed.data : null;
+    return JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""));
   } catch {
     return null;
   }
+}
+
+/** 답의 형식을 검사합니다. 틀리면 null. */
+export function parseLlmOutput(raw: unknown): LlmOutput | null {
+  const parsed = llmOutputSchema.safeParse(toJson(raw));
+  return parsed.success ? parsed.data : null;
 }
 
 function emptyResult(): SummaryResult {

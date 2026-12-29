@@ -406,6 +406,9 @@ isOneToOne: false
 "my_subscription":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"save_visit_summary":
+{ Args: { "p_result": Json,"p_visit": string }; Returns: boolean
+                           },
 "visit_patient":
 { Args: { "p_visit": string }; Returns: string
                            }
