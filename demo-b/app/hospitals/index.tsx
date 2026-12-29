@@ -1,1 +1,1 @@
-export { default } from '../../../app/hospitals/index';
+export { HospitalsScreen as default } from '@b/places/HospitalsScreen';

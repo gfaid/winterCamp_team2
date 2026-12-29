@@ -41,7 +41,7 @@ create table public.family_posts (
 );
 create index on public.family_posts (subscription_id, created_at desc);
 
--- ───────────── 약국 (홈에서 찾기) ─────────────
+-- ───────────── 약국 (병원 탭의 지도) ─────────────
 create table public.pharmacies (
   id uuid primary key default gen_random_uuid(),
   name text not null,

@@ -50,7 +50,7 @@ const SOURCE: Record<QuestionSource, string> = {
 const SHORTCUTS: { art: ArtName; tint: Tint; label: string; href: Href }[] = [
   { art: 'pill', tint: 'coral', label: '약 시간', href: '/medicines' },
   { art: 'question', tint: 'orange', label: '질문', href: '/questions' },
-  { art: 'hospital', tint: 'blue', label: '병원·약국', href: '/find' },
+  { art: 'hospital', tint: 'blue', label: '병원·약국', href: '/my-hospitals' },
   { art: 'health', tint: 'mint', label: '내 건강', href: '/settings/health' },
 ];
 
@@ -184,7 +184,7 @@ export function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="병원이나 약국 찾기"
-          onPress={() => router.push('/find')}
+          onPress={() => router.push('/my-hospitals')}
           style={styles.search}
         >
           <Icon name="search" color={colors.primary} strokeWidth={2.4} />

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { AppText } from './AppText';
@@ -34,9 +35,10 @@ export function Field({ label, error, hideLabel, style, multiline, ...rest }: Pr
 type SearchProps = Omit<TextInputProps, 'style'> & { label: string };
 
 /** 돋보기가 붙은 둥근 검색 칸 */
-export function SearchField({ label, ...rest }: SearchProps) {
+export function SearchField({ label, onFocus, onBlur, ...rest }: SearchProps) {
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={styles.search}>
+    <View style={[styles.search, focused && styles.searchOn]}>
       <Icon name="search" size={24} color={colors.primary} strokeWidth={2.4} />
       <TextInput
         accessibilityLabel={label}
@@ -44,6 +46,14 @@ export function SearchField({ label, ...rest }: SearchProps) {
         placeholderTextColor={colors.textMuted}
         returnKeyType="search"
         {...rest}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         style={styles.searchInput}
       />
     </View>
@@ -71,6 +81,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: MIN_TOUCH_HEIGHT,
     paddingLeft: 16,
+    borderWidth: 2,
+    borderColor: 'transparent',
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     ...shadow.card,
@@ -78,6 +90,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
+  searchOn: { borderColor: colors.accent },
   searchInput: {
     flex: 1,
     minWidth: 0,
@@ -87,6 +100,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: fontSize.body,
     color: colors.text,
-    outlineColor: colors.accent,
+    // 누른 표시는 돋보기까지 감싼 바깥 테두리가 대신한다.
+    outlineColor: 'transparent',
   },
 });

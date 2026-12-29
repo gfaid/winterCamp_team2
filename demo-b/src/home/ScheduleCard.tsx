@@ -83,7 +83,9 @@ export function ScheduleCard({ event }: { event: CalendarEvent | null }) {
             label="위치 보기"
             icon="pin"
             variant="secondary"
-            onPress={() => router.push('/my-hospitals')}
+            onPress={() =>
+              router.push(event.hospitalId ? `/hospitals/h-${event.hospitalId}` : '/my-hospitals')
+            }
           />
         ) : null}
         <Button flex label="진료 녹음" icon="mic" loading={starting} onPress={() => void start()} />

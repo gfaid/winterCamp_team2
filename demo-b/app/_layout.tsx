@@ -11,13 +11,13 @@ import { Button, colors, ErrorState, fonts, Loading, PageHeader, Screen } from '
 
 const TITLES: Record<string, { title: string; subtitle?: string }> = {
   'hospitals/index': { title: '병원과 도착 알림' },
+  'hospitals/[placeId]': { title: '병원' },
   'visit/[visitId]': { title: '진료 녹음' },
   'records/index': { title: '진료 기록' },
   'records/[visitId]': { title: '진료 요약' },
   'ask/index': { title: '기록에 물어보기', subtitle: '지난 진료 요약에서 찾아 드려요' },
   'questions/index': { title: '담아 둔 질문' },
   'medicines/index': { title: '약 시간', subtitle: '오늘 드실 약이에요' },
-  'find/index': { title: '병원·약국 찾기' },
   'family/index': { title: '가족' },
   'family/add': { title: '가족 추가' },
   'family/talk': { title: '가족 대화', subtitle: '가족 플랜에 있는 모두가 봐요' },

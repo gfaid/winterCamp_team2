@@ -43,6 +43,13 @@ export function useEvents() {
           names.set(visit.hospital_id, visit.hospitals.name);
       }
 
+      // 내 병원에서 지웠거나 등록하지 않은 병원의 일정도 이름을 보인다.
+      const missing = plans.flatMap(({ hospital_id: id }) => (id && !names.has(id) ? [id] : []));
+      if (missing.length > 0) {
+        const rows = await unwrap(supabase.from('hospitals').select('id, name').in('id', missing));
+        for (const row of rows) names.set(row.id, row.name);
+      }
+
       const events: CalendarEvent[] = plans.map((plan) => {
         const at = new Date(plan.starts_at);
         return {
