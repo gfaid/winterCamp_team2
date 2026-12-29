@@ -45,7 +45,8 @@ export async function confirmNextVisit(visitId: string, date: string): Promise<v
 export async function addQuestion(input: {
   patientId: string;
   userId: string;
-  visitId: string;
+  /** 요약 화면에서 담을 때만 넣는다. */
+  visitId?: string;
   text: string;
 }): Promise<void> {
   const isOwner = input.patientId === input.userId;
