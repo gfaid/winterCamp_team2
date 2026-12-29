@@ -27,13 +27,10 @@ export async function forgetUploads(patientId: string): Promise<void> {
   await AsyncStorage.setItem(UPLOADS_KEY, JSON.stringify(rest));
 }
 
-/** 업로드와 경로 저장이 모두 끝난 뒤에만 기기의 파일을 지운다. */
+/** 올리고 경로를 저장한다. 기기의 파일은 지우지 않는다. */
 export async function uploadRecording(upload: PendingUpload): Promise<boolean> {
   const file = recordingFile(upload.visitId);
-  if (!file.exists) {
-    await setPending(upload, false);
-    return true;
-  }
+  if (!file.exists) return true;
   await setPending(upload, true);
   try {
     const path = `${upload.patientId}/${upload.visitId}.wav`;
@@ -53,18 +50,31 @@ export async function uploadRecording(upload: PendingUpload): Promise<boolean> {
       const removed = await supabase.storage.from('recordings').remove([path]);
       if (removed.error) return false;
     }
-    file.delete();
-    await setPending(upload, false);
     return true;
   } catch {
     return false;
   }
 }
 
-/** 이전에 실패한 업로드를 다시 시도한다. 본인 것만 올린다. */
+/** 업로드와 진료 종료가 모두 끝난 뒤에만 부른다. 그 전에 지우면 이어 녹음할 때 앞부분을 덮어쓴다. */
+async function discard(upload: PendingUpload) {
+  const file = recordingFile(upload.visitId);
+  if (file.exists) file.delete();
+  await setPending(upload, false);
+}
+
+/** 이전에 실패한 업로드를 다시 시도한다. 본인 것 중 끝난 진료만 올린다. */
 export async function retryPendingUploads(patientId: string): Promise<void> {
   for (const upload of await readPending()) {
-    if (upload.patientId === patientId) await uploadRecording(upload);
+    if (upload.patientId !== patientId) continue;
+    const { data, error } = await supabase
+      .from('visits')
+      .select('status')
+      .eq('id', upload.visitId)
+      .maybeSingle();
+    // 진료가 없으면 지운 진료다. uploadRecording이 서버를 정리하고, 기기의 파일도 지운다.
+    if (error || data?.status === 'arrived' || data?.status === 'in_progress') continue;
+    if (await uploadRecording(upload)) await discard(upload);
   }
 }
 
@@ -73,7 +83,7 @@ export async function retryPendingUploads(patientId: string): Promise<void> {
  * 상태를 바꾸지 못하면 예외를 던진다. 요약 요청 실패는 파트2 화면에서 다시 시도한다.
  */
 export async function finishVisit(input: PendingUpload & { manualNote: string }): Promise<void> {
-  await uploadRecording(input);
+  const uploaded = await uploadRecording(input);
   const { error } = await supabase
     .from('visits')
     .update({
@@ -83,5 +93,6 @@ export async function finishVisit(input: PendingUpload & { manualNote: string })
     })
     .eq('id', input.visitId);
   if (error) throw new Error('status update failed');
+  if (uploaded) await discard(input);
   await callFunction('summarize-visit', { visitId: input.visitId }).catch(() => undefined);
 }

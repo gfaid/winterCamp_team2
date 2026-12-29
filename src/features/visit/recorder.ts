@@ -22,6 +22,14 @@ export function useVisitRecorder(onChunk: (data: ArrayBuffer, startByte: number)
   const writing = useRef(false);
   const lastChunkAt = useRef(0);
   const restarting = useRef(false);
+  /** stop()마다 올라간다. 기다리는 동안 값이 바뀌었으면 마이크를 켜지 않는다. */
+  const token = useRef(0);
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const serial = useCallback(<T,>(work: () => Promise<T>): Promise<T> => {
+    const result = chain.current.then(work, work);
+    chain.current = result.catch(() => undefined);
+    return result;
+  }, []);
 
   const { stream } = useAudioStream({
     sampleRate: SAMPLE_RATE,
@@ -59,36 +67,52 @@ export function useVisitRecorder(onChunk: (data: ArrayBuffer, startByte: number)
     stream.stop();
   }, [stream]);
 
+  /** 녹음을 켰으면 true. 켜는 도중 stop()이 불리면 false. */
   const start = useCallback(
     async (visitId: string) => {
-      if (active.current) return;
+      if (active.current) return true;
+      const mine = token.current;
       const permission = await requestRecordingPermissionsAsync();
       if (!permission.granted) throw new MicrophoneDeniedError();
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-        allowsBackgroundRecording: true,
+      return serial(async () => {
+        if (mine !== token.current) return false;
+        await setAudioModeAsync({
+          allowsRecording: true,
+          playsInSilentMode: true,
+          allowsBackgroundRecording: true,
+        });
+        new Directory(Paths.document, 'recordings').create({
+          idempotent: true,
+          intermediates: true,
+        });
+        const file = recordingFile(visitId);
+        if (mine !== token.current) return false;
+        try {
+          await begin(file);
+        } catch (error) {
+          stream.stop();
+          throw error;
+        }
+        if (mine !== token.current) {
+          await halt();
+          return false;
+        }
+        active.current = file;
+        return true;
       });
-      new Directory(Paths.document, 'recordings').create({ idempotent: true, intermediates: true });
-      const file = recordingFile(visitId);
-      active.current = file;
-      try {
-        await begin(file);
-      } catch (error) {
-        active.current = null;
-        stream.stop();
-        throw error;
-      }
     },
-    [begin, stream],
+    [begin, halt, serial, stream],
   );
 
   const stop = useCallback(async () => {
-    if (!active.current) return;
-    active.current = null;
-    await halt();
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
-  }, [halt]);
+    token.current += 1;
+    await serial(async () => {
+      if (!active.current) return;
+      active.current = null;
+      await halt();
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    });
+  }, [halt, serial]);
 
   // 전화 등으로 끊기면 스트림이 스스로 살아나지 않는다. 조각이 멈추면 다시 시작한다.
   useEffect(() => {
@@ -96,8 +120,13 @@ export function useVisitRecorder(onChunk: (data: ArrayBuffer, startByte: number)
       const file = active.current;
       if (!file || restarting.current || Date.now() - lastChunkAt.current < STALL_MS) return;
       restarting.current = true;
-      void halt()
-        .then(() => (active.current === file ? begin(file) : undefined))
+      const mine = token.current;
+      void serial(async () => {
+        if (mine !== token.current) return;
+        await halt();
+        await begin(file);
+        if (mine !== token.current) await halt();
+      })
         .catch(() => undefined) // 통화 중이면 실패한다. 다음 주기에 다시 시도한다.
         .finally(() => {
           lastChunkAt.current = Date.now();
@@ -105,7 +134,7 @@ export function useVisitRecorder(onChunk: (data: ArrayBuffer, startByte: number)
         });
     }, 1000);
     return () => clearInterval(timer);
-  }, [begin, halt]);
+  }, [begin, halt, serial]);
 
   return { start, stop };
 }

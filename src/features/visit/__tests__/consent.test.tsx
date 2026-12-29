@@ -28,6 +28,7 @@ jest.mock('expo-file-system', () => ({
     create() {}
   },
 }));
+jest.mock('expo-notifications', () => ({ setNotificationHandler: () => {} }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
@@ -36,10 +37,15 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: unknown }) => children,
 }));
+const mockGate: { current: Promise<void> } = { current: Promise.resolve() };
+
 jest.mock('@/lib/supabase', () => {
   const query: Record<string, unknown> = {};
   for (const name of ['select', 'eq', 'order', 'update', 'upsert']) query[name] = () => query;
-  query.maybeSingle = async () => ({ data: null, error: null });
+  query.maybeSingle = async () => {
+    await mockGate.current;
+    return { data: null, error: null };
+  };
   query.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null });
   const channel = { on: () => channel, subscribe: () => channel };
   return {
@@ -92,4 +98,27 @@ test('다시 들어온 화면은 버튼을 눌러야 녹음한다', async () => 
   microphoneUntouched();
   await fireEvent.press(screen.getByText('녹음 시작'));
   await waitFor(() => expect(mockStream.start).toHaveBeenCalled());
+});
+
+test('시작을 기다리는 동안 녹음 끄기를 누르면 마이크가 켜지지 않는다', async () => {
+  let release = () => {};
+  mockGate.current = new Promise<void>((resolve) => (release = resolve));
+  await render(<VisitSession visit={visit('granted', 'in_progress')} onChanged={async () => {}} />);
+  await fireEvent.press(screen.getByText('녹음 시작'));
+  await fireEvent.press(screen.getByText('녹음 끄기'));
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(mockStream.start).not.toHaveBeenCalled();
+});
+
+test('마이크가 켜지는 중에 끄면 바로 다시 끈다', async () => {
+  mockGate.current = Promise.resolve();
+  let started = () => {};
+  mockStream.start.mockImplementationOnce(() => new Promise<void>((resolve) => (started = resolve)));
+  await render(<VisitSession visit={visit('granted', 'in_progress')} onChanged={async () => {}} />);
+  await fireEvent.press(screen.getByText('녹음 시작'));
+  await waitFor(() => expect(mockStream.start).toHaveBeenCalled());
+  await fireEvent.press(screen.getByText('녹음 끄기'));
+  started();
+  await waitFor(() => expect(mockStream.stop).toHaveBeenCalled());
 });

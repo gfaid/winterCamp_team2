@@ -26,6 +26,7 @@ export function useVisitRecorder(onChunk) {
       latest.current(new ArrayBuffer(CHUNK_BYTES), bytes.current);
       bytes.current += CHUNK_BYTES;
     }, CHUNK_MS);
+    return true;
   }, []);
   useEffect(() => () => clearInterval(timer.current), []);
 

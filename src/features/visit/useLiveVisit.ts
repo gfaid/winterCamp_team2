@@ -1,4 +1,5 @@
 /** 진료 중: 담아 둔 질문, (허락한 경우) 녹음·STT·AI 질문을 묶는다. */
+import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { dismissQuestion, markQuestionAsked } from '@/contracts';
@@ -39,6 +40,9 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
   const scheduler = useRef<ReturnType<typeof createAskScheduler> | null>(null);
   const store = useRef<ReturnType<typeof createSegmentStore> | null>(null);
   store.current ??= createSegmentStore(visitId);
+  /** 시작을 기다리는 동안 끄면 값이 바뀌어 시작이 취소된다. */
+  const run = useRef(0);
+  const starting = useRef(false);
 
   const recorder = useVisitRecorder((data, startByte) => session.current?.send(data, startByte));
 
@@ -54,7 +58,7 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
     void loadQuestions();
     // 진료 중에 보호자가 담은 질문도 받는다.
     const channel = supabase
-      .channel(`visit-questions-${visitId}`)
+      .channel(`visit-questions-${visitId}-${Math.random()}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'questions', filter: `patient_id=eq.${patientId}` },
@@ -67,6 +71,8 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
   }, [visitId, patientId, loadQuestions]);
 
   const stopRecording = useCallback(async () => {
+    run.current += 1;
+    starting.current = false;
     scheduler.current?.stop();
     scheduler.current = null;
     await recorder.stop();
@@ -79,7 +85,10 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
 
   const startRecording = useCallback(async () => {
     // 동의 없이는 마이크를 켜지 않는다 (계약 4절).
-    if (!consented || session.current) return;
+    if (!consented || session.current || starting.current) return;
+    starting.current = true;
+    const mine = ++run.current;
+    const cancelled = () => mine !== run.current;
     setRecording('starting');
     const segments = store.current!;
 
@@ -101,6 +110,7 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
       },
       await healthTerms(patientId).catch(() => []),
     );
+    if (cancelled()) return;
     session.current = stt;
 
     scheduler.current = createAskScheduler(async () => {
@@ -109,10 +119,14 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
         .recent(30)
         .map((s) => ({ seq: s.seq, rawSpeaker: s.raw_speaker, text: s.text }));
       if (recentSegments.length === 0) return;
+      // 응답이 없으면 다음 질문까지 막히므로 끊는다.
+      const abort = new AbortController();
+      const timeout = setTimeout(() => abort.abort(), 15_000);
       const { questions } = await callFunction<{ questions: GeneratedQuestion[] }>(
         'generate-questions',
         { visitId, recentSegments },
-      );
+        { signal: abort.signal },
+      ).finally(() => clearTimeout(timeout));
       setBoard((b) =>
         addQuestions(
           b,
@@ -123,19 +137,38 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
 
     try {
       await segments.load();
+      if (cancelled()) return;
       setTranscript(segments.recent(1000).map((s) => s.text));
-      await recorder.start(visitId);
+      if (!(await recorder.start(visitId)) || cancelled()) return;
+      starting.current = false;
       setRecording('on');
       void stt.connect();
     } catch (error) {
+      if (cancelled()) return;
       await stopRecording();
       setRecording(error instanceof MicrophoneDeniedError ? 'denied' : 'error');
     }
   }, [visitId, patientId, consented, recorder, stopRecording]);
 
   // 화면을 벗어나면 STT를 닫는다. 녹음 스트림은 훅이 해제하면서 멈추고 파일을 닫는다.
+  // 녹음 중에는 알림이 와도 소리를 내지 않는다.
+  const quiet = recording === 'starting' || recording === 'on';
+  useEffect(() => {
+    if (!quiet) return;
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      }),
+    });
+    return () => Notifications.setNotificationHandler(null);
+  }, [quiet]);
+
   useEffect(
     () => () => {
+      run.current += 1;
       scheduler.current?.stop();
       void session.current?.stop();
       session.current = null;

@@ -75,7 +75,9 @@ function RecordingBar({ elapsed, children }: { elapsed: string; children?: React
 
 export function VisitSession({ visit, onChanged }: Props) {
   const router = useRouter();
-  const granted = visit.consent === 'granted' && visit.status === 'in_progress';
+  // 끄기를 눌렀으면 저장에 실패해도 다시 켜지 않는다.
+  const [revoked, setRevoked] = useState(false);
+  const granted = visit.consent === 'granted' && visit.status === 'in_progress' && !revoked;
   const live = useLiveVisit(visit.id, visit.patient_id, granted);
   const { startRecording, stopRecording } = live;
   const elapsed = useElapsed(visit.started_at);
@@ -140,6 +142,7 @@ export function VisitSession({ visit, onChanged }: Props) {
 
   const turnOff = () =>
     run(async () => {
+      setRevoked(true);
       await stopRecording();
       await update({ consent: 'declined', consent_at: new Date().toISOString() });
     }, '녹음은 껐지만 저장하지 못했어요. 다시 눌러 주세요.');
@@ -155,6 +158,15 @@ export function VisitSession({ visit, onChanged }: Props) {
       });
       router.replace({ pathname: '/records/[visitId]', params: { visitId: visit.id } });
     }, '진료를 마치지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
+
+  // 메모는 쓰는 동안 저장한다. 화면을 벗어나도 남아야 한다.
+  useEffect(() => {
+    if (note === visit.manual_note) return;
+    const timer = setTimeout(() => {
+      void supabase.from('visits').update({ manual_note: note }).eq('id', visit.id).then();
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [note, visit.id, visit.manual_note]);
 
   const errorNotice = error ? <Notice tone="danger" message={error} /> : null;
   const options = (
@@ -208,6 +220,7 @@ export function VisitSession({ visit, onChanged }: Props) {
         }
       >
         {options}
+        {recordingOn ? <KeepScreenOn /> : null}
         <Section flush>
           <View style={styles.intro}>
             <AppText variant="bodyLarge">
@@ -312,6 +325,14 @@ export function VisitSession({ visit, onChanged }: Props) {
       <QuestionCards questions={live.board.visible} onAsked={live.asked} onSkip={live.skip} />
 
       <Section>
+        {revoked && visit.consent === 'granted' ? (
+          <Button
+            label="녹음 끄기 저장"
+            variant="danger"
+            disabled={busy}
+            onPress={() => void turnOff()}
+          />
+        ) : null}
         {visit.consent === 'declined' ? (
           <Field
             label="진료 메모"

@@ -52,13 +52,16 @@ export function createSegmentStore(visitId: string) {
     load: () =>
       serial(async () => {
         await restore();
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('transcript_segments')
           .select('visit_id, seq, raw_speaker, text, start_ms, end_ms')
           .eq('visit_id', visitId)
           .order('seq');
         all = [...(data ?? []), ...pending].sort((a, b) => a.seq - b.seq);
-        nextSeq = all.reduce((max, s) => Math.max(max, s.seq + 1), 0);
+        nextSeq = all.reduce((max, s) => Math.max(max, s.seq + 1), nextSeq);
+        // 서버의 마지막 번호를 모르면 겹치지 않게 시각으로 번호를 잡는다.
+        // 겹치면 upsert가 새 문장을 버린다.
+        if (error) nextSeq = Math.max(nextSeq, Math.floor(Date.now() / 1000) - 1_750_000_000);
       }),
     add: (segment: Omit<Segment, 'visit_id' | 'seq'>) => {
       const next = { ...segment, visit_id: visitId, seq: nextSeq++ };
