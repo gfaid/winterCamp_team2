@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "family_links": {
                   Row: {
-                    "accepted_at": string | null,"created_at": string,"guardian_id": string,"id": string,"relation": string,"requested_by": string,"share_arrival": boolean,"share_audio": boolean,"share_questions": boolean,"share_summary": boolean,"status": string,"ward_id": string
+                    "accepted_at": string | null,"created_at": string,"guardian_id": string,"id": string,"relation": string,"requested_at": string,"requested_by": string,"share_arrival": boolean,"share_audio": boolean,"share_questions": boolean,"share_summary": boolean,"status": string,"ward_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"created_at"?: string,"guardian_id": string,"id"?: string,"relation": string,"requested_by": string,"share_arrival"?: boolean,"share_audio"?: boolean,"share_questions"?: boolean,"share_summary"?: boolean,"status"?: string,"ward_id": string
+                    "accepted_at"?: string | null,"created_at"?: string,"guardian_id": string,"id"?: string,"relation": string,"requested_at"?: string,"requested_by": string,"share_arrival"?: boolean,"share_audio"?: boolean,"share_questions"?: boolean,"share_summary"?: boolean,"status"?: string,"ward_id": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"created_at"?: string,"guardian_id"?: string,"id"?: string,"relation"?: string,"requested_by"?: string,"share_arrival"?: boolean,"share_audio"?: boolean,"share_questions"?: boolean,"share_summary"?: boolean,"status"?: string,"ward_id"?: string
+                    "accepted_at"?: string | null,"created_at"?: string,"guardian_id"?: string,"id"?: string,"relation"?: string,"requested_at"?: string,"requested_by"?: string,"share_arrival"?: boolean,"share_audio"?: boolean,"share_questions"?: boolean,"share_summary"?: boolean,"status"?: string,"ward_id"?: string
                   }
                   Relationships: [
                     {
@@ -97,14 +97,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "body": string,"created_at": string,"data": NonNullable<Json>,"id": string,"read_at": string | null,"title": string,"type": string,"user_id": string
+                    "body": string,"created_at": string,"data": NonNullable<Json>,"event_key": string | null,"id": string,"read_at": string | null,"title": string,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"read_at"?: string | null,"title": string,"type": string,"user_id": string
+                    "body": string,"created_at"?: string,"data"?: NonNullable<Json>,"event_key"?: string | null,"id"?: string,"read_at"?: string | null,"title": string,"type": string,"user_id": string
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"read_at"?: string | null,"title"?: string,"type"?: string,"user_id"?: string
+                    "body"?: string,"created_at"?: string,"data"?: NonNullable<Json>,"event_key"?: string | null,"id"?: string,"read_at"?: string | null,"title"?: string,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -128,6 +128,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"push_tickets": {
+                  Row: {
+                    "created_at": string,"id": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"token": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_tickets_token_fkey"
+      columns: ["token"]
+isOneToOne: false
+      referencedRelation: "push_tokens"
+      referencedColumns: ["token"]
+    }
                   ]
                 },"push_tokens": {
                   Row: {
@@ -189,14 +209,14 @@ isOneToOne: false
                   ]
                 },"subscription_invites": {
                   Row: {
-                    "code": string,"created_at": string,"expires_at": string,"subscription_id": string,"used_by": string | null
+                    "code": string,"created_at": string,"expires_at": string,"subscription_id": string,"used_at": string | null,"used_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"expires_at"?: string,"subscription_id": string,"used_by"?: string | null
+                    "code": string,"created_at"?: string,"expires_at"?: string,"subscription_id": string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"expires_at"?: string,"subscription_id"?: string,"used_by"?: string | null
+                    "code"?: string,"created_at"?: string,"expires_at"?: string,"subscription_id"?: string,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -296,6 +316,26 @@ isOneToOne: false
       columns: ["visit_id"]
 isOneToOne: false
       referencedRelation: "visits"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_consents": {
+                  Row: {
+                    "decided_at": string,"granted": boolean,"id": string,"kind": string,"user_id": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string,"granted": boolean,"id"?: string,"kind": string,"user_id": string,"version": string
+                  }
+                  Update: {
+                    "decided_at"?: string,"granted"?: boolean,"id"?: string,"kind"?: string,"user_id"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_consents_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -403,8 +443,61 @@ isOneToOne: false
 "can_view":
 { Args: { "p_patient": string,"p_scope": string }; Returns: boolean
                            },
+"complete_onboarding":
+{ Args: { "display_name": string,"health_profile": boolean,"health_record": boolean,"is_minor": boolean,"privacy": boolean,"version": string }; Returns: undefined
+                           },
+"create_invite":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"expires_at": string
+            }[]
+                           },
+"create_subscription":
+{ Args: { "max_members": number }; Returns: string
+                           },
+"detach_member":
+{ Args: { "p_subscription": string,"p_user": string }; Returns: undefined
+                           },
+"join_subscription":
+{ Args: { "code": string }; Returns: string
+                           },
+"leave_subscription":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"lock_owned_subscription":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "my_subscription":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"register_push_token":
+{ Args: { "platform": string,"token": string }; Returns: undefined
+                           },
+"remove_member":
+{ Args: { "user_id": string }; Returns: undefined
+                           },
+"request_link":
+{ Args: { "my_role": string,"other_id": string,"relation": string }; Returns: string
+                           },
+"require_user":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"respond_link":
+{ Args: { "accept": boolean,"guardian_confirmed"?: boolean,"link_id": string }; Returns: undefined
+                           },
+"revoke_link":
+{ Args: { "link_id": string }; Returns: undefined
+                           },
+"run_purge_audio":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"set_health_profile_consent":
+{ Args: { "granted": boolean,"version": string }; Returns: undefined
+                           },
+"update_max_members":
+{ Args: { "max_members": number }; Returns: undefined
+                           },
+"update_share":
+{ Args: { "arrival": boolean,"audio": boolean,"link_id": string,"questions": boolean,"summary": boolean }; Returns: undefined
                            },
 "visit_patient":
 { Args: { "p_visit": string }; Returns: string

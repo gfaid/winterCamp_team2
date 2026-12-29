@@ -11,9 +11,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "jest",
-    "check:functions": "deno check --config supabase/functions/deno.json supabase/functions/",
+    "check:functions": "deno check --config supabase/functions/deno.json supabase/functions/ supabase/tests/integration/",
     "test:functions": "deno test --config supabase/functions/deno.json --allow-env --allow-read --allow-net=none supabase/functions/",
     "test:db": "supabase test db",
+    "test:integration": "node supabase/tests/integration/run.mjs",
     "gen:types": "supabase gen types typescript --local > src/types/database.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:functions && npm run test:functions"
   },

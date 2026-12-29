@@ -10,7 +10,7 @@ module.exports = defineConfig([
   },
   {
     // Edge Function은 Deno가 import를 검사한다.
-    files: ['supabase/functions/**/*.ts'],
+    files: ['supabase/**/*.ts'],
     rules: { 'import/no-unresolved': 'off' },
   },
   {

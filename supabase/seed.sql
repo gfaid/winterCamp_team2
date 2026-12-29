@@ -88,3 +88,8 @@ insert into public.summary_sentences (visit_id, ord, text) values
 insert into public.questions (id, patient_id, author_id, source, text, created_at) values
   ('80000000-0000-4000-8000-000000000001', '33333333-3333-4333-8333-333333333333', '33333333-3333-4333-8333-333333333333', 'patient', '아침마다 손이 저린데 왜 그럴까요?', now() - interval '3 days'),
   ('80000000-0000-4000-8000-000000000002', '33333333-3333-4333-8333-333333333333', '11111111-1111-4111-8111-111111111111', 'guardian', '혈당은 언제 다시 검사하나요?', now() - interval '1 day');
+
+-- ───────────── 동의 (파트3) ─────────────
+insert into public.user_consents (user_id, kind, version, granted)
+select p.id, k.kind, '2026-12-29', true
+from public.profiles p cross join (values ('privacy'), ('health_record'), ('health_profile')) as k(kind);
