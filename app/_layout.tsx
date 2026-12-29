@@ -3,6 +3,8 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { useSession } from '@/contracts';
+// 백그라운드 지오펜스 작업은 앱이 켜질 때 등록돼야 한다 (파트1).
+import '@/features/visit/arrival/task';
 import { useNotificationNavigation } from '@/lib/notificationNavigation';
 import { queryClient } from '@/lib/queryClient';
 import { colors, fontSize, Loading } from '@/ui';
