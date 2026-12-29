@@ -19,6 +19,11 @@ module.exports = defineConfig([
     rules: { 'import/no-unresolved': ['error', { ignore: ['^demo:'] }] },
   },
   {
+    // demo-b/tsconfig.json과 metro.config.js가 정하는 이름이다. 타입 검사가 확인한다.
+    files: ['demo-b/**/*.{ts,tsx}'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^@b/', '^@/ui$', '^react-dom$'] }] },
+  },
+  {
     // 개발자가 직접 실행하는 평가 스크립트는 결과를 화면에 출력한다. 가상 대화만 쓴다.
     files: ['supabase/functions/**/eval/**/*.ts'],
     rules: { 'no-console': 'off' },

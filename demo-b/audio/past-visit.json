@@ -1,0 +1,14 @@
+{
+  "segments": [
+    { "seq": 1, "speaker": "doctor", "text": "안녕하세요. 어디가 불편해서 오셨어요?", "start_ms": 0, "end_ms": 2536 },
+    { "seq": 2, "speaker": "patient", "text": "요즘 물을 자꾸 마시고, 쉽게 피곤해요.", "start_ms": 2936, "end_ms": 5046 },
+    { "seq": 3, "speaker": "doctor", "text": "손끝 피검사를 해 보니 혈당이 조금 높게 나왔어요.", "start_ms": 5446, "end_ms": 8679 },
+    { "seq": 4, "speaker": "patient", "text": "많이 안 좋은 건가요?", "start_ms": 9079, "end_ms": 10181 },
+    { "seq": 5, "speaker": "doctor", "text": "이것만으로는 알 수 없어요. 팔에서 피를 뽑아서 다시 검사해 볼게요.", "start_ms": 10581, "end_ms": 15402 },
+    { "seq": 6, "speaker": "doctor", "text": "그동안 단 음료는 줄여 주세요. 주스도 단 음료예요.", "start_ms": 15802, "end_ms": 19108 },
+    { "seq": 7, "speaker": "patient", "text": "네. 먹던 혈압약은 그대로 먹나요?", "start_ms": 19508, "end_ms": 21583 },
+    { "seq": 8, "speaker": "doctor", "text": "네, 혈압약은 아침에 드시던 대로 드세요.", "start_ms": 21983, "end_ms": 24581 },
+    { "seq": 9, "speaker": "doctor", "text": "2주 뒤에 결과를 보러 오세요.", "start_ms": 24981, "end_ms": 26673 },
+    { "seq": 10, "speaker": "patient", "text": "네, 2주 뒤에 올게요.", "start_ms": 27073, "end_ms": 28169 }
+  ]
+}

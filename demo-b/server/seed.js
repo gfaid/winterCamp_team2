@@ -1,0 +1,124 @@
+// 데모B의 가상 데이터. 약 시간과 일정은 데모를 연 시각에 맞춰야 해서 SQL 파일 대신 여기서 만든다.
+import past from '../audio/past-visit.json';
+
+const SOONJA = '33333333-3333-4333-8333-333333333333';
+const YOUNGSU = '11111111-1111-4111-8111-111111111111';
+const MIKYUNG = '22222222-2222-4222-8222-222222222222';
+const HANEUL = '44444444-4444-4444-8444-444444444444';
+const FAMILY = '50000000-0000-4000-8000-000000000001';
+const INTERNAL = '60000000-0000-4000-8000-000000000001';
+const ORTHOPEDIC = '60000000-0000-4000-8000-000000000002';
+const visitId = (n) => `70000000-0000-4000-8000-00000000000${n}`;
+
+/** 녹음이 있는 지난 진료 */
+export const PAST_AUDIO = `${SOONJA}/${visitId(3)}.mp3`;
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const pad = (n) => String(n).padStart(2, '0');
+const dayOf = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const timeOf = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+const roundTo = (date, minutes, round) =>
+  new Date(round(date.getTime() / (minutes * MINUTE)) * minutes * MINUTE);
+
+const segments = Object.fromEntries(past.segments.map((line) => [line.seq, line]));
+const span = (seqs) => [segments[seqs[0]].start_ms, segments[seqs.at(-1)].end_ms];
+
+export async function seed(query, now = new Date()) {
+  // 오늘 병원에 가는 날. 자정이 가까우면 내일이 된다.
+  const today = roundTo(new Date(now.getTime() + 90 * MINUTE), 30, Math.ceil);
+  const test = new Date(now.getTime() + 9 * DAY);
+  test.setHours(10, 0, 0, 0);
+
+  // ───────────── 녹음이 있는 지난 진료 ─────────────
+  await query(
+    `update public.visits set consent = 'granted', consent_at = started_at, audio_path = $2,
+       audio_expires_at = created_at + interval '30 days' where id = $1`,
+    [visitId(3), PAST_AUDIO],
+  );
+  for (const line of past.segments) {
+    await query(
+      `insert into public.transcript_segments (visit_id, seq, speaker, text, start_ms, end_ms)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [visitId(3), line.seq, line.speaker, line.text, line.start_ms, line.end_ms],
+    );
+  }
+  await query('delete from public.summary_sentences where visit_id = $1', [visitId(3)]);
+  const sentences = [
+    ['피검사에서 혈당이 조금 높게 나왔어요.', [3]],
+    ['단 음료를 줄이고 다시 검사하기로 했어요.', [5, 6]],
+    ['혈압약은 아침에 드시던 대로 드시라고 하셨어요.', [7, 8]],
+    ['2주 뒤에 결과를 보러 오기로 했어요.', [9, 10]],
+  ];
+  for (const [i, [text, seqs]] of sentences.entries()) {
+    await query(
+      `insert into public.summary_sentences (visit_id, ord, text, segment_seqs, start_ms, end_ms)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [visitId(3), i + 1, text, seqs, ...span(seqs)],
+    );
+  }
+  await query(
+    `update public.visit_summaries set symptoms = '{"목이 자주 마름","쉽게 피곤함"}',
+       next_visit_date = $2, next_visit_confirmed = true where visit_id = $1`,
+    [visitId(3), dayOf(today)],
+  );
+  await query(
+    `insert into public.summary_sentences (visit_id, ord, text)
+     values ($1, 3, '무릎이 아플 때 먹는 약을 5일 치 받았어요.')`,
+    [visitId(2)],
+  );
+  await query(
+    `insert into public.visit_medications (visit_id, name, dosage, instruction, confirmed) values
+       ($1, '암로디핀', '한 알', '아침 식사 후', true),
+       ($2, '소염진통제', '한 알', '아침, 저녁 식사 후 5일 동안', false),
+       ($3, '암로디핀', '한 알', '아침에 드시던 대로', true)`,
+    [visitId(1), visitId(2), visitId(3)],
+  );
+
+  // ───────────── 일정 ─────────────
+  await query(
+    `insert into public.appointments (user_id, kind, title, hospital_id, starts_at) values
+       ($1, 'visit', '피검사 결과 보기', $2, $3),
+       ($1, 'test', '무릎 엑스레이', $4, $5)`,
+    [SOONJA, INTERNAL, today.toISOString(), ORTHOPEDIC, test.toISOString()],
+  );
+
+  // ───────────── 약 ─────────────
+  const due = roundTo(now, 10, Math.floor);
+  const medicines = [
+    ['암로디핀', '아침 식사 후 한 알', ['08:00']],
+    ['칼슘약', '식사와 함께 한 알', [timeOf(due)]],
+    ['유산균', '자기 전에 하나', ['21:00']],
+  ];
+  for (const [name, memo, times] of medicines) {
+    await query(
+      'insert into public.medicines (user_id, name, memo, times) values ($1, $2, $3, $4)',
+      [SOONJA, name, memo, times],
+    );
+  }
+  // 오늘 이미 지난 약은 먹은 것으로 둔다.
+  await query(
+    `insert into public.medicine_intakes (medicine_id, day, time)
+     select id, $2, times[1] from public.medicines where user_id = $1 and times[1] < $3`,
+    [SOONJA, dayOf(now), timeOf(due)],
+  );
+
+  // ───────────── 가족 공지와 대화 ─────────────
+  const posts = [
+    [YOUNGSU, 'notice', '토요일 저녁 6시에 다 같이 저녁 먹어요.', 26 * 60],
+    [MIKYUNG, 'chat', '어머님, 오늘 병원 잘 다녀오세요.', 75],
+    [HANEUL, 'chat', '할머니, 다녀와서 전화해 주세요!', 40],
+  ];
+  for (const [author, kind, body, minutes] of posts) {
+    await query(
+      `insert into public.family_posts (subscription_id, author_id, kind, body, created_at)
+       values ($1, $2, $3, $4, $5)`,
+      [FAMILY, author, kind, body, new Date(now.getTime() - minutes * MINUTE).toISOString()],
+    );
+  }
+
+  await query(`insert into public.pharmacies (name, address, phone, lat, lng) values
+    ('가온약국', '가상시 가온로 3', '000-0000-0011', 37.5668, 126.9786),
+    ('나래약국', '가상시 나래로 5', '000-0000-0012', 37.5703, 126.9815),
+    ('다온약국', '가상시 다온로 8', '000-0000-0013', 37.5606, 126.9857)`);
+}

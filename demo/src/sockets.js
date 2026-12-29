@@ -58,6 +58,8 @@ class SpeechSocket extends DemoSocket {
       const line = LINES[visit?.line ?? LINES.length];
       if (!line) return;
       visit.line += 1;
+      // 데모의 녹음 파일은 들은 데까지만 있다 (demo-b/stubs/recorder.js).
+      globalThis.__demoHeard = { visitId: visit.id, ms: line.end_ms };
       this.receive({
         tokens: [
           {

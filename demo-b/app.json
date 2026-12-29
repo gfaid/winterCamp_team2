@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "CareMate 데모B",
+    "slug": "caremate-demo-b",
+    "scheme": "caremate",
+    "platforms": ["web"],
+    "web": { "output": "single" },
+    "plugins": ["expo-router"]
+  }
+}

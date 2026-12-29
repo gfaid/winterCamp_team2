@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import migrations from 'demo:migrations';
 
 import seed from '../../supabase/seed.sql';
+import { prepare } from './extension';
 import schema from './schema.sql';
 
 let db;
@@ -19,6 +20,7 @@ export async function openDatabase({ pgliteWasm, initdbWasm, data }) {
     await db.exec(sql.replace(/^create extension .*$/gm, ''));
   }
   await db.exec(seed);
+  await prepare({ exec: (sql) => db.exec(sql), query: asAdmin, asCaller });
   await watchChanges();
 }
 

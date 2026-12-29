@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p demo-b",
     "lint": "eslint . --max-warnings 0",
     "test": "jest",
     "check:functions": "deno check --config supabase/functions/deno.json supabase/functions/ supabase/tests/integration/",
@@ -17,7 +17,8 @@
     "test:integration": "node supabase/tests/integration/run.mjs",
     "gen:types": "supabase gen types typescript --local > src/types/database.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:functions && npm run test:functions",
-    "demo": "node demo/build.mjs"
+    "demo": "node demo/build.mjs",
+    "demo:b": "node demo-b/build.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/jua": "^0.4.1",

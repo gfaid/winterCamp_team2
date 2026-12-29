@@ -2,6 +2,7 @@
 import loadFunctions from 'demo:functions';
 
 import { asAdmin } from './db';
+import { functions as extraFunctions, storage } from './extension';
 import { rest } from './rest';
 import { startVisit } from './sockets';
 
@@ -113,6 +114,40 @@ const reply = ({ status, body, headers }) =>
 
 let functions;
 
+/** 데모가 준비한 파일(extension)이 없으면 파일은 늘 없고 목록은 비어 있다. */
+async function storageReply(request, url) {
+  if (!storage) {
+    return reply(request.method === 'HEAD' ? { status: 404 } : { status: 200, body: [] });
+  }
+  const claims = claimsOf(request.headers);
+  const [, action, path] =
+    /^\/storage\/v1\/object\/(?:(sign|list|info)\/)?recordings\/?(.*)$/.exec(
+      decodeURI(url.pathname),
+    ) ?? [];
+  if (action === 'list') {
+    const { prefix } = await request.json();
+    return reply({ status: 200, body: storage.list(prefix).map((name) => ({ name, id: name })) });
+  }
+  if (request.method === 'DELETE') {
+    storage.remove((await request.json()).prefixes);
+    return reply({ status: 200, body: [] });
+  }
+  if (action || request.method === 'HEAD' || request.method === 'GET') {
+    if (!(await storage.exists(path, claims))) {
+      return reply({
+        status: 404,
+        body: { statusCode: '404', error: 'not_found', message: 'Object not found' },
+      });
+    }
+    return reply({
+      status: 200,
+      body: { signedURL: `/object/sign/recordings/${path}?token=demo`, name: path, id: path },
+    });
+  }
+  await storage.upload(path, await request.blob());
+  return reply({ status: 200, body: { Key: `recordings/${path}`, Id: path } });
+}
+
 async function handle(request) {
   const url = new URL(request.url);
   if (url.hostname === 'api.soniox.com') {
@@ -121,6 +156,7 @@ async function handle(request) {
       body: { api_key: 'demo', expires_at: new Date(Date.now() + 600_000).toISOString() },
     });
   }
+  if (url.pathname.startsWith('/storage/v1/')) return storageReply(request, url);
   const raw =
     request.method === 'GET' || request.method === 'HEAD' ? '' : await request.clone().text();
   const body = raw ? JSON.parse(raw) : undefined;
@@ -129,14 +165,16 @@ async function handle(request) {
   if (url.pathname.startsWith('/rest/v1/')) {
     return reply(await rest(claimsOf(request.headers), request.method, url, request.headers, body));
   }
-  // 데모에서는 음성을 저장하지 않으므로 파일은 늘 없고 목록은 비어 있다.
-  if (url.pathname.startsWith('/storage/v1/') && request.method === 'HEAD')
-    return reply({ status: 404 });
-  if (url.pathname.startsWith('/storage/v1/')) return reply({ status: 200, body: [] });
   if (url.pathname.startsWith('/functions/v1/')) {
     const name = url.pathname.slice('/functions/v1/'.length);
     if (name === 'stt-token') startVisit(body.visitId);
     if (functions[name]) return functions[name](request);
+    if (extraFunctions[name]) {
+      return reply({
+        status: 200,
+        body: await extraFunctions[name](body, claimsOf(request.headers)),
+      });
+    }
   }
   return reply({ status: 404, body: { message: 'not found' } });
 }

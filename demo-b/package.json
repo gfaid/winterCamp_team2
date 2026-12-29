@@ -1,0 +1,14 @@
+{
+  "name": "caremate-demo-b",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "dependencies": {
+    "expo": "~58.1.5",
+    "expo-router": "~58.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-web": "^0.21.4"
+  }
+}
