@@ -2,6 +2,7 @@ import { NETWORK_MESSAGE } from '@/lib/errorMessage';
 import { supabase } from '@/lib/supabase';
 
 import { releasePushToken } from '../notifications/push';
+import { clearVisitCache } from '../visit/deviceData';
 import { forgetAccount } from './account';
 
 export const MIN_PASSWORD = 8;
@@ -39,9 +40,10 @@ export async function signUp(
   return { confirmEmail: data.session === null };
 }
 
-/** 이 휴대폰으로 알림이 더 오지 않게 한 뒤 로그아웃한다. */
+/** 이 휴대폰에서 알림과 도착 감시를 끄고, 남은 진료 내용을 지운 뒤 로그아웃한다. */
 export async function signOut(userId: string): Promise<void> {
   await releasePushToken();
+  await clearVisitCache().catch(() => undefined);
   await forgetAccount(userId);
   await supabase.auth.signOut({ scope: 'local' });
 }

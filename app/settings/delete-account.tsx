@@ -3,8 +3,10 @@ import { useState } from 'react';
 
 import { useSession } from '@/contracts';
 import { signOut } from '@/features/account/auth';
+import { eraseVisitData } from '@/features/visit/deviceData';
 import { callFunction } from '@/lib/callFunction';
-import { errorMessage } from '@/lib/errorMessage';
+import { errorMessage, unwrap } from '@/lib/errorMessage';
+import { supabase } from '@/lib/supabase';
 import { AppText, Checkbox, ConfirmButton, Notice, Screen } from '@/ui';
 
 export default function DeleteAccountScreen() {
@@ -12,8 +14,12 @@ export default function DeleteAccountScreen() {
   const [understood, setUnderstood] = useState(false);
   const remove = useMutation({
     mutationFn: async () => {
+      if (!userId) return;
+      const visits = await unwrap(supabase.from('visits').select('id').eq('patient_id', userId));
       await callFunction<{ ok: true }>('delete-data', { target: 'account' });
-      if (userId) await signOut(userId);
+      // 서버에서는 이미 지워졌으므로, 기기 정리가 실패해도 로그아웃한다.
+      await eraseVisitData(userId, visits.map((visit) => visit.id)).catch(() => undefined);
+      await signOut(userId);
     },
   });
 

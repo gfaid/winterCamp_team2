@@ -21,6 +21,12 @@ async function setPending(upload: PendingUpload, pending: boolean) {
   await AsyncStorage.setItem(UPLOADS_KEY, JSON.stringify(pending ? [...rest, upload] : rest));
 }
 
+/** 계정을 지울 때, 그 사람의 밀린 업로드를 모두 잊는다. */
+export async function forgetUploads(patientId: string): Promise<void> {
+  const rest = (await readPending()).filter((u) => u.patientId !== patientId);
+  await AsyncStorage.setItem(UPLOADS_KEY, JSON.stringify(rest));
+}
+
 /** 업로드와 경로 저장이 모두 끝난 뒤에만 기기의 파일을 지운다. */
 export async function uploadRecording(upload: PendingUpload): Promise<boolean> {
   const file = recordingFile(upload.visitId);
@@ -39,8 +45,14 @@ export async function uploadRecording(upload: PendingUpload): Promise<boolean> {
     const update = await supabase
       .from('visits')
       .update({ audio_path: path, audio_expires_at: expires })
-      .eq('id', upload.visitId);
+      .eq('id', upload.visitId)
+      .select('id');
     if (update.error) return false;
+    if (update.data.length === 0) {
+      // 그사이 지운 진료다. 어느 진료에도 속하지 않는 녹음이 서버에 남지 않게 한다.
+      const removed = await supabase.storage.from('recordings').remove([path]);
+      if (removed.error) return false;
+    }
     file.delete();
     await setPending(upload, false);
     return true;

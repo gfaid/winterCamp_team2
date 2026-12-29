@@ -490,6 +490,9 @@ isOneToOne: false
 "run_purge_audio":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"save_visit_summary":
+{ Args: { "p_result": Json,"p_visit": string }; Returns: boolean
+                           },
 "set_health_profile_consent":
 { Args: { "granted": boolean,"version": string }; Returns: undefined
                            },
@@ -498,9 +501,6 @@ isOneToOne: false
                            },
 "update_share":
 { Args: { "arrival": boolean,"audio": boolean,"link_id": string,"questions": boolean,"summary": boolean }; Returns: undefined
- },
-"save_visit_summary":
-{ Args: { "p_result": Json,"p_visit": string }; Returns: boolean
                            },
 "visit_patient":
 { Args: { "p_visit": string }; Returns: string

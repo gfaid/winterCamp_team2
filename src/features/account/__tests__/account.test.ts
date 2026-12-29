@@ -5,6 +5,8 @@ import { currentConsents } from '../account';
 import { authMessage } from '../auth';
 import { fromLines, toLines } from '../healthText';
 
+jest.mock('@/features/visit/deviceData', () => ({}));
+
 test('가장 최근 동의가 현재 상태다', () => {
   expect(
     currentConsents([

@@ -4,22 +4,24 @@
 
 ## 📌 진행 상태
 
-| 단계 | 상태 | 브랜치 |
-|---|---|---|
-| **0단계 공통 뼈대** | ✅ **완료 (2026-12-29). 파트1과 파트2는 이제 시작할 수 있어요** | 아래 "다른 파트 시작하기" 참고 |
-| 파트1 도착 감지, 녹음, 실시간 질문 | 다른 컴퓨터에서 진행 | `feat/part1-visit` |
-| 파트2 요약, 기록, 질문 담기 | 다른 컴퓨터에서 진행 | `claude/quirky-edison-k193r4` (계약 이름: `feat/part2-records`) |
-| 파트3 로그인, 구독, 가족, 알림 | 구현 완료. 실제 휴대폰 푸시 확인이 남음 | `claude/affectionate-brown-y8hms3` |
+세 파트를 `claude/affectionate-brown-y8hms3`에 합쳐 이어서 작업합니다.
 
-병합 순서는 파트3 → 파트2 → 파트1입니다. 이 저장소에 있던 예전 프로젝트는 `legacy` 브랜치에 있습니다.
+| 단계 | 상태 | 원래 브랜치 |
+|---|---|---|
+| 0단계 공통 뼈대 | ✅ 완료 | `main` |
+| 파트1 도착 감지, 녹음, 실시간 질문 | 구현됨. 실제 휴대폰 확인과 **종료 후 빈 구간 전사**가 남음 | `feat/part1-visit` |
+| 파트2 요약, 기록, 질문 담기 | 서버 함수까지 구현됨. **화면 3개(기록 목록, 요약 상세, 담아 둔 질문)가 남음** | `claude/quirky-edison-k193r4` |
+| 파트3 로그인, 구독, 가족, 알림 | 구현됨. 실제 휴대폰 푸시 확인이 남음 | `claude/affectionate-brown-y8hms3` |
+
+이 저장소에 있던 예전 프로젝트는 `legacy` 브랜치에 있습니다.
 
 ## 다른 파트 시작하기
 
-1. `main`에 `package.json`이 있으면 `main`에서, 아직 없으면 `claude/affectionate-brown-y8hms3`에서 브랜치를 만듭니다. 이미 작업 중인 브랜치라면 그 브랜치를 병합해 가져옵니다.
+1. `claude/affectionate-brown-y8hms3`를 가져와 이어서 작업합니다. 이미 작업 중인 브랜치라면 병합해 가져옵니다.
 2. [`docs/CONTRACT.md`](docs/CONTRACT.md)와 [`0001_init.sql`](supabase/migrations/0001_init.sql)을 먼저 읽습니다. 이 둘이 최우선 기준이고, 고치지 않습니다.
 3. 자기 폴더만 고칩니다. 다른 파트의 기능은 `src/contracts/`로만 부릅니다.
-4. `src/contracts/index.ts`에서는 자기 함수의 연결 줄만 진짜 구현으로 바꿉니다.
-5. 자기 화면은 이미 빈 화면으로 있습니다. 그 파일을 채우면 됩니다.
+4. `src/contracts/`의 함수는 모두 진짜 구현입니다. 로그인과 Supabase 연결이 필요합니다.
+5. 파트2의 남은 화면은 `app/records/`와 `app/questions/`에 빈 화면으로 있습니다. 채우면 기록 탭과 질문 탭에도 나옵니다.
 
 파트1은 [`docs/part1-research.md`](docs/part1-research.md)에 녹음과 Soniox를 미리 조사한 내용이 있습니다.
 
@@ -158,7 +160,3 @@ npm run test:integration
 - **실제 휴대폰에서 푸시를 받고 눌러 요약을 여는 것.** Expo 서버 응답을 흉내 낸 테스트만 했습니다. 위 "푸시 켜기"가 끝나야 확인할 수 있습니다.
 - 배포한 Supabase에서 예약 삭제가 실제로 실행되는 것.
 - 화면은 웹 브라우저에서만 확인했습니다.
-
-## 아직 가짜인 것
-
-`src/contracts/`의 `startVisitManually`(파트1), `getVisitContext`, `markQuestionAsked`, `dismissQuestion`(파트2)은 아직 가짜 구현입니다.

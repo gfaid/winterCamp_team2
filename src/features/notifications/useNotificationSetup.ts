@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
 
+import { resumeArrivalAlerts } from '../visit/deviceData';
 import { markPathRead, notificationsKey, pathFromData } from './api';
 import { createPendingPath } from './pendingPath';
 import { enablePush } from './push';
@@ -63,9 +64,18 @@ export function useNotificationSetup(userId: string | null, ready: boolean): voi
     if (!ready || !userId) return;
     // 이미 허락한 휴대폰이면 조용히 토큰을 새로 등록한다. 허락은 설정 화면에서 묻는다.
     enablePush(false).catch(() => undefined);
+    resumeArrivalAlerts(userId).catch(() => undefined);
 
+    const refresh = () => {
+      void queryClient.invalidateQueries({ queryKey: notificationsKey });
+      void queryClient.invalidateQueries({ queryKey: ['family'] });
+    };
     const channel = supabase
       .channel(`account:${userId}`)
+      // 연결이 준비되기 전이나 끊긴 동안 온 소식은 전달되지 않으므로, 연결될 때마다 다시 불러온다.
+      .on('system', {}, (payload: { status?: string }) => {
+        if (payload.status === 'ok') refresh();
+      })
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
