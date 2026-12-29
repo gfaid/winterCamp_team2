@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareMate 웹 데모</title>
+<meta name="claude:search" content="병원 진료를 돕는 앱 CareMate를 브라우저에서 써 보는 데모. 가상 계정으로 로그인해 진료 받아쓰기, 물어볼 질문, 쉬운 요약, 가족 공유를 눌러 볼 수 있다. 휴대폰 틀 안에 앱이 보이고, 받아쓰기와 AI 답은 준비된 예시다.">
+<!-- npm run demo로 만든다. 직접 고치지 않는다. -->
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { overflow: hidden; background: #dfe8da; color: #3a302a; font: 16px/1.6 NanumGothic, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all; }
+  #page { height: 100%; display: flex; justify-content: center; align-items: center; gap: 56px; }
+  #guide { width: 340px; }
+  #guide h1 { margin: 0 0 8px; font: 34px/1.25 Jua, sans-serif; }
+  #guide ol { margin: 24px 0; padding: 0; list-style: none; counter-reset: step; }
+  #guide li { position: relative; padding: 0 0 16px 40px; counter-increment: step; }
+  #guide li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: #2f7d5b; color: #fff; text-align: center; line-height: 26px; font-size: 14px; }
+  #guide b { font-family: NanumGothicBold, sans-serif; font-weight: normal; white-space: nowrap; }
+  .small { margin: 0; color: #5c5049; font-size: 14px; }
+  #strip { display: none; }
+  #phone { position: relative; width: 390px; height: min(844px, calc(100vh - 48px)); border-radius: 36px; overflow: hidden; background: #fff; box-shadow: 0 0 0 10px #3a302a, 0 24px 60px rgb(58 48 42 / 28%); transform: translateZ(0); }
+  #root { display: flex; width: 100%; height: 100%; }
+  #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px; background: #fff; text-align: center; }
+  #loading i { width: 36px; height: 36px; border: 4px solid #e6f2e8; border-top-color: #2f7d5b; border-radius: 50%; animation: turn 1s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #loading i { animation-duration: 4s; } }
+  @media (max-width: 860px) {
+    #page { flex-direction: column; gap: 0; }
+    #guide { display: none; }
+    #strip { display: block; box-sizing: border-box; width: 100%; padding: 6px 16px; background: #3a302a; color: #fff; font-size: 13px; line-height: 1.5; text-align: center; }
+    #phone { flex: 1; width: 100%; max-width: 480px; height: auto; min-height: 0; border-radius: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div id="page">
+  <section id="guide">
+    <h1>CareMate 웹 데모</h1>
+    <p>진료를 듣고, 물어볼 질문을 띄우고, 쉬운 요약을 가족과 나눠요.</p>
+    <ol>
+      <li><b>김순자 (환자)</b>를 누르고 비밀번호 <b>caremate-demo</b>로 로그인해요.</li>
+      <li><b>진료 시작 → 허락받았어요</b>를 누르면 가상 진료가 약 30초 동안 이어지고 질문이 떠요. 질문을 체크하면 다음 질문이 나와요.</li>
+      <li><b>진료 끝내기 → 진료 마치기</b>를 누르면 잠시 뒤 요약이 나와요.</li>
+      <li>이름을 눌러 로그아웃하고 <b>김영수 (보호자)</b>로 로그인하면 요약 소식이 와 있어요.</li>
+    </ol>
+    <p class="small">받아쓰기와 AI 답은 미리 준비한 예시예요. 마이크를 켜지 않고, 적은 내용을 밖으로 보내지 않아요. 새로고침하면 처음 상태로 돌아가요. 사람과 진료 내용은 모두 가상이에요.</p>
+  </section>
+  <div id="strip">비밀번호 caremate-demo · 받아쓰기와 AI 답은 예시예요</div>
+  <main id="phone">
+    <div id="root"></div>
+    <div id="loading" role="status"><i></i><span>데모를 준비하고 있어요</span></div>
+  </main>
+</div>
+<!-- 재료 -->
+<script>
+(async () => {
+  const loading = document.getElementById('loading');
+  const take = (id) => {
+    const block = document.getElementById(`demo-${id}`);
+    const text = block.textContent;
+    block.remove();
+    return text;
+  };
+  const unpack = async (id) => {
+    const bytes = Uint8Array.from(atob(take(id)), (c) => c.charCodeAt(0));
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')));
+  };
+  try {
+    const fonts = JSON.parse(take('fonts'));
+    // 안내 글에도 앱과 같은 글꼴을 쓴다.
+    for (const [name, source] of Object.entries(fonts)) document.fonts.add(new FontFace(name, `url(${source})`));
+    const [server, app, pgliteWasm, initdbWasm, data] = await Promise.all([
+      unpack('server').then((r) => r.text()),
+      unpack('app').then((r) => r.text()),
+      unpack('pgliteWasm').then((r) => r.arrayBuffer()),
+      unpack('initdbWasm').then((r) => r.arrayBuffer()),
+      unpack('data').then((r) => r.arrayBuffer()),
+    ]);
+    const script = document.createElement('script');
+    script.textContent = server;
+    document.head.append(script);
+    await startDemo({ app, fonts, pgliteWasm, initdbWasm, data });
+    loading.remove();
+  } catch (error) {
+    loading.innerHTML = '<span>데모를 열지 못했어요. 최신 Chrome, Edge, Safari에서 다시 열어 주세요.</span>';
+    throw error;
+  }
+})();
+</script>
+</body>
+</html>

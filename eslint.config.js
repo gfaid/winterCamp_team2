@@ -14,6 +14,11 @@ module.exports = defineConfig([
     rules: { 'import/no-unresolved': 'off' },
   },
   {
+    // demo: 로 시작하는 이름은 demo/build.mjs가 만들어 넣는다.
+    files: ['demo/src/**/*.js'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^demo:'] }] },
+  },
+  {
     // 개발자가 직접 실행하는 평가 스크립트는 결과를 화면에 출력한다. 가상 대화만 쓴다.
     files: ['supabase/functions/**/eval/**/*.ts'],
     rules: { 'no-console': 'off' },

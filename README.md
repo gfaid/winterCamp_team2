@@ -100,6 +100,21 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 }));
 ```
 
+## 웹 데모
+
+[`demo/index.html`](demo/index.html) 파일 하나를 브라우저로 열면 됩니다. 서버, 키, 설치가 필요 없고 인터넷이 끊겨도 됩니다. 최신 Chrome, Edge, Safari, Firefox가 필요합니다.
+
+- 앱 화면, 서버 함수, 마이그레이션과 권한 규칙은 저장소의 것을 그대로 씁니다. DB는 브라우저 안에서 도는 Postgres(PGlite)입니다.
+- **받아쓰기와 AI 답만 미리 준비한 예시**입니다(`demo/src/scenario.js`). 마이크를 켜지 않고, 입력한 내용을 밖으로 보내지 않습니다.
+- 새로고침하면 처음 상태로 돌아갑니다.
+- 녹음 듣기, 휴대폰 푸시, 위치로 도착 감지하기는 웹에서 볼 수 없습니다. 도착은 병원 화면의 "도착 시뮬레이션"으로 봅니다.
+
+앱을 고친 뒤에는 다시 만들어 함께 커밋합니다. 파일이 약 10MB이므로 보여 줄 때만 갱신합니다.
+
+```bash
+npm run demo
+```
+
 ## PR 전 확인
 
 ```bash
