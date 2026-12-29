@@ -1,5 +1,4 @@
 import { type Href, useRouter } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
 
 import {
   type AppNotification,
@@ -11,7 +10,7 @@ import {
 import { errorMessage } from '@/lib/errorMessage';
 import { formatDate } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
-import { AppText, Button, Card, EmptyState, ErrorState, Loading, MIN_TOUCH_HEIGHT, Screen } from '@/ui';
+import { Button, EmptyState, ErrorState, Loading, Row, Screen, Section } from '@/ui';
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -29,28 +28,26 @@ export default function NotificationsScreen() {
   return (
     <Screen>
       {data.some((item) => !item.read) ? (
-        <Button
-          label="모두 읽음으로 바꾸기"
-          variant="secondary"
-          onPress={() => void markAllRead().catch(() => undefined)}
-        />
+        <Section>
+          <Button
+            label="모두 읽음으로 바꾸기"
+            variant="secondary"
+            onPress={() => void markAllRead().catch(() => undefined)}
+          />
+        </Section>
       ) : null}
-      {data.map((item) => (
-        <Pressable
-          key={item.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.read ? '' : '새 알림. '}${item.body}. ${formatDate(item.createdAt)}`}
-          onPress={() => open(item)}
-          style={styles.item}
-        >
-          <Card tone={item.read ? 'default' : 'soft'}>
-            <AppText bold={!item.read}>{item.read ? item.body : `새 소식 · ${item.body}`}</AppText>
-            <AppText tone="muted">{formatDate(item.createdAt)}</AppText>
-          </Card>
-        </Pressable>
-      ))}
+      <Section flush>
+        {data.map((item) => (
+          <Row
+            key={item.id}
+            title={item.body}
+            badge={item.read ? undefined : '새 소식'}
+            over={formatDate(item.createdAt)}
+            accessibilityLabel={`${item.read ? '' : '새 알림. '}${item.body}. ${formatDate(item.createdAt)}`}
+            onPress={() => open(item)}
+          />
+        ))}
+      </Section>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({ item: { minHeight: MIN_TOUCH_HEIGHT } });

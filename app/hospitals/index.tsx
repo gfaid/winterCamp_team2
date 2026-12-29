@@ -13,7 +13,7 @@ import { MAX_REGIONS } from '@/features/visit/arrival/regions';
 import { type ArrivalResult, handleGeofenceEvent } from '@/features/visit/arrival/task';
 import { startVisitManually } from '@/features/visit/startVisit';
 import { env } from '@/lib/env';
-import { Button, EmptyState, ErrorState, Loading, Notice, Screen } from '@/ui';
+import { Button, EmptyState, ErrorState, Loading, Notice, Screen, Section } from '@/ui';
 
 const OFFLINE = '인터넷에 연결되어 있지 않아요.';
 
@@ -97,14 +97,21 @@ export default function HospitalsScreen() {
       }
       if (hospitals.isError) {
         return (
-          <ErrorState message="병원을 불러오지 못했어요." onRetry={() => void hospitals.refetch()} />
+          <ErrorState
+            message="병원을 불러오지 못했어요."
+            onRetry={() => void hospitals.refetch()}
+          />
         );
       }
       return <Loading />;
     }
     return (
       <>
-        {offline ? <Notice message={`${OFFLINE} 저장해 둔 목록을 보여 드려요.`} /> : null}
+        {offline ? (
+          <Section>
+            <Notice message={`${OFFLINE} 저장해 둔 목록을 보여 드려요.`} />
+          </Section>
+        ) : null}
         {list.length === 0 && !adding ? (
           <EmptyState title="등록한 병원이 없어요" message="자주 가는 병원을 추가해 주세요." />
         ) : null}
@@ -177,11 +184,15 @@ export default function HospitalsScreen() {
         />
       ) : null}
       <PermissionCard state={permissions} />
-      {geofence === 'error' ? (
-        <Notice message="도착 알림을 켜지 못했어요. 휴대폰 위치가 켜져 있는지 확인해 주세요." />
-      ) : null}
-      {tooMany ? (
-        <Notice message={`도착 알림은 병원 ${MAX_REGIONS}곳까지만 켤 수 있어요.`} />
+      {geofence === 'error' || tooMany ? (
+        <Section>
+          {geofence === 'error' ? (
+            <Notice message="도착 알림을 켜지 못했어요. 휴대폰 위치가 켜져 있는지 확인해 주세요." />
+          ) : null}
+          {tooMany ? (
+            <Notice message={`도착 알림은 병원 ${MAX_REGIONS}곳까지만 켤 수 있어요.`} />
+          ) : null}
+        </Section>
       ) : null}
       {content()}
     </Screen>

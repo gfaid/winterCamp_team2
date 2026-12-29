@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { signIn } from '@/features/account/auth';
 import { env, isConfigured } from '@/lib/env';
-import { AppText, Button, Field, Notice, Screen } from '@/ui';
+import { AppText, Art, Button, Field, Notice, Screen, Section } from '@/ui';
 
 const DEMO_ACCOUNTS = [
   { name: '김순자 (환자)', email: 'soonja@demo.caremate.test' },
@@ -27,44 +28,51 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen>
-      <AppText variant="title" style={{ marginTop: 48 }}>
-        CareMate
-      </AppText>
-      <AppText>진료 내용을 쉽게 정리해 가족과 나눠요.</AppText>
-      {!isConfigured ? (
-        <Notice message="서버 주소가 설정되지 않았어요. README의 환경변수 설정을 확인해 주세요." />
-      ) : null}
-      <Field
-        label="이메일"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        autoComplete="email"
-        autoCorrect={false}
-        keyboardType="email-address"
-        textContentType="username"
-      />
-      <Field
-        label="비밀번호"
-        value={password}
-        onChangeText={setPassword}
-        autoCapitalize="none"
-        autoComplete="current-password"
-        secureTextEntry
-        textContentType="password"
-      />
-      {error ? <Notice tone="danger" message={error} /> : null}
-      <Button
-        label="로그인"
-        loading={busy}
-        disabled={email.trim() === '' || password === ''}
-        onPress={() => void submit()}
-      />
-      <Button label="처음이에요. 가입할게요" variant="secondary" onPress={() => router.push('/signup')} />
+    <Screen safeTop>
+      <Section>
+        <View style={styles.welcome}>
+          <Art name="health" size={92} />
+          <AppText variant="title">CareMate</AppText>
+          <AppText tone="muted">진료 내용을 쉽게 정리해 가족과 나눠요.</AppText>
+        </View>
+        {!isConfigured ? (
+          <Notice message="서버 주소가 설정되지 않았어요. README의 환경변수 설정을 확인해 주세요." />
+        ) : null}
+        <Field
+          label="이메일"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoComplete="email"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="username"
+        />
+        <Field
+          label="비밀번호"
+          value={password}
+          onChangeText={setPassword}
+          autoCapitalize="none"
+          autoComplete="current-password"
+          secureTextEntry
+          textContentType="password"
+        />
+        {error ? <Notice tone="danger" message={error} /> : null}
+        <Button
+          label="로그인"
+          loading={busy}
+          disabled={email.trim() === '' || password === ''}
+          onPress={() => void submit()}
+        />
+        <Button
+          label="처음이에요. 가입할게요"
+          variant="secondary"
+          onPress={() => router.push('/signup')}
+        />
+      </Section>
       {env.demoMode ? (
-        <>
-          <AppText tone="muted">데모 계정을 누르면 이메일이 채워져요.</AppText>
+        <Section title="데모 계정">
+          <AppText tone="muted">누르면 이메일이 채워져요.</AppText>
           {DEMO_ACCOUNTS.map((account) => (
             <Button
               key={account.email}
@@ -73,8 +81,12 @@ export default function LoginScreen() {
               onPress={() => setEmail(account.email)}
             />
           ))}
-        </>
+        </Section>
       ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  welcome: { alignItems: 'center', gap: 8, paddingTop: 40, paddingBottom: 12 },
+});

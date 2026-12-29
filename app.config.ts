@@ -24,7 +24,7 @@ const config: ExpoConfig = {
     package: 'com.wintercamp.caremate',
     ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#E6F2E8',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -39,7 +39,7 @@ const config: ExpoConfig = {
     ['expo-secure-store', { faceIDPermission: false }],
     [
       'expo-splash-screen',
-      { backgroundColor: '#1F5FBF', image: './assets/images/splash-icon.png', imageWidth: 76 },
+      { backgroundColor: '#2F7D5B', image: './assets/images/splash-icon.png', imageWidth: 76 },
     ],
     [
       'expo-audio',
@@ -54,11 +54,11 @@ const config: ExpoConfig = {
     [
       'expo-location',
       {
-        locationWhenInUsePermission: '병원 위치를 등록하고 도착을 알려 드리기 위해 위치를 사용해요.',
+        locationWhenInUsePermission:
+          '병원 위치를 등록하고 도착을 알려 드리기 위해 위치를 사용해요.',
         locationAlwaysAndWhenInUsePermission:
           '앱을 닫아 두어도 병원 도착을 알려 드리기 위해 위치를 사용해요.',
-        locationAlwaysPermission:
-          '앱을 닫아 두어도 병원 도착을 알려 드리기 위해 위치를 사용해요.',
+        locationAlwaysPermission: '앱을 닫아 두어도 병원 도착을 알려 드리기 위해 위치를 사용해요.',
         motionUsagePermission: false,
         isIosBackgroundLocationEnabled: true,
         isAndroidBackgroundLocationEnabled: true,

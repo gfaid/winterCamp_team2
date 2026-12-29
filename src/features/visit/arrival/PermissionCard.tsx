@@ -1,4 +1,4 @@
-import { AppText, Button, Card, Notice } from '@/ui';
+import { AppText, Button, Notice, Section } from '@/ui';
 
 import type { useArrivalPermissions } from './permissions';
 
@@ -8,20 +8,26 @@ export function PermissionCard({ state }: { state: ReturnType<typeof useArrivalP
   const { supported, permissions, granted, asked, blocked, requesting } = state;
 
   if (!supported) {
-    return <Notice message="도착 알림은 휴대폰 앱에서만 받을 수 있어요. 진료는 직접 시작해 주세요." />;
+    return (
+      <Section>
+        <Notice message="도착 알림은 휴대폰 앱에서만 받을 수 있어요. 진료는 직접 시작해 주세요." />
+      </Section>
+    );
   }
   if (!permissions) return null;
-  if (granted) return <Notice tone="soft" message="도착 알림에 필요한 권한이 모두 켜져 있어요." />;
+  if (granted) {
+    return (
+      <Section>
+        <Notice tone="soft" message="도착 알림에 필요한 권한이 모두 켜져 있어요." />
+      </Section>
+    );
+  }
 
   return (
-    <Card tone="soft">
-      <AppText variant="bodyLarge" bold accessibilityRole="header">
-        도착 알림을 받으려면
-      </AppText>
+    <Section title="도착 알림을 받으려면">
       <AppText>
         병원에 도착한 것을 알려 드리려면 위치와 알림 허용이 필요해요. 앱을 닫아 두어도 알 수 있게
-        위치는 ‘항상 허용’을 골라 주세요. 위치는 도착 알림에만 써요. 녹음은 저절로 시작하지
-        않아요.
+        위치는 ‘항상 허용’을 골라 주세요. 위치는 도착 알림에만 써요. 녹음은 저절로 시작하지 않아요.
       </AppText>
       <AppText>{MANUAL}</AppText>
       {asked ? (
@@ -36,6 +42,6 @@ export function PermissionCard({ state }: { state: ReturnType<typeof useArrivalP
       {blocked || asked ? (
         <Button label="휴대폰 설정 열기" variant="secondary" onPress={state.openSettings} />
       ) : null}
-    </Card>
+    </Section>
   );
 }

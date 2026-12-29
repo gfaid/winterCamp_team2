@@ -1,8 +1,9 @@
 // 요약 상세 화면. 보호자는 읽기만 할 수 있다.
 import { useRouter } from 'expo-router';
+import { View } from 'react-native';
 
 import { useSession } from '@/contracts';
-import { AppText, Card, ErrorState, Loading, Screen } from '@/ui';
+import { AppText, Block, ErrorState, Loading, Screen, Section } from '@/ui';
 
 import { MedicationCard, NextVisitCard } from '../components/ConfirmCards';
 import { DeleteButton, Transcript } from '../components/OwnerTools';
@@ -32,30 +33,44 @@ export function RecordDetailScreen({ visitId }: { visitId: string }) {
         isOwner ? undefined : <AppText variant="title">{record.patientName}님의 기록</AppText>
       }
     >
-      <AppText variant="bodyLarge" bold>
-        {formatDate(record.date)}
-        {'\n'}
-        {[record.hospitalName, record.department].filter(Boolean).join(' · ')}
-      </AppText>
+      <Section>
+        <View>
+          <AppText variant="title">{record.hospitalName ?? '병원 이름 없음'}</AppText>
+          <AppText tone="muted">
+            {[formatDate(record.date), record.department].filter(Boolean).join(', ')}
+          </AppText>
+        </View>
+      </Section>
 
       {record.status !== 'done' ? (
-        <SummaryStatus
-          visitId={visitId}
-          status={record.status}
-          isOwner={isOwner}
-          onRetried={reload}
-        />
+        <Section>
+          <SummaryStatus
+            visitId={visitId}
+            status={record.status}
+            isOwner={isOwner}
+            onRetried={reload}
+          />
+        </Section>
       ) : (
         <>
-          <AppText tone="muted">AI가 정리했어요</AppText>
-          {record.sentences.map((sentence) => (
-            <SentenceCard key={sentence.id} sentence={sentence} record={record} userId={userId} />
-          ))}
+          <Section flush title="들은 말" aside="누르면 쉽게 설명해요">
+            {record.sentences.map((sentence) => (
+              <SentenceCard key={sentence.id} sentence={sentence} record={record} userId={userId} />
+            ))}
+            <Block>
+              <AppText variant="caption" tone="muted">
+                AI가 정리했어요
+              </AppText>
+            </Block>
+          </Section>
 
-          {record.medications.length > 0 ? <AppText variant="title">약</AppText> : null}
-          {record.medications.map((med) => (
-            <MedicationCard key={med.id} med={med} isOwner={isOwner} onSaved={reload} />
-          ))}
+          {record.medications.length > 0 ? (
+            <Section flush title="약" aside="처방전이나 약 봉투와 맞는지 봐 주세요">
+              {record.medications.map((med) => (
+                <MedicationCard key={med.id} med={med} isOwner={isOwner} onSaved={reload} />
+              ))}
+            </Section>
+          ) : null}
 
           {record.nextVisit ? (
             <NextVisitCard
@@ -67,20 +82,17 @@ export function RecordDetailScreen({ visitId }: { visitId: string }) {
           ) : null}
 
           {record.details.map((group) => (
-            <Card key={group.title}>
-              <AppText variant="bodyLarge" bold>
-                {group.title}
-              </AppText>
+            <Section key={group.title} title={group.title}>
               {group.items.map((item, i) => (
                 <AppText key={i}>• {item}</AppText>
               ))}
-            </Card>
+            </Section>
           ))}
         </>
       )}
 
       {isOwner ? (
-        <>
+        <Section>
           <Transcript visitId={visitId} />
           {record.audioPath ? (
             <DeleteButton target="audio" label="녹음 삭제" visitId={visitId} onDeleted={reload} />
@@ -91,7 +103,7 @@ export function RecordDetailScreen({ visitId }: { visitId: string }) {
             visitId={visitId}
             onDeleted={() => (router.canGoBack() ? router.back() : router.replace('/records'))}
           />
-        </>
+        </Section>
       ) : null}
     </Screen>
   );

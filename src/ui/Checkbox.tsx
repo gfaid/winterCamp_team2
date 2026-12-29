@@ -27,16 +27,16 @@ export function Checkbox({ label, checked, onChange }: Props) {
 const styles = StyleSheet.create({
   row: { minHeight: MIN_TOUCH_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   box: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 5,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.controlBorder,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checked: { backgroundColor: colors.primary },
-  mark: { lineHeight: 26 },
+  checked: { backgroundColor: colors.primary, borderColor: colors.primary },
+  mark: { lineHeight: 24 },
   label: { flex: 1 },
 });

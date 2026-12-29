@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card } from '@/ui';
+import { AppText, Art, Block, Button, ConfirmButton, Section, spacing, SwitchRow } from '@/ui';
 
 import { RadiusStepper } from './RadiusStepper';
 import type { ArrivalHospital } from './regions';
@@ -25,64 +25,72 @@ export function HospitalCard({
   onStart,
   onSimulate,
 }: Props) {
-  const [confirming, setConfirming] = useState(false);
   const { name, address, radiusM, alertEnabled } = hospital;
 
   return (
-    <Card>
-      <AppText variant="bodyLarge" bold accessibilityRole="header">
-        {name}
-      </AppText>
-      {address ? <AppText tone="muted">{address}</AppText> : null}
-      <AppText bold>도착 알림: {alertEnabled ? '켜짐' : '꺼짐'}</AppText>
-      <Button
-        label={alertEnabled ? '도착 알림 끄기' : '도착 알림 켜기'}
-        accessibilityLabel={`${name} 도착 알림 ${alertEnabled ? '끄기' : '켜기'}`}
-        variant="secondary"
+    <Section flush>
+      <View style={styles.head}>
+        <Art name="clinic" size={40} />
+        <View style={styles.fill}>
+          <AppText variant="heading">{name}</AppText>
+          {address ? (
+            <AppText variant="caption" tone="muted">
+              {address}
+            </AppText>
+          ) : null}
+        </View>
+      </View>
+      <SwitchRow
+        label="도착 알림"
+        caption="병원에 도착하면 알려 드려요"
+        accessibilityLabel={`${name} 도착 알림`}
+        value={alertEnabled}
         disabled={busy}
-        onPress={() => onChange({ radiusM, alertEnabled: !alertEnabled })}
+        onChange={(value) => onChange({ radiusM, alertEnabled: value })}
       />
-      <RadiusStepper
-        value={radiusM}
-        disabled={busy}
-        onChange={(value) => onChange({ radiusM: value, alertEnabled })}
-      />
-      <Button
-        label="이 병원에서 진료 시작"
-        accessibilityLabel={`${name}에서 진료 시작`}
-        variant="secondary"
-        loading={starting}
-        onPress={onStart}
-      />
-      {onSimulate ? (
-        <Button
-          label="도착 시뮬레이션"
-          accessibilityLabel={`${name} 도착 시뮬레이션`}
-          variant="secondary"
-          onPress={onSimulate}
+      <Block>
+        <RadiusStepper
+          value={radiusM}
+          disabled={busy}
+          onChange={(value) => onChange({ radiusM: value, alertEnabled })}
         />
-      ) : null}
-      {confirming ? (
-        <>
-          <AppText>내 목록에서 지울까요?</AppText>
-          <Button
-            label="네, 지울게요"
-            accessibilityLabel={`${name} 지우기 확인`}
-            variant="danger"
-            loading={busy}
-            onPress={onRemove}
-          />
-          <Button label="그만두기" variant="secondary" onPress={() => setConfirming(false)} />
-        </>
-      ) : (
+      </Block>
+      <Block>
         <Button
+          label="이 병원에서 진료 시작"
+          accessibilityLabel={`${name}에서 진료 시작`}
+          variant="outline"
+          loading={starting}
+          onPress={onStart}
+        />
+        {onSimulate ? (
+          <Button
+            label="도착 시뮬레이션"
+            accessibilityLabel={`${name} 도착 시뮬레이션`}
+            variant="secondary"
+            onPress={onSimulate}
+          />
+        ) : null}
+        <ConfirmButton
           label="병원 지우기"
           accessibilityLabel={`${name} 지우기`}
-          variant="danger"
-          disabled={busy}
-          onPress={() => setConfirming(true)}
+          question="내 목록에서 지울까요?"
+          confirmLabel="네, 지울게요"
+          loading={busy}
+          onConfirm={onRemove}
         />
-      )}
-    </Card>
+      </Block>
+    </Section>
   );
 }
+
+const styles = StyleSheet.create({
+  head: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  fill: { flex: 1 },
+});

@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { enablePush, getPushStatus, type PushStatus } from '@/features/notifications/push';
 import { errorMessage } from '@/lib/errorMessage';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
-import { AppText, Button, Card, Notice, Screen } from '@/ui';
+import { AppText, Art, Button, Notice, Row, Screen, Section } from '@/ui';
 
 import { signOut } from './auth';
 import { useSession } from './session';
@@ -40,17 +40,20 @@ function PushCard() {
 
   if (!status) return null;
   return (
-    <Card>
-      <AppText variant="bodyLarge" bold>
-        휴대폰 알림
-      </AppText>
+    <Section title="휴대폰 알림">
       <AppText>{PUSH_TEXT[status]}</AppText>
       {error ? <Notice tone="danger" message={error} /> : null}
-      {status === 'off' ? <Button label="알림 켜기" loading={busy} onPress={() => void enable()} /> : null}
-      {status === 'blocked' ? (
-        <Button label="휴대폰 설정 열기" variant="secondary" onPress={() => void Linking.openSettings()} />
+      {status === 'off' ? (
+        <Button label="알림 켜기" loading={busy} onPress={() => void enable()} />
       ) : null}
-    </Card>
+      {status === 'blocked' ? (
+        <Button
+          label="휴대폰 설정 열기"
+          variant="secondary"
+          onPress={() => void Linking.openSettings()}
+        />
+      ) : null}
+    </Section>
   );
 }
 
@@ -68,15 +71,40 @@ export function SettingsScreen() {
 
   return (
     <Screen>
-      <AppText variant="bodyLarge" bold>
-        {displayName}님
-      </AppText>
+      <Section>
+        <View style={styles.person}>
+          <Art name="person" size={54} />
+          <AppText variant="heading">{displayName}님</AppText>
+        </View>
+      </Section>
       <PushCard />
-      <Button label="건강 정보" variant="secondary" onPress={() => router.push('/settings/health')} />
-      <Button label="병원과 도착 알림" variant="secondary" onPress={() => router.push('/hospitals')} />
-      <Button label="받은 알림 보기" variant="secondary" onPress={() => router.push('/settings/notifications')} />
-      <Button label="로그아웃" variant="secondary" loading={leaving} onPress={() => void leave()} />
-      <Button label="계정 지우기" variant="danger" onPress={() => router.push('/settings/delete-account')} />
+      <Section flush>
+        <Row
+          title="건강 정보"
+          caption="앓는 병, 먹는 약, 알레르기"
+          accessibilityLabel="건강 정보"
+          onPress={() => router.push('/settings/health')}
+        />
+        <Row title="병원과 도착 알림" onPress={() => router.push('/hospitals')} />
+        <Row title="받은 알림 보기" onPress={() => router.push('/settings/notifications')} />
+      </Section>
+      <Section>
+        <Button
+          label="로그아웃"
+          variant="secondary"
+          loading={leaving}
+          onPress={() => void leave()}
+        />
+        <Button
+          label="계정 지우기"
+          variant="danger"
+          onPress={() => router.push('/settings/delete-account')}
+        />
+      </Section>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  person: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+});

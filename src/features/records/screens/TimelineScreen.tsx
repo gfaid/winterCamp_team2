@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { useSession } from '@/contracts';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
-import { AppText, Button, EmptyState, ErrorState, Loading, Screen } from '@/ui';
+import { AppText, Block, Button, EmptyState, ErrorState, Loading, Screen, Section } from '@/ui';
 
 import { TimelineCard } from '../components/TimelineCard';
 import { TimelineFilterPanel } from '../components/TimelineFilterPanel';
@@ -56,7 +56,9 @@ export function TimelineScreen({ patientId }: { patientId?: string }) {
         filtered ? (
           <>
             <EmptyState title="찾는 기록이 없어요" message="다른 말로 찾아 보세요." />
-            <Button variant="secondary" label="조건 지우기" onPress={() => change(NO_FILTERS)} />
+            <Section>
+              <Button variant="secondary" label="조건 지우기" onPress={() => change(NO_FILTERS)} />
+            </Section>
           </>
         ) : (
           <EmptyState
@@ -65,7 +67,7 @@ export function TimelineScreen({ patientId }: { patientId?: string }) {
           />
         )
       ) : (
-        <>
+        <Section flush>
           {list.data.map((item) => (
             <TimelineCard
               key={item.visitId}
@@ -74,13 +76,15 @@ export function TimelineScreen({ patientId }: { patientId?: string }) {
             />
           ))}
           {list.data.length === limit ? (
-            <Button
-              variant="secondary"
-              label="더 보기"
-              onPress={() => setLimit(limit + PAGE_SIZE)}
-            />
+            <Block>
+              <Button
+                variant="secondary"
+                label="더 보기"
+                onPress={() => setLimit(limit + PAGE_SIZE)}
+              />
+            </Block>
           ) : null}
-        </>
+        </Section>
       )}
     </Screen>
   );

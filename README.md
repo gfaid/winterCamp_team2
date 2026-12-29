@@ -10,7 +10,7 @@
 |---|---|---|
 | 0단계 공통 뼈대 | ✅ 완료 | `main` |
 | 파트1 도착 감지, 녹음, 실시간 질문 | 구현됨. 실제 휴대폰 확인과 **종료 후 빈 구간 전사**가 남음 | `feat/part1-visit` |
-| 파트2 요약, 기록, 질문 담기 | 서버 함수와 요약 상세 화면까지 합침. 기록 목록과 담아 둔 질문 화면은 파트2 컴퓨터에서 진행 중 | `claude/quirky-edison-k193r4` |
+| 파트2 요약, 기록, 질문 담기 | 서버 함수, 요약 상세, 기록 목록까지 합침. 담아 둔 질문 화면은 파트2 컴퓨터에서 진행 중 | `claude/quirky-edison-k193r4` |
 | 파트3 로그인, 구독, 가족, 알림 | 구현됨. 실제 휴대폰 푸시 확인이 남음 | `claude/affectionate-brown-y8hms3` |
 
 이 저장소에 있던 예전 프로젝트는 `legacy` 브랜치에 있습니다.
@@ -21,7 +21,8 @@
 2. [`docs/CONTRACT.md`](docs/CONTRACT.md)와 [`0001_init.sql`](supabase/migrations/0001_init.sql)을 먼저 읽습니다. 이 둘이 최우선 기준이고, 고치지 않습니다.
 3. 자기 폴더만 고칩니다. 다른 파트의 기능은 `src/contracts/`로만 부릅니다.
 4. `src/contracts/`의 함수는 모두 진짜 구현입니다. 로그인과 Supabase 연결이 필요합니다.
-5. 파트2의 남은 화면은 `app/records/index.tsx`와 `app/questions/index.tsx`에 빈 화면으로 있습니다. 채우면 기록 탭과 질문 탭에도 나옵니다.
+5. 파트2의 남은 화면은 `app/questions/index.tsx`에 빈 화면으로 있습니다. 홈의 "질문"과 "전체보기"에서 열립니다.
+6. 화면은 `src/ui/`로만 만듭니다. `Screen` 안에 `Section`(흰 구역)을 쌓고, 목록은 `Section flush` 안에 `Row`나 `Block`을 넣습니다.
 
 파트1은 [`docs/part1-research.md`](docs/part1-research.md)에 녹음과 Soniox를 미리 조사한 내용이 있습니다.
 
@@ -31,6 +32,8 @@
 - LLM 공급자는 Anthropic(Claude)입니다. `callLLM()`만 쓰고, 모델은 `LLM_MODEL`로 바꿉니다.
 - 녹음은 공식 `expo-audio`로 하고, 나중에 바꿀 수 있게 어댑터 뒤에 둡니다.
 - 세 파트의 권한(위치, 마이크, 백그라운드, 알림)은 `app.config.ts`에 모두 들어 있습니다.
+- 화면 디자인은 공유받은 시안을 따릅니다. 시안에만 있는 기능(예약, 지도, 약 시간 등)은 넣지 않았습니다.
+- 그림에 쓰는 `react-native-svg`가 네이티브 모듈이라, **개발 빌드를 다시 설치**해야 합니다.
 - 콘솔 출력은 린트 오류입니다. 진료 내용이 로그에 남지 않게 하기 위해서입니다.
 
 ## 실행하기

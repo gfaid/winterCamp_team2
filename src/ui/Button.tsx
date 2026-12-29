@@ -1,19 +1,26 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { AppText } from './AppText';
-import { colors, MIN_TOUCH_HEIGHT, radius, spacing } from './theme';
+import { colors, fonts, fontSize, MIN_TOUCH_HEIGHT, radius, spacing } from './theme';
 
 type Props = {
   label: string;
   onPress: () => void;
   /** 한 화면에 primary는 하나만 둔다. */
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger';
   disabled?: boolean;
   loading?: boolean;
   accessibilityHint?: string;
   accessibilityLabel?: string;
   flex?: boolean;
 };
+
+const LABEL_TONE = {
+  primary: 'onPrimary',
+  secondary: 'default',
+  outline: 'primary',
+  danger: 'danger',
+} as const;
 
 export function Button({
   label,
@@ -46,10 +53,9 @@ export function Button({
         <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : colors.primary} />
       ) : (
         <AppText
-          variant="bodyLarge"
           bold
-          tone={variant === 'primary' ? 'onPrimary' : variant === 'danger' ? 'danger' : 'primary'}
-          style={styles.label}
+          tone={LABEL_TONE[variant]}
+          style={[styles.label, variant === 'primary' && styles.primaryLabel]}
         >
           {label}
         </AppText>
@@ -66,14 +72,16 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: 1,
   },
   flex: { flex: 1 },
   label: { textAlign: 'center' },
+  primaryLabel: { fontFamily: fonts.display, fontSize: fontSize.bodyLarge },
   primary: { backgroundColor: colors.primary, borderColor: colors.primary },
   primaryPressed: { backgroundColor: colors.primaryPressed },
-  secondary: { backgroundColor: colors.surface, borderColor: colors.primary },
-  danger: { backgroundColor: colors.surface, borderColor: colors.danger },
-  pressed: { backgroundColor: colors.primarySoft },
+  secondary: { backgroundColor: colors.neutral, borderColor: colors.neutral },
+  outline: { backgroundColor: colors.surface, borderColor: colors.primary },
+  danger: { backgroundColor: colors.surface, borderColor: colors.border },
+  pressed: { backgroundColor: colors.neutralPressed },
   inactive: { opacity: 0.5 },
 });

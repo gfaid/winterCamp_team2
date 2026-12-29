@@ -1,9 +1,9 @@
 // 요약 문장 하나. 누르면 쉬운 설명, 녹음 듣기, 질문 담기가 펼쳐진다.
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { AppText, Button, Card } from '@/ui';
+import { AppText, Block, Button, Card, colors, Icon, MIN_TOUCH_HEIGHT } from '@/ui';
 
 import { explainSentence } from '../api/recordActions';
 import type { RecordDetail, Sentence } from '../api/recordDetail';
@@ -20,8 +20,10 @@ function Explanation({ sentence }: { sentence: Sentence }) {
 
   if (explanation) {
     return (
-      <Card tone="soft">
-        <AppText bold>쉬운 설명 · AI가 정리했어요</AppText>
+      <Card style={styles.explanation}>
+        <AppText bold tone="primary">
+          쉬운 설명 · AI가 정리했어요
+        </AppText>
         <AppText variant="bodyLarge">{explanation}</AppText>
       </Card>
     );
@@ -29,7 +31,7 @@ function Explanation({ sentence }: { sentence: Sentence }) {
   return (
     <>
       <Button
-        variant="secondary"
+        variant="outline"
         label="쉬운 설명 보기"
         loading={load.isPending}
         onPress={() => load.mutate()}
@@ -44,15 +46,18 @@ export function SentenceCard({ sentence, record, userId }: Props) {
   const blocked = audioBlockedReason(record, sentence.startMs);
 
   return (
-    <Card>
+    <Block soft={open}>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         accessibilityHint={open ? '누르면 접어요' : '누르면 설명과 녹음을 볼 수 있어요'}
         onPress={() => setOpen(!open)}
+        style={styles.row}
       >
-        <AppText variant="key">{sentence.text}</AppText>
-        <AppText tone="primary">{open ? '접기 ▲' : '자세히 ▼'}</AppText>
+        <AppText variant="key" style={styles.text}>
+          {sentence.text}
+        </AppText>
+        <Icon name={open ? 'up' : 'down'} size={22} color={colors.icon} />
       </Pressable>
       {open ? (
         <>
@@ -76,6 +81,12 @@ export function SentenceCard({ sentence, record, userId }: Props) {
           ) : null}
         </>
       ) : null}
-    </Card>
+    </Block>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { minHeight: MIN_TOUCH_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  text: { flex: 1 },
+  explanation: { backgroundColor: colors.surface },
+});

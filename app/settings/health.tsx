@@ -8,7 +8,17 @@ import { CONSENT_VERSION, CONSENTS } from '@/features/account/consents';
 import { useAccountStatus } from '@/features/account/session';
 import { errorMessage, unwrap } from '@/lib/errorMessage';
 import { supabase } from '@/lib/supabase';
-import { AppText, Button, ConfirmButton, ErrorState, Field, Loading, Notice, Screen } from '@/ui';
+import {
+  AppText,
+  Button,
+  ConfirmButton,
+  ErrorState,
+  Field,
+  Loading,
+  Notice,
+  Screen,
+  Section,
+} from '@/ui';
 
 type Health = { conditions: string; medications: string; allergies: string; note: string };
 
@@ -21,7 +31,15 @@ const FIELDS = [
 
 const healthKey = (userId: string | null) => ['health', userId] as const;
 
-function HealthForm({ userId, initial, onWithdraw }: { userId: string; initial: Health; onWithdraw: () => void }) {
+function HealthForm({
+  userId,
+  initial,
+  onWithdraw,
+}: {
+  userId: string;
+  initial: Health;
+  onWithdraw: () => void;
+}) {
   const client = useQueryClient();
   const [values, setValues] = useState(initial);
   const save = useMutation({
@@ -44,27 +62,33 @@ function HealthForm({ userId, initial, onWithdraw }: { userId: string; initial: 
   };
 
   return (
-    <Screen footer={<Button label="저장하기" loading={save.isPending} onPress={() => save.mutate()} />}>
-      <AppText>나만 볼 수 있어요. 가족에게는 보이지 않아요.</AppText>
-      {save.isSuccess ? <Notice tone="soft" message="저장했어요." /> : null}
-      {save.isError ? <Notice tone="danger" message={errorMessage(save.error)} /> : null}
-      {FIELDS.map(({ key, label, placeholder }) => (
-        <Field
-          key={key}
-          label={label}
-          placeholder={placeholder}
-          value={values[key]}
-          onChangeText={change(key)}
-          multiline
-          maxLength={1000}
+    <Screen
+      footer={<Button label="저장하기" loading={save.isPending} onPress={() => save.mutate()} />}
+    >
+      <Section>
+        <AppText>나만 볼 수 있어요. 가족에게는 보이지 않아요.</AppText>
+        {save.isSuccess ? <Notice tone="soft" message="저장했어요." /> : null}
+        {save.isError ? <Notice tone="danger" message={errorMessage(save.error)} /> : null}
+        {FIELDS.map(({ key, label, placeholder }) => (
+          <Field
+            key={key}
+            label={label}
+            placeholder={placeholder}
+            value={values[key]}
+            onChangeText={change(key)}
+            multiline
+            maxLength={1000}
+          />
+        ))}
+      </Section>
+      <Section>
+        <ConfirmButton
+          label="동의 거두고 지우기"
+          question="저장한 건강 정보가 모두 지워져요. 지울까요?"
+          confirmLabel="네, 지울게요"
+          onConfirm={onWithdraw}
         />
-      ))}
-      <ConfirmButton
-        label="동의 거두고 지우기"
-        question="저장한 건강 정보가 모두 지워져요. 지울까요?"
-        confirmLabel="네, 지울게요"
-        onConfirm={onWithdraw}
-      />
+      </Section>
     </Screen>
   );
 }
@@ -80,8 +104,11 @@ export default function HealthScreen() {
     enabled: userId !== null && consented,
     queryFn: async (): Promise<Health> => {
       const row = await unwrap(
-        supabase.from('health_profiles').select('conditions, medications, allergies, note')
-          .eq('user_id', userId!).maybeSingle(),
+        supabase
+          .from('health_profiles')
+          .select('conditions, medications, allergies, note')
+          .eq('user_id', userId!)
+          .maybeSingle(),
       );
       return {
         conditions: toLines(row?.conditions),
@@ -102,16 +129,30 @@ export default function HealthScreen() {
 
   if (!consented) {
     return (
-      <Screen>
-        <AppText variant="title">건강 정보를 저장할까요?</AppText>
-        <AppText>{CONSENTS.healthProfile.detail}</AppText>
-        <AppText>언제든 거둘 수 있고, 거두면 바로 지워요.</AppText>
-        {consent.isError ? <Notice tone="danger" message={errorMessage(consent.error)} /> : null}
-        <Button label="동의하고 적기" loading={consent.isPending} onPress={() => consent.mutate(true)} />
+      <Screen
+        footer={
+          <Button
+            label="동의하고 적기"
+            loading={consent.isPending}
+            onPress={() => consent.mutate(true)}
+          />
+        }
+      >
+        <Section>
+          <AppText variant="title">건강 정보를 저장할까요?</AppText>
+          <AppText>{CONSENTS.healthProfile.detail}</AppText>
+          <AppText>언제든 거둘 수 있고, 거두면 바로 지워요.</AppText>
+          {consent.isError ? <Notice tone="danger" message={errorMessage(consent.error)} /> : null}
+        </Section>
       </Screen>
     );
   }
-  if (health.isError) return <ErrorState message={errorMessage(health.error)} onRetry={() => void health.refetch()} />;
+  if (health.isError)
+    return (
+      <ErrorState message={errorMessage(health.error)} onRetry={() => void health.refetch()} />
+    );
   if (!health.data || !userId || consent.isPending) return <Loading />;
-  return <HealthForm userId={userId} initial={health.data} onWithdraw={() => consent.mutate(false)} />;
+  return (
+    <HealthForm userId={userId} initial={health.data} onWithdraw={() => consent.mutate(false)} />
+  );
 }

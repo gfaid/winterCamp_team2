@@ -1,12 +1,27 @@
 /** 동의 → 진료 중 → 마무리. visit 값에 따라 화면이 바뀐다. */
 import { useKeepAwake } from 'expo-keep-awake';
 import { Stack, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { dismissQuestion } from '@/contracts';
 import { supabase } from '@/lib/supabase';
-import { AppText, Button, Card, Field, Notice, Screen } from '@/ui';
+import {
+  AppText,
+  Block,
+  Button,
+  Card,
+  ChoiceGroup,
+  colors,
+  Field,
+  Icon,
+  MIN_TOUCH_HEIGHT,
+  Notice,
+  Pill,
+  Screen,
+  Section,
+  spacing,
+} from '@/ui';
 
 import { QuestionCards } from './components/QuestionCards';
 import { finishVisit } from './finish';
@@ -23,6 +38,11 @@ export type Visit = {
 
 type Props = { visit: Visit; onChanged: () => Promise<unknown> };
 
+const KEEP_OR_DROP = [
+  { value: 'keep' as const, label: '다음에 물어볼게요' },
+  { value: 'drop' as const, label: '지울게요' },
+];
+
 function KeepScreenOn() {
   useKeepAwake();
   return null;
@@ -35,7 +55,22 @@ function useElapsed(since: string | null) {
     return () => clearInterval(timer);
   }, []);
   const seconds = since ? Math.max(0, Math.floor((now - Date.parse(since)) / 1000)) : 0;
-  return `${Math.floor(seconds / 60)}분 ${seconds % 60}초`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+}
+
+/** 녹음 중임을 항상 위에 보여 준다. */
+function RecordingBar({ elapsed, children }: { elapsed: string; children?: ReactNode }) {
+  return (
+    <View style={styles.bar}>
+      <View style={styles.dot} />
+      <AppText bold accessibilityLiveRegion="polite">
+        녹음 중
+      </AppText>
+      <AppText style={styles.elapsed}>{elapsed}</AppText>
+      {children}
+    </View>
+  );
 }
 
 export function VisitSession({ visit, onChanged }: Props) {
@@ -113,7 +148,11 @@ export function VisitSession({ visit, onChanged }: Props) {
     run(async () => {
       if (!(await stopRecording())) throw new Error('segments not saved');
       await Promise.all(dropped.map((id) => dismissQuestion(id)));
-      await finishVisit({ visitId: visit.id, patientId: visit.patient_id, manualNote: note.trim() });
+      await finishVisit({
+        visitId: visit.id,
+        patientId: visit.patient_id,
+        manualNote: note.trim(),
+      });
       router.replace({ pathname: '/records/[visitId]', params: { visitId: visit.id } });
     }, '진료를 마치지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
 
@@ -137,8 +176,16 @@ export function VisitSession({ visit, onChanged }: Props) {
           </>
         }
       >
-        <AppText variant="title">선생님, 진료 내용을 기억하려고 녹음해도 될까요?</AppText>
-        {errorNotice}
+        <Section title="진료실에서 이렇게 여쭤보세요">
+          <Card tone="soft">
+            <AppText variant="key">선생님, 진료 내용을 기억하려고 녹음해도 될까요?</AppText>
+          </Card>
+          <AppText variant="caption" tone="muted">
+            · 녹음은 30일 뒤 자동으로 지워져요.{'\n'}· 요약과 대화 글은 직접 지울 때까지 보관해요.
+            {'\n'}· 안 된다고 하셔도 질문과 메모는 쓸 수 있어요.
+          </AppText>
+          {errorNotice}
+        </Section>
       </Screen>
     );
   }
@@ -147,6 +194,7 @@ export function VisitSession({ visit, onChanged }: Props) {
     const remaining = [...live.board.visible, ...live.board.waiting];
     return (
       <Screen
+        header={recordingOn ? <RecordingBar elapsed={elapsed} /> : undefined}
         footer={
           <>
             <Button label="진료 마치기" loading={busy} onPress={() => void finish()} />
@@ -160,86 +208,137 @@ export function VisitSession({ visit, onChanged }: Props) {
         }
       >
         {options}
-        {recordingOn ? <AppText bold tone="danger">● 녹음 중 · {elapsed}</AppText> : null}
-        <AppText variant="bodyLarge" bold>
-          {remaining.length > 0
-            ? '못 물어본 질문이에요. 남길 것을 골라 주세요.'
-            : '못 물어본 질문은 없어요.'}
-        </AppText>
-        {remaining.map((q) => {
-          const keep = !dropped.includes(q.id);
-          return (
-            <Card key={q.id}>
-              <AppText variant="key">{q.text}</AppText>
-              <Button
-                label={keep ? '✓ 다음에 물어볼게요' : '지울게요'}
-                accessibilityLabel={`${q.text} ${keep ? '남김' : '지움'}`}
-                variant="secondary"
-                onPress={() =>
-                  setDropped((d) => (keep ? [...d, q.id] : d.filter((id) => id !== q.id)))
-                }
-              />
-            </Card>
-          );
-        })}
-        {errorNotice}
+        <Section flush>
+          <View style={styles.intro}>
+            <AppText variant="bodyLarge">
+              {remaining.length > 0
+                ? '못 물어본 질문이에요. 남길 것을 골라 주세요.'
+                : '못 물어본 질문은 없어요.'}
+            </AppText>
+            {errorNotice}
+          </View>
+          {remaining.map((q) => {
+            const keep = !dropped.includes(q.id);
+            return (
+              <Block key={q.id}>
+                <AppText variant="key">{q.text}</AppText>
+                <ChoiceGroup
+                  hideLabel
+                  label={q.text}
+                  options={KEEP_OR_DROP}
+                  value={keep ? 'keep' : 'drop'}
+                  onChange={(value) =>
+                    setDropped((d) => [
+                      ...d.filter((id) => id !== q.id),
+                      ...(value === 'drop' ? [q.id] : []),
+                    ])
+                  }
+                />
+              </Block>
+            );
+          })}
+        </Section>
       </Screen>
     );
   }
 
+  const hasNotice =
+    live.recording === 'denied' ||
+    live.recording === 'error' ||
+    (recordingOn && live.sttStatus === 'reconnecting') ||
+    error !== null;
   return (
     <Screen
       header={
         recordingOn ? (
-          <AppText bold tone="danger" accessibilityLiveRegion="polite">
-            ● 녹음 중 · {elapsed}
-          </AppText>
-        ) : null
+          <RecordingBar elapsed={elapsed}>
+            <Pill
+              variant="neutral"
+              label="녹음 끄기"
+              disabled={busy}
+              onPress={() => void turnOff()}
+            />
+          </RecordingBar>
+        ) : undefined
       }
       footer={<Button label="진료 끝내기" onPress={() => setEnding(true)} />}
     >
       {options}
       {recordingOn ? <KeepScreenOn /> : null}
-      {live.recording === 'denied' ? (
-        <Notice message="마이크를 사용할 수 없어요. 휴대폰 설정에서 허용해 주세요. 질문은 계속 볼 수 있어요." />
+      {hasNotice || (granted && !recordingOn) ? (
+        <Section>
+          {live.recording === 'denied' ? (
+            <Notice message="마이크를 사용할 수 없어요. 휴대폰 설정에서 허용해 주세요. 질문은 계속 볼 수 있어요." />
+          ) : null}
+          {live.recording === 'error' ? (
+            <Notice tone="danger" message="녹음을 시작하지 못했어요." />
+          ) : null}
+          {recordingOn && live.sttStatus === 'reconnecting' ? (
+            <Notice message="글로 옮기는 연결이 끊겼어요. 녹음은 계속하고 있어요." />
+          ) : null}
+          {errorNotice}
+          {granted && !recordingOn ? (
+            <>
+              <Button label="녹음 시작" variant="outline" onPress={() => void startRecording()} />
+              <Button
+                label="녹음 끄기"
+                variant="danger"
+                disabled={busy}
+                onPress={() => void turnOff()}
+              />
+            </>
+          ) : null}
+        </Section>
       ) : null}
-      {live.recording === 'error' ? (
-        <Notice tone="danger" message="녹음을 시작하지 못했어요." />
-      ) : null}
-      {recordingOn && live.sttStatus === 'reconnecting' ? (
-        <Notice message="글로 옮기는 연결이 끊겼어요. 녹음은 계속하고 있어요." />
-      ) : null}
-      {errorNotice}
-      {granted && !recordingOn ? (
-        <Button label="녹음 시작" variant="secondary" onPress={() => void startRecording()} />
+      {granted ? (
+        <Section flush>
+          <Pressable
+            accessibilityRole="button"
+            aria-expanded={showText}
+            onPress={() => setShowText((v) => !v)}
+            style={styles.toggle}
+          >
+            <AppText style={styles.fill}>{showText ? '대화 글 닫기' : '대화 글 보기'}</AppText>
+            <Icon name={showText ? 'up' : 'down'} size={20} color={colors.icon} />
+          </Pressable>
+          {showText ? (
+            <Block soft>
+              <AppText>{live.transcript.join('\n') || '아직 옮긴 글이 없어요.'}</AppText>
+            </Block>
+          ) : null}
+        </Section>
       ) : null}
 
       <QuestionCards questions={live.board.visible} onAsked={live.asked} onSkip={live.skip} />
 
-      <AppText tone="muted">
-        숨쉬기 힘들거나 정신이 흐려지는 등 급한 증상은 바로 병원에 알리거나 119에 연락하세요.
-      </AppText>
-
-      {visit.consent === 'declined' ? (
-        <Field
-          label="진료 메모"
-          placeholder="기억해 둘 말씀을 적어 주세요"
-          multiline
-          value={note}
-          onChangeText={setNote}
-        />
-      ) : null}
-      {granted ? (
-        <>
-          <Button
-            label={showText ? '대화 글 숨기기' : '대화 글로 보기'}
-            variant="secondary"
-            onPress={() => setShowText((v) => !v)}
+      <Section>
+        {visit.consent === 'declined' ? (
+          <Field
+            label="진료 메모"
+            placeholder="기억해 둘 말씀을 적어 주세요"
+            multiline
+            value={note}
+            onChangeText={setNote}
           />
-          {showText ? <AppText>{live.transcript.join('\n') || '아직 옮긴 글이 없어요.'}</AppText> : null}
-          <Button label="녹음 끄기" variant="danger" disabled={busy} onPress={() => void turnOff()} />
-        </>
-      ) : null}
+        ) : null}
+        <AppText tone="muted">
+          숨쉬기 힘들거나 정신이 흐려지는 등 급한 증상은 바로 병원에 알리거나 119에 연락하세요.
+        </AppText>
+      </Section>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bar: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.danger },
+  elapsed: { flex: 1, fontVariant: ['tabular-nums'] },
+  intro: { paddingHorizontal: spacing.lg, paddingTop: 6, paddingBottom: spacing.lg, gap: 12 },
+  toggle: {
+    minHeight: MIN_TOUCH_HEIGHT,
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+});

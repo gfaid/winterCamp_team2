@@ -1,10 +1,12 @@
 // 검색, 병원, 기간 고르기
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, Field } from '@/ui';
+import { ChoiceGroup, Pill, SearchField, Section } from '@/ui';
 
 import { PERIODS, type TimelineFilters } from '../model/filters';
-import { Choice } from './Choice';
+
+const ALL = 'all';
 
 type Props = {
   filters: TimelineFilters;
@@ -18,48 +20,45 @@ export function TimelineFilterPanel({ filters, hospitals, onChange }: Props) {
   const search = () => onChange({ ...filters, search: text });
 
   return (
-    <>
-      <Field
-        label="기록에서 찾기"
-        placeholder="예: 혈압"
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={search}
-        returnKeyType="search"
-      />
-      <Button label="찾기" onPress={search} />
-      <Button
-        variant="secondary"
-        label={open ? '고르기 접기' : '병원·기간 고르기'}
-        onPress={() => setOpen(!open)}
-      />
+    <Section>
+      <View style={styles.row}>
+        <SearchField
+          label="기록에서 찾기"
+          placeholder="예: 혈압"
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={search}
+        />
+        <Pill variant="neutral" label="찾기" onPress={search} />
+        <Pill
+          icon="filter"
+          label={open ? '접기' : '필터'}
+          accessibilityLabel={open ? '병원·기간 고르기 접기' : '병원·기간 고르기'}
+          expanded={open}
+          onPress={() => setOpen(!open)}
+        />
+      </View>
       {open ? (
-        <Card>
-          <AppText bold>병원</AppText>
-          <Choice
-            label="모든 병원"
-            selected={filters.hospitalId === null}
-            onPress={() => onChange({ ...filters, hospitalId: null })}
+        <>
+          <ChoiceGroup
+            label="병원"
+            options={[
+              { value: ALL, label: '모든 병원' },
+              ...hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name })),
+            ]}
+            value={filters.hospitalId ?? ALL}
+            onChange={(id) => onChange({ ...filters, hospitalId: id === ALL ? null : id })}
           />
-          {hospitals.map((hospital) => (
-            <Choice
-              key={hospital.id}
-              label={hospital.name}
-              selected={filters.hospitalId === hospital.id}
-              onPress={() => onChange({ ...filters, hospitalId: hospital.id })}
-            />
-          ))}
-          <AppText bold>기간</AppText>
-          {PERIODS.map((period) => (
-            <Choice
-              key={period.value}
-              label={period.label}
-              selected={filters.period === period.value}
-              onPress={() => onChange({ ...filters, period: period.value })}
-            />
-          ))}
-        </Card>
+          <ChoiceGroup
+            label="기간"
+            options={PERIODS}
+            value={filters.period}
+            onChange={(period) => onChange({ ...filters, period })}
+          />
+        </>
       ) : null}
-    </>
+    </Section>
   );
 }
+
+const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 8 } });

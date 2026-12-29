@@ -57,7 +57,14 @@ export function Notice({
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  center: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.xl,
+    backgroundColor: colors.surface,
+  },
   text: { textAlign: 'center' },
   notice: { padding: spacing.md },
 });
