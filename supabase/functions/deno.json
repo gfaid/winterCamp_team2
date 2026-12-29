@@ -1,0 +1,9 @@
+{
+  "nodeModulesDir": "none",
+  "lock": false,
+  "imports": {
+    "zod": "npm:zod@4.6.7",
+    "@std/assert": "jsr:@std/assert@1"
+  },
+  "compilerOptions": { "strict": true }
+}
