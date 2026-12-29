@@ -1,4 +1,4 @@
-import { dismissQuestion, getVisitContext, markQuestionAsked } from '..';
+import { dismissQuestion, getVisitContext, markQuestionAsked } from '../fakes';
 
 const SOONJA = '33333333-3333-4333-8333-333333333333';
 

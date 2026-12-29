@@ -5,7 +5,8 @@
 export type * from './types';
 
 // 파트2 제공
-export { getVisitContext, markQuestionAsked, dismissQuestion } from './fakes';
+export { getVisitContext } from '@/features/records/api/visitContext';
+export { markQuestionAsked, dismissQuestion } from '@/features/records/api/questionStatus';
 
 // 파트1 제공
 export async function startVisitManually(_hospitalId?: string): Promise<{ visitId: string }> {

@@ -12,8 +12,8 @@
 `supabase/functions/summarize-visit/`에서 실행:
 
 ```bash
-deno task test
-deno run --allow-read eval/run_eval.ts
+npm run test:functions
+npx deno run --config ../deno.json --allow-read eval/run_eval.ts
 ```
 
 ## 원문 대조
