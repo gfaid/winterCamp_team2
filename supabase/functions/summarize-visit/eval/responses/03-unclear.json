@@ -1,0 +1,30 @@
+{
+  "sentences": [
+    {"text": "계단을 내려갈 때 무릎이 아프다고 말씀하셨어요.", "segment_seqs": [1], "memo_ids": []},
+    {"text": "의사 선생님은 사진에서 뼈에 큰 문제는 없어 보인다고 하셨어요.", "segment_seqs": [2], "memo_ids": []},
+    {"text": "관절에 염증이 생기는 병의 초기일 수도 있어서 좀 더 지켜보자고 하셨어요.", "segment_seqs": [2], "memo_ids": []},
+    {"text": "염증과 통증을 줄이는 약을 아침 저녁으로 드세요.", "segment_seqs": [3, 5], "memo_ids": []},
+    {"text": "예전에 드시던 하얀 알약은 이제 드시지 마세요.", "segment_seqs": [6, 7], "memo_ids": []},
+    {"text": "따뜻하게 찜질하시고, 쪼그려 앉지 마세요.", "segment_seqs": [9], "memo_ids": []},
+    {"text": "2~3주 뒤나 다음 달쯤 편할 때 다시 오세요.", "segment_seqs": [10], "memo_ids": []}
+  ],
+  "symptoms": [
+    {"text": "계단을 내려갈 때 무릎이 아파요.", "segment_seqs": [1], "memo_ids": []}
+  ],
+  "findings": [
+    {"text": "사진에서는 뼈에 큰 문제가 없어 보여요.", "segment_seqs": [2], "memo_ids": []},
+    {"text": "관절에 염증이 생기는 병의 초기일 수도 있어요. 아직 정해진 것은 아니라서 좀 더 지켜보기로 했어요.", "segment_seqs": [2], "memo_ids": []}
+  ],
+  "tests": [],
+  "precautions": [
+    {"text": "예전에 드시던 하얀 알약은 이제 드시지 마세요.", "segment_seqs": [6, 7], "memo_ids": []},
+    {"text": "쪼그려 앉지 마세요.", "segment_seqs": [9], "memo_ids": []}
+  ],
+  "lifestyle": [
+    {"text": "찜질은 따뜻하게 하세요.", "segment_seqs": [9], "memo_ids": []}
+  ],
+  "medications": [
+    {"name": "세레 뭐라는 소염진통제", "dosage": "", "instruction": "아침 저녁으로", "segment_seqs": [3, 5], "memo_ids": []}
+  ],
+  "nextVisit": {"when": {"type": "unclear"}, "segment_seqs": [10], "memo_ids": []}
+}

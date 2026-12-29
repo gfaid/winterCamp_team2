@@ -1,0 +1,84 @@
+{
+  "visitDate": "2026-03-20",
+  "segments": [
+    {
+      "seq": 1,
+      "speaker": "doctor",
+      "text": "안녕하세요. 지난번 피검사 결과 나왔어요.",
+      "start_ms": 0,
+      "end_ms": 3990
+    },
+    {
+      "seq": 2,
+      "speaker": "patient",
+      "text": "네, 요즘 자꾸 목이 마르고 밤에 화장실을 두 번씩 가요.",
+      "start_ms": 4390,
+      "end_ms": 9550
+    },
+    {
+      "seq": 3,
+      "speaker": "doctor",
+      "text": "공복혈당이 118이고 당화혈색소가 6.2퍼센트예요. 당뇨 전 단계입니다.",
+      "start_ms": 9950,
+      "end_ms": 16150
+    },
+    {
+      "seq": 4,
+      "speaker": "patient",
+      "text": "그럼 약을 먹어야 하나요?",
+      "start_ms": 16550,
+      "end_ms": 19370
+    },
+    {
+      "seq": 5,
+      "speaker": "doctor",
+      "text": "지금은 약은 안 드셔도 돼요. 식단 관리부터 해 봅시다.",
+      "start_ms": 19770,
+      "end_ms": 24800
+    },
+    {
+      "seq": 6,
+      "speaker": "doctor",
+      "text": "흰쌀밥을 줄이고 잡곡밥으로 드세요. 단 음료수는 끊으시고요.",
+      "start_ms": 25200,
+      "end_ms": 30490
+    },
+    {
+      "seq": 7,
+      "speaker": "patient",
+      "text": "믹스커피를 하루에 세 잔 마시는데요.",
+      "start_ms": 30890,
+      "end_ms": 34490
+    },
+    {
+      "seq": 8,
+      "speaker": "doctor",
+      "text": "그것도 끊으시는 게 좋아요. 그리고 저녁 드시고 30분씩 걸으세요.",
+      "start_ms": 34890,
+      "end_ms": 40700
+    },
+    {
+      "seq": 9,
+      "speaker": "patient",
+      "text": "주말에 손주 보러 갈 거라서요.",
+      "start_ms": 41100,
+      "end_ms": 44310
+    },
+    {
+      "seq": 10,
+      "speaker": "doctor",
+      "text": "좋네요. 3개월 뒤에 피검사 다시 할게요. 그날은 8시간 금식하고 오세요.",
+      "start_ms": 44710,
+      "end_ms": 51040
+    },
+    {
+      "seq": 11,
+      "speaker": "patient",
+      "text": "네, 알겠습니다.",
+      "start_ms": 51440,
+      "end_ms": 53610
+    }
+  ],
+  "manualNote": "",
+  "askedQuestions": []
+}
