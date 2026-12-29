@@ -70,7 +70,7 @@ iPhone은 `npm run ios`입니다. 한 번 설치한 뒤에는 `npm start`만으�
 
 ### 데모 계정
 
-비밀번호는 모두 `caremate-demo`입니다. 로컬과 데모 전용이며 모두 가상 인물입니다.
+비밀번호는 모두 `test1234`입니다. 로컬과 데모 전용이며 모두 가상 인물입니다.
 
 | 이름 | 이메일 | 역할 |
 |---|---|---|
@@ -110,7 +110,7 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 | 데모A_2.0 | "진료 끝내기"를 누르면 녹음과 받아쓰기를 멈추고, 그때까지 남은 질문만 정리. 궁금증 화면 추가 | [`/demo-a2.0/`](https://gfaid.github.io/winterCamp_team2/demo-a2.0/) |
 | **데모B (최신)** | 새 디자인. 홈, 진료 기록, 병원 지도, 일정, 약 시간, 가족을 다시 만듦 | [`/demo/`](https://gfaid.github.io/winterCamp_team2/demo/) |
 
-새 버전을 낼 때는 `demo/index.html`을 먼저 `demo-{버전}/index.html`로 옮긴 뒤 새로 만듭니다. 지난 버전 파일은 고치지 않습니다.
+새 버전을 낼 때는 `demo/index.html`을 먼저 `demo-{버전}/index.html`로 옮긴 뒤 새로 만듭니다. 지난 버전 파일은 고치지 않습니다. 그래서 데모A_1.0과 2.0의 비밀번호는 예전 그대로 `caremate-demo`입니다.
 
 - 앱 화면, 서버 함수, 마이그레이션과 권한 규칙은 저장소의 것을 그대로 씁니다. DB는 브라우저 안에서 도는 Postgres(PGlite)입니다.
 - **받아쓰기와 AI 답만 미리 준비한 예시**입니다(`demo/src/scenario.js`). 마이크를 켜지 않고, 입력한 내용을 밖으로 보내지 않습니다.

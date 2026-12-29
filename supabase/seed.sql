@@ -1,5 +1,5 @@
 -- CareMate 데모 데이터 (계약 9절). 모두 가상 인물과 가상 진료 내용이다.
--- 로컬/데모 전용. 모든 계정의 비밀번호는 caremate-demo 이다. 운영 프로젝트에 실행하지 않는다.
+-- 로컬/데모 전용. 모든 계정의 비밀번호는 test1234 이다. 운영 프로젝트에 실행하지 않는다.
 
 -- ───────────── 계정 ─────────────
 insert into auth.users (
@@ -8,7 +8,7 @@ insert into auth.users (
   confirmation_token, recovery_token, email_change, email_change_token_new
 )
 select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email,
-  extensions.crypt('caremate-demo', extensions.gen_salt('bf')), now(),
+  extensions.crypt('test1234', extensions.gen_salt('bf')), now(),
   '{"provider":"email","providers":["email"]}', jsonb_build_object('display_name', u.name), now(), now(),
   '', '', '', ''
 from (values
