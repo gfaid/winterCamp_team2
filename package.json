@@ -17,8 +17,8 @@
     "test:integration": "node supabase/tests/integration/run.mjs",
     "gen:types": "supabase gen types typescript --local > src/types/database.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:functions && npm run test:functions",
-    "demo": "node demo/build.mjs",
-    "demo:b": "node demo-b/build.mjs"
+    "demo": "node demo-b/build.mjs",
+    "demo:a": "node demo/build-a.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/jua": "^0.4.1",

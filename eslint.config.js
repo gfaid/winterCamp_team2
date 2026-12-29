@@ -14,7 +14,7 @@ module.exports = defineConfig([
     rules: { 'import/no-unresolved': 'off' },
   },
   {
-    // demo: 로 시작하는 이름은 demo/build.mjs가 만들어 넣는다.
+    // demo: 로 시작하는 이름은 demo/bundle.mjs가 만들어 넣는다.
     files: ['demo/src/**/*.js'],
     rules: { 'import/no-unresolved': ['error', { ignore: ['^demo:'] }] },
   },
