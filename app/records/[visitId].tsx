@@ -1,10 +1,8 @@
-import { EmptyState, Screen } from '@/ui';
+import { useLocalSearchParams } from 'expo-router';
 
-/** 빈 화면(0단계). 파트2 담당. */
-export default function RecordDetailScreen() {
-  return (
-    <Screen>
-      <EmptyState title="진료 요약" message="아직 준비 중이에요." />
-    </Screen>
-  );
+import { RecordDetailScreen } from '@/features/records/screens/RecordDetailScreen';
+
+export default function RecordDetailRoute() {
+  const { visitId } = useLocalSearchParams<{ visitId: string }>();
+  return <RecordDetailScreen visitId={visitId} />;
 }
