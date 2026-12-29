@@ -78,6 +78,7 @@ test('동의 전', async () => {
 test('거절: 메모만 보이고 녹음 버튼이 없다', async () => {
   await render(<VisitSession visit={visit('declined', 'in_progress')} onChanged={async () => {}} />);
   expect(screen.getByText('진료 메모')).toBeTruthy();
+  expect(screen.getByText('지금은 녹음하고 있지 않아요.')).toBeTruthy();
   expect(screen.queryByText('녹음 시작')).toBeNull();
   microphoneUntouched();
 });
@@ -118,6 +119,7 @@ test('마이크가 켜지는 중에 끄면 바로 다시 끈다', async () => {
   await render(<VisitSession visit={visit('granted', 'in_progress')} onChanged={async () => {}} />);
   await fireEvent.press(screen.getByText('녹음 시작'));
   await waitFor(() => expect(mockStream.start).toHaveBeenCalled());
+  expect(screen.queryByText('녹음 중')).toBeNull(); // 켜진 것을 확인하기 전
   await fireEvent.press(screen.getByText('녹음 끄기'));
   started();
   await waitFor(() => expect(mockStream.stop).toHaveBeenCalled());

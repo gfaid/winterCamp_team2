@@ -60,14 +60,23 @@ function useElapsed(since: string | null) {
 }
 
 /** 녹음 중임을 항상 위에 보여 준다. */
-function RecordingBar({ elapsed, children }: { elapsed: string; children?: ReactNode }) {
+function RecordingBar({
+  started,
+  elapsed,
+  children,
+}: {
+  /** 마이크가 켜진 것을 확인했는지 */
+  started: boolean;
+  elapsed: string;
+  children?: ReactNode;
+}) {
   return (
     <View style={styles.bar}>
-      <View style={styles.dot} />
+      {started ? <View style={styles.dot} /> : null}
       <AppText bold accessibilityLiveRegion="polite">
-        녹음 중
+        {started ? '녹음 중' : '녹음을 준비하고 있어요'}
       </AppText>
-      <AppText style={styles.elapsed}>{elapsed}</AppText>
+      <AppText style={styles.elapsed}>{started ? elapsed : ''}</AppText>
       {children}
     </View>
   );
@@ -206,7 +215,11 @@ export function VisitSession({ visit, onChanged }: Props) {
     const remaining = [...live.board.visible, ...live.board.waiting];
     return (
       <Screen
-        header={recordingOn ? <RecordingBar elapsed={elapsed} /> : undefined}
+        header={
+          recordingOn ? (
+            <RecordingBar started={live.recording === 'on'} elapsed={elapsed} />
+          ) : undefined
+        }
         footer={
           <>
             <Button label="진료 마치기" loading={busy} onPress={() => void finish()} />
@@ -255,16 +268,12 @@ export function VisitSession({ visit, onChanged }: Props) {
     );
   }
 
-  const hasNotice =
-    live.recording === 'denied' ||
-    live.recording === 'error' ||
-    (recordingOn && live.sttStatus === 'reconnecting') ||
-    error !== null;
+  const reconnecting = recordingOn && live.sttStatus === 'reconnecting';
   return (
     <Screen
       header={
         recordingOn ? (
-          <RecordingBar elapsed={elapsed}>
+          <RecordingBar started={live.recording === 'on'} elapsed={elapsed}>
             <Pill
               variant="neutral"
               label="녹음 끄기"
@@ -278,15 +287,16 @@ export function VisitSession({ visit, onChanged }: Props) {
     >
       {options}
       {recordingOn ? <KeepScreenOn /> : null}
-      {hasNotice || (granted && !recordingOn) ? (
+      {!recordingOn || reconnecting || error ? (
         <Section>
+          {recordingOn ? null : <AppText bold>지금은 녹음하고 있지 않아요.</AppText>}
           {live.recording === 'denied' ? (
             <Notice message="마이크를 사용할 수 없어요. 휴대폰 설정에서 허용해 주세요. 질문은 계속 볼 수 있어요." />
           ) : null}
           {live.recording === 'error' ? (
             <Notice tone="danger" message="녹음을 시작하지 못했어요." />
           ) : null}
-          {recordingOn && live.sttStatus === 'reconnecting' ? (
+          {reconnecting ? (
             <Notice message="글로 옮기는 연결이 끊겼어요. 녹음은 계속하고 있어요." />
           ) : null}
           {errorNotice}

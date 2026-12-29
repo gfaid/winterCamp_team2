@@ -129,7 +129,9 @@ async function handle(request) {
   if (url.pathname.startsWith('/rest/v1/')) {
     return reply(await rest(claimsOf(request.headers), request.method, url, request.headers, body));
   }
-  // 데모에서는 음성을 저장하지 않으므로 파일 목록은 늘 비어 있다.
+  // 데모에서는 음성을 저장하지 않으므로 파일은 늘 없고 목록은 비어 있다.
+  if (url.pathname.startsWith('/storage/v1/') && request.method === 'HEAD')
+    return reply({ status: 404 });
   if (url.pathname.startsWith('/storage/v1/')) return reply({ status: 200, body: [] });
   if (url.pathname.startsWith('/functions/v1/')) {
     const name = url.pathname.slice('/functions/v1/'.length);

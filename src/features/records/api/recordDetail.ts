@@ -31,6 +31,8 @@ export type RecordDetail = {
   consent: string;
   audioPath: string | null;
   audioExpiresAt: string | null;
+  /** 녹음 파일이 저장소에 실제로 있는지. 확인하지 못하면 false */
+  audioFound: boolean;
   canListen: boolean;
   canAddQuestion: boolean;
   sentences: Sentence[];
@@ -42,6 +44,15 @@ export type RecordDetail = {
 async function canView(patientId: string, scope: 'audio' | 'questions'): Promise<boolean> {
   const { data } = await supabase.rpc('can_view', { p_patient: patientId, p_scope: scope });
   return data === true;
+}
+
+/** 경로가 적혀 있어도 파일이 없을 수 있어 저장소에 직접 물어본다. */
+async function hasRecording(audioPath: string): Promise<boolean> {
+  const { data } = await supabase.storage
+    .from('recordings')
+    .exists(audioPath)
+    .catch(() => ({ data: false }));
+  return data;
 }
 
 export async function fetchRecordDetail(visitId: string, userId: string): Promise<RecordDetail> {
@@ -66,6 +77,8 @@ export async function fetchRecordDetail(visitId: string, userId: string): Promis
         canView(visit.patient_id, 'audio'),
         canView(visit.patient_id, 'questions'),
       ]);
+  const audioFound =
+    canListen && visit.audio_path !== null && (await hasRecording(visit.audio_path));
   const summary = visit.visit_summaries;
 
   return {
@@ -80,6 +93,7 @@ export async function fetchRecordDetail(visitId: string, userId: string): Promis
     consent: visit.consent,
     audioPath: visit.audio_path,
     audioExpiresAt: visit.audio_expires_at,
+    audioFound,
     canListen,
     canAddQuestion,
     sentences: visit.summary_sentences.map((s) => ({

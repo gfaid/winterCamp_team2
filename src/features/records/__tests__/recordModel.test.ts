@@ -4,7 +4,7 @@ import { looksUrgent } from '../model/urgent';
 
 const ok: AudioInfo = {
   consent: 'granted',
-  audioPath: 'p/v.m4a',
+  audioFound: true,
   audioExpiresAt: '2030-01-01T00:00:00Z',
   canListen: true,
 };
@@ -16,7 +16,7 @@ test('녹음을 못 듣는 이유를 알려 준다', () => {
   expect(audioBlockedReason({ ...ok, audioExpiresAt: '2020-01-01T00:00:00Z' }, 0)).toContain(
     '30일',
   );
-  expect(audioBlockedReason({ ...ok, audioPath: null }, 0)).toContain('저장된 녹음');
+  expect(audioBlockedReason({ ...ok, audioFound: false }, 0)).toContain('녹음이 없어요');
   expect(audioBlockedReason(ok, null)).toContain('구간');
 });
 

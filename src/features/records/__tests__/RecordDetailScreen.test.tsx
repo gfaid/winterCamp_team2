@@ -25,6 +25,7 @@ const record: RecordDetail = {
   consent: 'declined',
   audioPath: null,
   audioExpiresAt: null,
+  audioFound: false,
   canListen: true,
   canAddQuestion: true,
   sentences: [
@@ -80,7 +81,17 @@ test('보호자에게는 읽기만 보인다', async () => {
   }
   await fireEvent.press(screen.getByText('혈당이 조금 높아요.'));
   expect(screen.getByText('녹음을 들을 권한이 없어요.')).toBeTruthy();
+  expect(screen.queryByText(/녹음하지 않은|녹음이 없어요/)).toBeNull();
   expect(screen.getByText('설명')).toBeTruthy();
+});
+
+test('경로만 있고 파일이 없으면 녹음이 없다고 보여 주고 듣기 버튼을 숨긴다', async () => {
+  const sentences = [{ ...record.sentences[0]!, startMs: 0, endMs: 1000 }];
+  await show({ consent: 'granted', audioPath: 'me/v.wav', sentences });
+  expect(screen.getByText('확인된 녹음이 없어요.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('혈당이 조금 높아요.'));
+  expect(screen.queryByText('녹음 듣기')).toBeNull();
+  expect(screen.getByText('녹음 삭제')).toBeTruthy(); // 확인만 실패했을 수 있어 지우기는 남긴다
 });
 
 test('정리 중과 실패 상태', async () => {

@@ -10,6 +10,7 @@ import { DeleteButton, Transcript } from '../components/OwnerTools';
 import { SentenceCard } from '../components/SentenceCard';
 import { SummaryStatus } from '../components/SummaryStatus';
 import { useRecordDetail } from '../hooks/useRecordDetail';
+import { noRecordingReason } from '../model/audioAvailability';
 import { formatDate } from '../model/format';
 
 export function RecordDetailScreen({ visitId }: { visitId: string }) {
@@ -27,6 +28,9 @@ export function RecordDetailScreen({ visitId }: { visitId: string }) {
   }
 
   const { isOwner } = record;
+  // 권한이 없는 보호자에게는 녹음이 있는지 없는지도 말하지 않는다.
+  const noRecording =
+    record.status === 'done' && record.canListen ? noRecordingReason(record) : null;
   return (
     <Screen
       header={
@@ -39,6 +43,7 @@ export function RecordDetailScreen({ visitId }: { visitId: string }) {
           <AppText tone="muted">
             {[formatDate(record.date), record.department].filter(Boolean).join(', ')}
           </AppText>
+          {noRecording ? <AppText tone="muted">{noRecording}</AppText> : null}
         </View>
       </Section>
 
