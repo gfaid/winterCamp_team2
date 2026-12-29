@@ -1,0 +1,245 @@
+/** 동의 → 진료 중 → 마무리. visit 값에 따라 화면이 바뀐다. */
+import { useKeepAwake } from 'expo-keep-awake';
+import { Stack, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler } from 'react-native';
+
+import { dismissQuestion } from '@/contracts';
+import { supabase } from '@/lib/supabase';
+import { AppText, Button, Card, Field, Notice, Screen } from '@/ui';
+
+import { QuestionCards } from './components/QuestionCards';
+import { finishVisit } from './finish';
+import { useLiveVisit } from './useLiveVisit';
+
+export type Visit = {
+  id: string;
+  patient_id: string;
+  status: string;
+  consent: string;
+  started_at: string | null;
+  manual_note: string;
+};
+
+type Props = { visit: Visit; onChanged: () => Promise<unknown> };
+
+function KeepScreenOn() {
+  useKeepAwake();
+  return null;
+}
+
+function useElapsed(since: string | null) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = since ? Math.max(0, Math.floor((now - Date.parse(since)) / 1000)) : 0;
+  return `${Math.floor(seconds / 60)}분 ${seconds % 60}초`;
+}
+
+export function VisitSession({ visit, onChanged }: Props) {
+  const router = useRouter();
+  const granted = visit.consent === 'granted' && visit.status === 'in_progress';
+  const live = useLiveVisit(visit.id, visit.patient_id, granted);
+  const { startRecording, stopRecording } = live;
+  const elapsed = useElapsed(visit.started_at);
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ending, setEnding] = useState(false);
+  const [dropped, setDropped] = useState<string[]>([]);
+  const [note, setNote] = useState(visit.manual_note);
+  const [showText, setShowText] = useState(false);
+  const startWhenGranted = useRef(false);
+
+  const recordingOn = live.recording === 'on' || live.recording === 'starting';
+
+  // 방금 "허락받았어요"를 누른 경우에만 바로 시작한다. 다시 들어온 화면에서는 버튼을 눌러야 한다.
+  useEffect(() => {
+    if (!granted || !startWhenGranted.current) return;
+    startWhenGranted.current = false;
+    void startRecording();
+  }, [granted, startRecording]);
+
+  useEffect(() => {
+    if (!recordingOn) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, [recordingOn]);
+
+  const run = async (work: () => Promise<void>, message: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch {
+      setError(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const update = async (values: {
+    status?: string;
+    consent?: string;
+    consent_at?: string;
+    started_at?: string;
+  }) => {
+    const { error: failed } = await supabase.from('visits').update(values).eq('id', visit.id);
+    if (failed) throw failed;
+    await onChanged();
+  };
+
+  const answerConsent = (yes: boolean) =>
+    run(async () => {
+      startWhenGranted.current = yes;
+      const now = new Date().toISOString();
+      await update({
+        status: 'in_progress',
+        consent: yes ? 'granted' : 'declined',
+        consent_at: now,
+        started_at: now,
+      });
+    }, '저장하지 못했어요. 인터넷 연결을 확인해 주세요.');
+
+  const turnOff = () =>
+    run(async () => {
+      await stopRecording();
+      await update({ consent: 'declined', consent_at: new Date().toISOString() });
+    }, '녹음은 껐지만 저장하지 못했어요. 다시 눌러 주세요.');
+
+  const finish = () =>
+    run(async () => {
+      if (!(await stopRecording())) throw new Error('segments not saved');
+      await Promise.all(dropped.map((id) => dismissQuestion(id)));
+      await finishVisit({ visitId: visit.id, patientId: visit.patient_id, manualNote: note.trim() });
+      router.replace({ pathname: '/records/[visitId]', params: { visitId: visit.id } });
+    }, '진료를 마치지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
+
+  const errorNotice = error ? <Notice tone="danger" message={error} /> : null;
+  const options = (
+    <Stack.Screen options={{ headerBackVisible: !recordingOn, gestureEnabled: !recordingOn }} />
+  );
+
+  if (visit.consent === 'unknown') {
+    return (
+      <Screen
+        footer={
+          <>
+            <Button label="허락받았어요" loading={busy} onPress={() => void answerConsent(true)} />
+            <Button
+              label="녹음 없이 할게요"
+              variant="secondary"
+              disabled={busy}
+              onPress={() => void answerConsent(false)}
+            />
+          </>
+        }
+      >
+        <AppText variant="title">선생님, 진료 내용을 기억하려고 녹음해도 될까요?</AppText>
+        {errorNotice}
+      </Screen>
+    );
+  }
+
+  if (ending) {
+    const remaining = [...live.board.visible, ...live.board.waiting];
+    return (
+      <Screen
+        footer={
+          <>
+            <Button label="진료 마치기" loading={busy} onPress={() => void finish()} />
+            <Button
+              label="진료로 돌아가기"
+              variant="secondary"
+              disabled={busy}
+              onPress={() => setEnding(false)}
+            />
+          </>
+        }
+      >
+        {options}
+        {recordingOn ? <AppText bold tone="danger">● 녹음 중 · {elapsed}</AppText> : null}
+        <AppText variant="bodyLarge" bold>
+          {remaining.length > 0
+            ? '못 물어본 질문이에요. 남길 것을 골라 주세요.'
+            : '못 물어본 질문은 없어요.'}
+        </AppText>
+        {remaining.map((q) => {
+          const keep = !dropped.includes(q.id);
+          return (
+            <Card key={q.id}>
+              <AppText variant="key">{q.text}</AppText>
+              <Button
+                label={keep ? '✓ 다음에 물어볼게요' : '지울게요'}
+                accessibilityLabel={`${q.text} ${keep ? '남김' : '지움'}`}
+                variant="secondary"
+                onPress={() =>
+                  setDropped((d) => (keep ? [...d, q.id] : d.filter((id) => id !== q.id)))
+                }
+              />
+            </Card>
+          );
+        })}
+        {errorNotice}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen
+      header={
+        recordingOn ? (
+          <AppText bold tone="danger" accessibilityLiveRegion="polite">
+            ● 녹음 중 · {elapsed}
+          </AppText>
+        ) : null
+      }
+      footer={<Button label="진료 끝내기" onPress={() => setEnding(true)} />}
+    >
+      {options}
+      {recordingOn ? <KeepScreenOn /> : null}
+      {live.recording === 'denied' ? (
+        <Notice message="마이크를 사용할 수 없어요. 휴대폰 설정에서 허용해 주세요. 질문은 계속 볼 수 있어요." />
+      ) : null}
+      {live.recording === 'error' ? (
+        <Notice tone="danger" message="녹음을 시작하지 못했어요." />
+      ) : null}
+      {recordingOn && live.sttStatus === 'reconnecting' ? (
+        <Notice message="글로 옮기는 연결이 끊겼어요. 녹음은 계속하고 있어요." />
+      ) : null}
+      {errorNotice}
+      {granted && !recordingOn ? (
+        <Button label="녹음 시작" variant="secondary" onPress={() => void startRecording()} />
+      ) : null}
+
+      <QuestionCards questions={live.board.visible} onAsked={live.asked} onSkip={live.skip} />
+
+      <AppText tone="muted">
+        숨쉬기 힘들거나 정신이 흐려지는 등 급한 증상은 바로 병원에 알리거나 119에 연락하세요.
+      </AppText>
+
+      {visit.consent === 'declined' ? (
+        <Field
+          label="진료 메모"
+          placeholder="기억해 둘 말씀을 적어 주세요"
+          multiline
+          value={note}
+          onChangeText={setNote}
+        />
+      ) : null}
+      {granted ? (
+        <>
+          <Button
+            label={showText ? '대화 글 숨기기' : '대화 글로 보기'}
+            variant="secondary"
+            onPress={() => setShowText((v) => !v)}
+          />
+          {showText ? <AppText>{live.transcript.join('\n') || '아직 옮긴 글이 없어요.'}</AppText> : null}
+          <Button label="녹음 끄기" variant="danger" disabled={busy} onPress={() => void turnOff()} />
+        </>
+      ) : null}
+    </Screen>
+  );
+}

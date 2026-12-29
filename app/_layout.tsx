@@ -6,6 +6,8 @@ import { signOut } from '@/features/account/auth';
 import { useAccountStatus } from '@/features/account/session';
 import { useNotificationSetup } from '@/features/notifications/useNotificationSetup';
 import { NETWORK_MESSAGE } from '@/lib/errorMessage';
+// 백그라운드 지오펜스 작업은 앱이 켜질 때 등록돼야 한다 (파트1).
+import '@/features/visit/arrival/task';
 import { queryClient } from '@/lib/queryClient';
 import { Button, colors, ErrorState, fontSize, Loading, Screen } from '@/ui';
 

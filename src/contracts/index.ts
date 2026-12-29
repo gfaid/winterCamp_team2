@@ -9,9 +9,7 @@ export { getVisitContext } from '@/features/records/api/visitContext';
 export { markQuestionAsked, dismissQuestion } from '@/features/records/api/questionStatus';
 
 // 파트1 제공
-export async function startVisitManually(_hospitalId?: string): Promise<{ visitId: string }> {
-  return { visitId: '70000000-0000-4000-8000-000000000003' };
-}
+export { startVisitManually } from '@/features/visit/startVisit';
 
 // 파트3 제공
 export { useSession } from '@/features/account/session';
