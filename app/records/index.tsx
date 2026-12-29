@@ -1,10 +1,9 @@
-import { EmptyState, Screen } from '@/ui';
+import { useLocalSearchParams } from 'expo-router';
 
-/** 빈 화면(0단계). 파트2 담당. */
-export default function RecordsScreen() {
-  return (
-    <Screen>
-      <EmptyState title="진료 기록" message="아직 준비 중이에요." />
-    </Screen>
-  );
+import { TimelineScreen } from '@/features/records/screens/TimelineScreen';
+
+export default function RecordsRoute() {
+  const { patientId } = useLocalSearchParams<{ patientId?: string }>();
+  // 다른 사람으로 바뀌면 검색 조건을 처음부터 다시 시작한다.
+  return <TimelineScreen key={patientId ?? 'me'} patientId={patientId} />;
 }
