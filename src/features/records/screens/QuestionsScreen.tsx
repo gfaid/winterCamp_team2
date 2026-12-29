@@ -2,7 +2,7 @@
 import { useState } from 'react';
 
 import { useSession, useWards } from '@/contracts';
-import { AppText, ChoiceGroup, EmptyState, ErrorState, Loading, Screen } from '@/ui';
+import { AppText, ChoiceGroup, EmptyState, ErrorState, Loading, Screen, Section } from '@/ui';
 
 import { AddQuestionForm } from '../components/AddQuestionForm';
 import { QuestionCard } from '../components/QuestionCard';
@@ -48,20 +48,21 @@ export function QuestionsScreen({ patientId }: { patientId?: string }) {
         )
       }
     >
-      {wards.length > 0 ? (
-        <ChoiceGroup
-          label="누구의 질문인가요?"
-          value={target}
-          onChange={setPicked}
-          options={[
-            { value: userId, label: '나' },
-            ...wards.map((w) => ({ value: w.userId, label: w.displayName })),
-          ]}
-        />
-      ) : null}
-
-      {/* key: 다른 사람을 고르면 쓰던 글을 비운다 */}
-      <AddQuestionForm key={target} patientId={target} userId={userId} onAdded={reload} />
+      <Section>
+        {wards.length > 0 ? (
+          <ChoiceGroup
+            label="누구의 질문인가요?"
+            value={target}
+            onChange={setPicked}
+            options={[
+              { value: userId, label: '나' },
+              ...wards.map((w) => ({ value: w.userId, label: w.displayName })),
+            ]}
+          />
+        ) : null}
+        {/* key: 다른 사람을 고르면 쓰던 글을 비운다 */}
+        <AddQuestionForm key={target} patientId={target} userId={userId} onAdded={reload} />
+      </Section>
 
       {list.error ? (
         <ErrorState message={list.error.message} onRetry={reload} />
@@ -71,10 +72,14 @@ export function QuestionsScreen({ patientId }: { patientId?: string }) {
         <EmptyState title="담아 둔 질문이 없어요" message="궁금한 점을 적고 담기를 눌러 주세요." />
       ) : (
         <>
-          <AppText variant="title">대기 {pending.length}개</AppText>
-          {pending.map(card)}
-          {asked.length > 0 ? <AppText variant="title">물어봄 {asked.length}개</AppText> : null}
-          {asked.map(card)}
+          <Section flush title="대기" count={pending.length}>
+            {pending.map(card)}
+          </Section>
+          {asked.length > 0 ? (
+            <Section flush title="물어봄" count={asked.length}>
+              {asked.map(card)}
+            </Section>
+          ) : null}
         </>
       )}
     </Screen>

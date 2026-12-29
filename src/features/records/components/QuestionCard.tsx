@@ -2,7 +2,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { AppText, Button, Card, ConfirmButton, Field } from '@/ui';
+import { AppText, Block, Button, ConfirmButton, Field } from '@/ui';
 
 import { type Question, updateMyQuestion } from '../api/questions';
 import { authorLabel } from '../model/authorLabel';
@@ -19,7 +19,7 @@ export function QuestionCard({ question, userId, isOwner, onChanged }: Props) {
   const asked = question.status === 'asked';
 
   return (
-    <Card>
+    <Block>
       <AppText variant="key">{question.text}</AppText>
       <AppText tone="muted">{authorLabel(question, userId)}</AppText>
       {question.evidenceLabel ? (
@@ -62,6 +62,6 @@ export function QuestionCard({ question, userId, isOwner, onChanged }: Props) {
         </>
       ) : null}
       {update.error ? <AppText tone="danger">{update.error.message}</AppText> : null}
-    </Card>
+    </Block>
   );
 }
