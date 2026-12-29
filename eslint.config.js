@@ -1,0 +1,21 @@
+const { defineConfig } = require('eslint/config');
+const expoConfig = require('eslint-config-expo/flat');
+
+module.exports = defineConfig([
+  expoConfig,
+  { ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'src/types/database.ts'] },
+  {
+    // 음성, 대화, 요약이 로그에 남지 않도록 콘솔 출력을 막는다 (계약 6절 7항).
+    rules: { 'no-console': 'error' },
+  },
+  {
+    // Edge Function은 Deno가 import를 검사한다.
+    files: ['supabase/functions/**/*.ts'],
+    rules: { 'import/no-unresolved': 'off' },
+  },
+  {
+    // 개발자가 직접 실행하는 평가 스크립트는 결과를 화면에 출력한다. 가상 대화만 쓴다.
+    files: ['supabase/functions/**/eval/**/*.ts'],
+    rules: { 'no-console': 'off' },
+  },
+]);
