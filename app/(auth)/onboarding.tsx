@@ -13,6 +13,7 @@ import {
   Checkbox,
   ChoiceGroup,
   Field,
+  Mascot,
   Notice,
   Screen,
   Section,
@@ -66,7 +67,8 @@ export default function OnboardingScreen() {
       }
     >
       <Section>
-        <AppText variant="title" style={{ marginTop: 32 }}>
+        <Mascot pose="wave" size={150} />
+        <AppText variant="title">
           처음 오셨네요
         </AppText>
         <Field

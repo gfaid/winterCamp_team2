@@ -1,37 +1,33 @@
 export const colors = {
-  /** 구역 사이로 보이는 연한 초록 띠 */
-  background: '#EFF4EC',
-  surface: '#FFFFFF',
-  text: '#3A302A',
-  textMuted: '#6B5F57',
-  icon: '#7A6E66',
-  chevron: '#A0958C',
-  divider: '#ECE8E2',
-  border: '#DDD6CD',
-  controlBorder: '#A0958C',
-  primary: '#2F7D5B',
-  primaryPressed: '#22604A',
+  /** 구역 사이로 보이는 따뜻한 크림색 띠 */
+  background: '#FBF1E4',
+  surface: '#FFFDF8',
+  text: '#43301F',
+  textMuted: '#705B4A',
+  icon: '#84705F',
+  chevron: '#B09A86',
+  divider: '#F2E6D6',
+  border: '#E8D8C3',
+  controlBorder: '#A8907A',
+  primary: '#A8540F',
+  primaryPressed: '#86420A',
   onPrimary: '#FFFFFF',
-  primarySoft: '#E6F2E8',
+  primarySoft: '#FFEBD3',
   /** 덜 중요한 버튼 */
-  neutral: '#F3EEE8',
-  neutralPressed: '#E3DCD3',
+  neutral: '#F8EDDF',
+  neutralPressed: '#EDDDC7',
   /** 고른 항목 */
-  selected: '#4B3F38',
-  ticket: '#FFE4D3',
-  ticketLine: '#EDA783',
+  selected: '#5A3F2C',
+  ticket: '#FFE3B8',
+  ticketLine: '#E5A24F',
   danger: '#B93A2A',
-  dangerSoft: '#FBE9E5',
-  warningSoft: '#FFF4D6',
+  dangerSoft: '#FCE7E2',
+  warningSoft: '#FFF1C9',
   warningText: '#5C4300',
 } as const;
 
 /** 그림에만 쓰는 색 */
 export const artColors = {
-  peach: '#FFDFCB',
-  heart: '#E2705C',
-  cross: '#C8402F',
-  micStand: '#CDBFB2',
   person: '#B3A397',
   personBack: '#EFE6DC',
 } as const;

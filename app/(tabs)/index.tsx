@@ -18,6 +18,8 @@ import {
   ErrorState,
   Icon,
   Loading,
+  Mascot,
+  type MascotPose,
   MIN_TOUCH_HEIGHT,
   Notice,
   Pill,
@@ -59,12 +61,14 @@ function Ticket({
       <View style={styles.ticketLine}>
         {next ? (
           <>
+            <Mascot pose="wave" size={132} />
             <AppText variant="title">{visitDayTitle(next.date)}</AppText>
             <AppText bold>다음 진료일 {formatDate(next.date)}</AppText>
             {unconfirmed ? <AppText>확인 안 됨. AI가 대화에서 찾은 날짜예요.</AppText> : null}
           </>
         ) : (
           <>
+            <Mascot pose="wave" size={132} />
             <AppText variant="title">병원에 도착하셨나요?</AppText>
             <AppText>녹음해도 되는지 먼저 여쭤보고 시작해요.</AppText>
           </>
@@ -85,7 +89,7 @@ function Shortcut({
   label,
   onPress,
 }: {
-  art: 'mic' | 'question' | 'hospital' | 'health';
+  art: MascotPose;
   label: string;
   onPress: () => void;
 }) {
@@ -96,7 +100,7 @@ function Shortcut({
       onPress={onPress}
       style={styles.shortcut}
     >
-      <Art name={art} />
+      <Mascot pose={art} size={66} />
       <AppText variant="caption">{label}</AppText>
     </Pressable>
   );
@@ -194,11 +198,11 @@ export default function HomeTab() {
             onCheckDate={() => data?.nextVisit && openRecord(data.nextVisit.visitId)}
           />
           <View style={styles.shortcuts}>
-            <Shortcut art="mic" label="진료 녹음" onPress={() => void start()} />
+            <Shortcut art="listen" label="진료 녹음" onPress={() => void start()} />
             <Shortcut art="question" label="질문" onPress={() => router.push('/questions')} />
-            <Shortcut art="hospital" label="병원" onPress={() => router.push('/my-hospitals')} />
+            <Shortcut art="hurry" label="병원" onPress={() => router.push('/my-hospitals')} />
             <Shortcut
-              art="health"
+              art="bandage"
               label="내 건강"
               onPress={() => router.push('/settings/health')}
             />

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { signIn } from '@/features/account/auth';
 import { env, isConfigured } from '@/lib/env';
-import { AppText, Art, Button, Field, Notice, Screen, Section } from '@/ui';
+import { AppText, Button, Field, Mascot, Notice, Screen, Section } from '@/ui';
 
 const DEMO_ACCOUNTS = [
   { name: '김순자 (환자)', email: 'soonja@demo.caremate.test' },
@@ -31,7 +31,7 @@ export default function LoginScreen() {
     <Screen safeTop>
       <Section>
         <View style={styles.welcome}>
-          <Art name="health" size={92} />
+          <Mascot pose="wave" size={180} />
           <AppText variant="title">CareMate</AppText>
           <AppText tone="muted">진료 내용을 쉽게 정리해 가족과 나눠요.</AppText>
         </View>

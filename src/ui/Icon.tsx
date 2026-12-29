@@ -1,4 +1,4 @@
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { artColors, colors } from './theme';
 
@@ -39,50 +39,6 @@ export function Icon({ name, size = 24, color = colors.text, strokeWidth = 2 }: 
 }
 
 const ART = {
-  mic: (
-    <>
-      <Rect x="15" y="5" width="14" height="23" rx="7" fill={colors.primary} />
-      <Path
-        d="M9 21a13 13 0 0 0 26 0M22 34v6M15 40h14"
-        stroke={artColors.micStand}
-        strokeWidth={3.5}
-        strokeLinecap="round"
-        fill="none"
-      />
-    </>
-  ),
-  question: (
-    <>
-      <Path
-        d="M12 7h20a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5H21l-8 7v-7h-1a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5z"
-        fill={artColors.peach}
-      />
-      <Path
-        d="M17.5 16a4.5 4.5 0 1 1 6.5 4c-1.5.8-2 1.5-2 3M22 27.5v.1"
-        stroke={colors.primary}
-        strokeWidth={3.5}
-        strokeLinecap="round"
-        fill="none"
-      />
-    </>
-  ),
-  hospital: (
-    <>
-      <Rect x="8" y="10" width="28" height="29" rx="2" fill={artColors.peach} />
-      <Rect x="8" y="10" width="28" height="8" fill={colors.primary} />
-      <Path d="M22 22v11M16.5 27.5h11" stroke={artColors.cross} strokeWidth={4.5} />
-    </>
-  ),
-  health: (
-    <>
-      <Rect x="8" y="7" width="28" height="33" rx="3" fill={artColors.peach} />
-      <Rect x="15" y="4" width="14" height="7" rx="2" fill={colors.primary} />
-      <Path
-        d="M22 33c-6-4-8.5-7-8.5-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 3-2.5 6-8.5 10z"
-        fill={artColors.heart}
-      />
-    </>
-  ),
   person: (
     <G>
       <Circle cx="22" cy="22" r="22" fill={artColors.personBack} />

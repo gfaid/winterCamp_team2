@@ -6,6 +6,7 @@ export * from './ChoiceGroup';
 export * from './ConfirmButton';
 export * from './Field';
 export * from './Icon';
+export * from './Mascot';
 export * from './Pill';
 export * from './Screen';
 export * from './Section';

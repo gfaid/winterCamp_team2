@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Block, colors, Pill, Section } from '@/ui';
+import { AppText, Block, colors, Mascot, Pill, Section } from '@/ui';
 
 import type { BoardQuestion } from '../questionBoard';
 
@@ -25,6 +25,7 @@ export function QuestionCards({ questions, onAsked, onSkip }: Props) {
     >
       {questions.length === 0 ? (
         <Block>
+          <Mascot pose="listen" />
           <AppText tone="muted">지금은 보여 드릴 질문이 없어요.</AppText>
         </Block>
       ) : null}

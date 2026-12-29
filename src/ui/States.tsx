@@ -3,11 +3,13 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Card } from './Card';
+import { Mascot } from './Mascot';
 import { colors, spacing } from './theme';
 
 export function Loading({ message = '불러오고 있어요' }: { message?: string }) {
   return (
     <View style={styles.center} accessibilityLiveRegion="polite">
+      <Mascot pose="hurry" />
       <ActivityIndicator size="large" color={colors.primary} />
       <AppText>{message}</AppText>
     </View>
@@ -17,6 +19,7 @@ export function Loading({ message = '불러오고 있어요' }: { message?: stri
 export function EmptyState({ title, message }: { title: string; message?: string }) {
   return (
     <View style={styles.center}>
+      <Mascot pose="question" />
       <AppText variant="bodyLarge" bold>
         {title}
       </AppText>
@@ -32,6 +35,7 @@ export function EmptyState({ title, message }: { title: string; message?: string
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={styles.center} accessibilityLiveRegion="assertive">
+      <Mascot pose="bandage" />
       <AppText variant="bodyLarge" bold tone="danger" style={styles.text}>
         {message}
       </AppText>

@@ -17,17 +17,15 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   ios: {
     bundleIdentifier: 'com.wintercamp.caremate',
-    icon: './assets/expo.icon',
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
   },
   android: {
     package: 'com.wintercamp.caremate',
     ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
-      backgroundColor: '#E6F2E8',
+      backgroundColor: '#FFE3B8',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
-      monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
   },
@@ -39,7 +37,7 @@ const config: ExpoConfig = {
     ['expo-secure-store', { faceIDPermission: false }],
     [
       'expo-splash-screen',
-      { backgroundColor: '#2F7D5B', image: './assets/images/splash-icon.png', imageWidth: 76 },
+      { backgroundColor: '#FBF1E4', image: './assets/images/splash-icon.png', imageWidth: 160 },
     ],
     [
       'expo-audio',

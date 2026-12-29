@@ -15,6 +15,7 @@ import {
   colors,
   Field,
   Icon,
+  Mascot,
   MIN_TOUCH_HEIGHT,
   Notice,
   Pill,
@@ -72,6 +73,7 @@ function RecordingBar({
 }) {
   return (
     <View style={styles.bar}>
+      <Mascot pose="listen" size={46} />
       {started ? <View style={styles.dot} /> : null}
       <AppText bold accessibilityLiveRegion="polite">
         {started ? '녹음 중' : '녹음을 준비하고 있어요'}
@@ -198,6 +200,7 @@ export function VisitSession({ visit, onChanged }: Props) {
         }
       >
         <Section title="진료실에서 이렇게 여쭤보세요">
+          <Mascot pose="listen" size={150} />
           <Card tone="soft">
             <AppText variant="key">선생님, 진료 내용을 기억하려고 녹음해도 될까요?</AppText>
           </Card>
@@ -236,6 +239,7 @@ export function VisitSession({ visit, onChanged }: Props) {
         {recordingOn ? <KeepScreenOn /> : null}
         <Section flush>
           <View style={styles.intro}>
+            <Mascot pose={remaining.length > 0 ? 'question' : 'thumbs'} />
             <AppText variant="bodyLarge">
               {remaining.length > 0
                 ? '못 물어본 질문이에요. 남길 것을 골라 주세요.'
