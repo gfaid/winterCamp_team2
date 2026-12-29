@@ -1,7 +1,7 @@
 // 카카오맵 JavaScript API. 문서: https://apis.map.kakao.com/web/documentation/
 import { useSyncExternalStore } from 'react';
 
-import { ME, type Point } from './geo';
+import { distanceM, ME, type Point } from './geo';
 import { departmentsOf, type Place } from './places';
 
 type LatLng = { getLat(): number; getLng(): number };
@@ -153,7 +153,8 @@ export async function searchKakao(keyword: string): Promise<Place[]> {
     search(keyword, HOSPITAL),
     search(keyword, PHARMACY),
   ]);
-  return [...hospitals, ...pharmacies];
+  // 카카오는 이름이 잘 맞는 순서로 준다. 찾아가야 하므로 가까운 순서로 바꾼다.
+  return [...hospitals, ...pharmacies].sort((a, b) => distanceM(ME, a) - distanceM(ME, b));
 }
 
 export type Travel = 'walk' | 'traffic' | 'car';

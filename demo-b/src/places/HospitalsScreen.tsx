@@ -50,6 +50,8 @@ function PlaceRow({ place, onPress }: { place: Place; onPress: () => void }) {
   );
 }
 
+const NEAR_COUNT = 6;
+
 /** 병원 탭. 지도와 목록이 같은 곳을 보인다. */
 export function HospitalsScreen() {
   const router = useRouter();
@@ -70,7 +72,11 @@ export function HospitalsScreen() {
     data?.known ?? [],
   );
   const pins = useMemo(() => [...local, ...remote.found], [local, remote.found]);
-  const fit = useMemo(() => [ME, ...pins], [pins]);
+  // 멀리 있는 결과까지 다 담으면 핀이 겹치므로 가까운 곳에 맞춘다.
+  const fit = useMemo(
+    () => [ME, ...local, ...remote.found.slice(0, NEAR_COUNT)],
+    [local, remote.found],
+  );
   const chosen = pins.find((place) => place.key === selected);
 
   const open = (place: Pick<Place, 'key'>) =>
@@ -191,7 +197,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 10,
     right: 10,
-    bottom: 10,
+    // 지도 아래의 축척과 kakao 로고를 가리지 않는다.
+    bottom: 34,
     borderRadius: 20,
     overflow: 'hidden',
     backgroundColor: colors.surface,

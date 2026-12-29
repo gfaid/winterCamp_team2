@@ -97,10 +97,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     minHeight: MIN_TOUCH_HEIGHT,
     paddingRight: 14,
+    backgroundColor: 'transparent',
     fontFamily: fonts.regular,
     fontSize: fontSize.body,
     color: colors.text,
     // 누른 표시는 돋보기까지 감싼 바깥 테두리가 대신한다.
-    outlineColor: 'transparent',
+    outlineStyle: 'solid',
+    outlineWidth: 0,
   },
 });
