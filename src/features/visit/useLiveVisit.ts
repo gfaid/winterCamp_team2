@@ -127,6 +127,11 @@ export function useLiveVisit(visitId: string, patientId: string, consented: bool
         { visitId, recentSegments },
         { signal: abort.signal },
       ).finally(() => clearTimeout(timeout));
+      if (cancelled()) {
+        // 녹음을 마친 뒤에 도착한 질문은 사용자가 고를 기회가 없었으므로 남기지 않는다.
+        for (const q of questions) void dismissQuestion(q.id).catch(() => undefined);
+        return;
+      }
       setBoard((b) =>
         addQuestions(
           b,

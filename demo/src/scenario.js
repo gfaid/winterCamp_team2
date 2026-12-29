@@ -60,8 +60,17 @@ function summarize(user) {
     .map((note) => ({ note, found: /(\d+)월\s*(\d+)일/.exec(note.text) }))
     .find((x) => x.found);
   const next = response.nextVisit && heard(response.nextVisit);
+  const sentences = [...keep(response.sentences), ...notes].slice(0, 7);
+  // 시작하자마자 끝내면 준비된 문장이 하나도 맞지 않는다.
+  if (!sentences.length && conversation.length) {
+    sentences.push({
+      text: '진료를 일찍 끝내서 들은 말이 적어요.',
+      segment_seqs: conversation.map((line) => line.seq),
+      memo_ids: [],
+    });
+  }
   return {
-    sentences: [...keep(response.sentences), ...notes].slice(0, 7),
+    sentences,
     symptoms: keep(response.symptoms),
     findings: keep(response.findings),
     tests: keep(response.tests),

@@ -25,6 +25,7 @@ import {
 
 import { QuestionCards } from './components/QuestionCards';
 import { finishVisit } from './finish';
+import type { BoardQuestion } from './questionBoard';
 import { useLiveVisit } from './useLiveVisit';
 
 export type Visit = {
@@ -93,7 +94,8 @@ export function VisitSession({ visit, onChanged }: Props) {
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ending, setEnding] = useState(false);
+  /** 진료 끝내기를 누른 순간 남아 있던 질문. 진료 중이면 null */
+  const [remaining, setRemaining] = useState<BoardQuestion[] | null>(null);
   const [dropped, setDropped] = useState<string[]>([]);
   const [note, setNote] = useState(visit.manual_note);
   const [showText, setShowText] = useState(false);
@@ -156,6 +158,15 @@ export function VisitSession({ visit, onChanged }: Props) {
       await update({ consent: 'declined', consent_at: new Date().toISOString() });
     }, '녹음은 껐지만 저장하지 못했어요. 다시 눌러 주세요.');
 
+  // 이때 이미 진료실을 나온다. 녹음과 음성 인식을 멈추고, 남은 질문은 더 늘리지 않는다.
+  const endVisit = () => {
+    setRemaining([...live.board.visible, ...live.board.waiting]);
+    setDropped([]);
+    void run(async () => {
+      await stopRecording();
+    }, '녹음을 마치지 못했어요. 다시 눌러 주세요.');
+  };
+
   const finish = () =>
     run(async () => {
       if (!(await stopRecording())) throw new Error('segments not saved');
@@ -211,15 +222,9 @@ export function VisitSession({ visit, onChanged }: Props) {
     );
   }
 
-  if (ending) {
-    const remaining = [...live.board.visible, ...live.board.waiting];
+  if (remaining) {
     return (
       <Screen
-        header={
-          recordingOn ? (
-            <RecordingBar started={live.recording === 'on'} elapsed={elapsed} />
-          ) : undefined
-        }
         footer={
           <>
             <Button label="진료 마치기" loading={busy} onPress={() => void finish()} />
@@ -227,15 +232,19 @@ export function VisitSession({ visit, onChanged }: Props) {
               label="진료로 돌아가기"
               variant="secondary"
               disabled={busy}
-              onPress={() => setEnding(false)}
+              onPress={() => setRemaining(null)}
             />
           </>
         }
       >
         {options}
-        {recordingOn ? <KeepScreenOn /> : null}
         <Section flush>
           <View style={styles.intro}>
+            {granted ? (
+              <AppText bold accessibilityLiveRegion="polite">
+                {recordingOn ? '녹음을 마치고 있어요' : '녹음을 마쳤어요'}
+              </AppText>
+            ) : null}
             <AppText variant="bodyLarge">
               {remaining.length > 0
                 ? '못 물어본 질문이에요. 남길 것을 골라 주세요.'
@@ -283,7 +292,7 @@ export function VisitSession({ visit, onChanged }: Props) {
           </RecordingBar>
         ) : undefined
       }
-      footer={<Button label="진료 끝내기" onPress={() => setEnding(true)} />}
+      footer={<Button label="진료 끝내기" onPress={endVisit} />}
     >
       {options}
       {recordingOn ? <KeepScreenOn /> : null}

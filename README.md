@@ -104,6 +104,13 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 
 [`demo/index.html`](demo/index.html) 파일 하나를 브라우저로 열면 됩니다. 서버, 키, 설치가 필요 없고 인터넷이 끊겨도 됩니다. 최신 Chrome, Edge, Safari, Firefox가 필요합니다.
 
+| 이름 | 내용 | 기준 |
+| --- | --- | --- |
+| 데모A_1.0 | 최초 버전 | `5219e4e` |
+| 데모A_2.0 | "진료 끝내기"를 누르면 녹음과 받아쓰기를 멈추고, 그때까지 남은 질문만 정리. 궁금증 화면 추가 | 지금 `demo/index.html` |
+
+지난 버전은 `git show 5219e4e:demo/index.html > demo-a-1.0.html`로 꺼내 봅니다.
+
 - 앱 화면, 서버 함수, 마이그레이션과 권한 규칙은 저장소의 것을 그대로 씁니다. DB는 브라우저 안에서 도는 Postgres(PGlite)입니다.
 - **받아쓰기와 AI 답만 미리 준비한 예시**입니다(`demo/src/scenario.js`). 마이크를 켜지 않고, 입력한 내용을 밖으로 보내지 않습니다.
 - 새로고침하면 처음 상태로 돌아갑니다.
