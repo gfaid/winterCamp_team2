@@ -1,0 +1,28 @@
+{
+  "sentences": [
+    {"text": "지금 드시는 혈압약은 그대로 드세요.", "segment_seqs": [], "memo_ids": ["note"]},
+    {"text": "음식은 짜게 드시지 마세요.", "segment_seqs": [], "memo_ids": ["note"]},
+    {"text": "아침에 어지러우면, 일어날 때 천천히 일어나 보세요.", "segment_seqs": [], "memo_ids": ["q1"]},
+    {"text": "어지러움이 계속되면 다시 말씀하세요.", "segment_seqs": [], "memo_ids": ["q1"]},
+    {"text": "6월 8일에 다시 병원에 오세요.", "segment_seqs": [], "memo_ids": ["note"]},
+    {"text": "메모에 적힌 혈압은 135/85예요.", "segment_seqs": [], "memo_ids": ["note"]}
+  ],
+  "symptoms": [
+    {"text": "아침에 어지러워요.", "segment_seqs": [], "memo_ids": ["q1"]}
+  ],
+  "findings": [
+    {"text": "혈압은 135/85예요.", "segment_seqs": [], "memo_ids": ["note"]}
+  ],
+  "tests": [],
+  "precautions": [
+    {"text": "일어날 때 천천히 일어나 보세요.", "segment_seqs": [], "memo_ids": ["q1"]},
+    {"text": "어지러움이 계속되면 다시 말씀하세요.", "segment_seqs": [], "memo_ids": ["q1"]}
+  ],
+  "lifestyle": [
+    {"text": "짜게 드시지 마세요.", "segment_seqs": [], "memo_ids": ["note"]}
+  ],
+  "medications": [
+    {"name": "혈압약", "dosage": "", "instruction": "지금 먹는 대로 그대로 먹기", "segment_seqs": [], "memo_ids": ["note"]}
+  ],
+  "nextVisit": {"when": {"type": "date", "month": 6, "day": 8}, "segment_seqs": [], "memo_ids": ["note"]}
+}

@@ -1,0 +1,36 @@
+{
+  "sentences": [
+    {"text": "의사 선생님은 하늘이가 감기라고 하셨어요.", "segment_seqs": [1, 3], "memo_ids": []},
+    {"text": "열이 38도를 넘으면 어린이 타이레놀 시럽을 한 번에 8밀리리터, 4시간 간격으로 먹이세요.", "segment_seqs": [4], "memo_ids": []},
+    {"text": "코푸시럽은 열이 없어도 5일 동안 다 먹이세요.", "segment_seqs": [5, 6, 7], "memo_ids": []},
+    {"text": "숨쉬기 힘들어하면 바로 병원에 다시 가세요.", "segment_seqs": [8], "memo_ids": []},
+    {"text": "열이 3일 넘게 계속되어도 바로 다시 가세요.", "segment_seqs": [8], "memo_ids": []},
+    {"text": "물을 자주 먹이고 푹 재워 주세요.", "segment_seqs": [8], "memo_ids": []},
+    {"text": "유치원은 열이 떨어지고 하루가 지나면 보내도 돼요.", "segment_seqs": [9, 10], "memo_ids": []}
+  ],
+  "symptoms": [
+    {"text": "그저께부터 콧물이 났어요.", "segment_seqs": [2], "memo_ids": []},
+    {"text": "어젯밤에 열이 38도 5부까지 올랐어요.", "segment_seqs": [2], "memo_ids": []}
+  ],
+  "findings": [
+    {"text": "감기예요.", "segment_seqs": [3], "memo_ids": []},
+    {"text": "목이 조금 부었어요.", "segment_seqs": [3], "memo_ids": []},
+    {"text": "귀는 괜찮아요.", "segment_seqs": [3], "memo_ids": []},
+    {"text": "숨소리는 깨끗해요.", "segment_seqs": [3], "memo_ids": []}
+  ],
+  "tests": [],
+  "precautions": [
+    {"text": "숨쉬기 힘들어하면 바로 다시 병원에 오세요.", "segment_seqs": [8], "memo_ids": []},
+    {"text": "열이 3일 넘게 가면 바로 다시 병원에 오세요.", "segment_seqs": [8], "memo_ids": []},
+    {"text": "유치원은 열이 떨어지고 하루가 지나면 보내도 돼요.", "segment_seqs": [9, 10], "memo_ids": []}
+  ],
+  "lifestyle": [
+    {"text": "물을 자주 먹이세요.", "segment_seqs": [8], "memo_ids": []},
+    {"text": "푹 재우세요.", "segment_seqs": [8], "memo_ids": []}
+  ],
+  "medications": [
+    {"name": "어린이 타이레놀 시럽", "dosage": "8밀리리터", "instruction": "열이 38도 넘을 때, 4시간 간격으로", "segment_seqs": [4], "memo_ids": []},
+    {"name": "코푸시럽", "dosage": "5밀리리터", "instruction": "하루 세 번 식후에, 5일 동안", "segment_seqs": [5, 6, 7], "memo_ids": []}
+  ],
+  "nextVisit": {"when": {"type": "unclear"}, "segment_seqs": [8], "memo_ids": []}
+}

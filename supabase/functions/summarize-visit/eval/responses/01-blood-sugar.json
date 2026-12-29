@@ -1,0 +1,34 @@
+{
+  "sentences": [
+    {"text": "의사 선생님이 당뇨 전 단계라고 하셨어요.", "segment_seqs": [3], "memo_ids": []},
+    {"text": "지금은 약을 안 드셔도 된다고 하셨고, 먼저 먹는 것부터 관리해 보자고 하셨어요.", "segment_seqs": [5], "memo_ids": []},
+    {"text": "흰쌀밥은 줄이고 잡곡밥으로 드세요.", "segment_seqs": [6], "memo_ids": []},
+    {"text": "단 음료수는 끊으시고, 믹스커피도 끊는 게 좋다고 하셨어요.", "segment_seqs": [6, 7, 8], "memo_ids": []},
+    {"text": "저녁을 드신 뒤에 30분씩 걸으세요.", "segment_seqs": [8], "memo_ids": []},
+    {"text": "3개월 뒤에 피검사를 다시 해요.", "segment_seqs": [10], "memo_ids": []},
+    {"text": "그날은 8시간 동안 아무것도 먹지 않고 오세요.", "segment_seqs": [10], "memo_ids": []}
+  ],
+  "symptoms": [
+    {"text": "요즘 자꾸 목이 말라요.", "segment_seqs": [2], "memo_ids": []},
+    {"text": "밤에 화장실을 두 번씩 가요.", "segment_seqs": [2], "memo_ids": []}
+  ],
+  "findings": [
+    {"text": "당뇨 전 단계라고 하셨어요.", "segment_seqs": [3], "memo_ids": []}
+  ],
+  "tests": [
+    {"text": "밥을 먹지 않고 잰 혈당은 118이에요.", "segment_seqs": [3], "memo_ids": []},
+    {"text": "당화혈색소(지난 몇 달의 혈당을 보여 주는 수치)는 6.2퍼센트예요.", "segment_seqs": [3], "memo_ids": []},
+    {"text": "3개월 뒤에 피검사를 다시 해요.", "segment_seqs": [10], "memo_ids": []}
+  ],
+  "precautions": [
+    {"text": "다음 피검사 날에는 8시간 동안 아무것도 먹지 않고 오세요.", "segment_seqs": [10], "memo_ids": []}
+  ],
+  "lifestyle": [
+    {"text": "흰쌀밥을 줄이고 잡곡밥으로 드세요.", "segment_seqs": [6], "memo_ids": []},
+    {"text": "단 음료수는 끊으세요.", "segment_seqs": [6], "memo_ids": []},
+    {"text": "하루 세 잔 드시는 믹스커피도 끊는 게 좋아요.", "segment_seqs": [7, 8], "memo_ids": []},
+    {"text": "저녁을 드신 뒤에 30분씩 걸으세요.", "segment_seqs": [8], "memo_ids": []}
+  ],
+  "medications": [],
+  "nextVisit": {"when": {"type": "after", "amount": 3, "unit": "month"}, "segment_seqs": [10], "memo_ids": []}
+}

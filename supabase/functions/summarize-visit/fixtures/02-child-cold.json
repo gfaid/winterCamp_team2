@@ -1,0 +1,77 @@
+{
+  "visitDate": "2026-11-30",
+  "segments": [
+    {
+      "seq": 1,
+      "speaker": "doctor",
+      "text": "하늘이 언제부터 아팠어요?",
+      "start_ms": 0,
+      "end_ms": 2820
+    },
+    {
+      "seq": 2,
+      "speaker": "patient",
+      "text": "그저께부터 콧물이 나고 어젯밤에 열이 38도 5부까지 올랐어요.",
+      "start_ms": 3220,
+      "end_ms": 8770
+    },
+    {
+      "seq": 3,
+      "speaker": "doctor",
+      "text": "목이 조금 부었네요. 귀는 괜찮고 숨소리도 깨끗해요. 감기예요.",
+      "start_ms": 9170,
+      "end_ms": 14720
+    },
+    {
+      "seq": 4,
+      "speaker": "doctor",
+      "text": "약은 두 가지 드릴게요. 어린이 타이레놀 시럽은 열이 38도 넘을 때 한 번에 8밀리리터, 4시간 간격으로 먹이세요.",
+      "start_ms": 15120,
+      "end_ms": 24570
+    },
+    {
+      "seq": 5,
+      "speaker": "doctor",
+      "text": "코푸시럽은 하루 세 번 식후에 5밀리리터씩, 5일 동안이요.",
+      "start_ms": 24970,
+      "end_ms": 30260
+    },
+    {
+      "seq": 6,
+      "speaker": "patient",
+      "text": "코푸시럽은 열 없어도 먹여요?",
+      "start_ms": 30660,
+      "end_ms": 33740
+    },
+    {
+      "seq": 7,
+      "speaker": "doctor",
+      "text": "네, 콧물 때문에 드리는 거라 5일 다 먹이세요.",
+      "start_ms": 34140,
+      "end_ms": 38650
+    },
+    {
+      "seq": 8,
+      "speaker": "doctor",
+      "text": "물을 자주 먹이고 푹 재우세요. 숨쉬기 힘들어하거나 열이 3일 넘게 가면 바로 다시 오세요.",
+      "start_ms": 39050,
+      "end_ms": 46680
+    },
+    {
+      "seq": 9,
+      "speaker": "patient",
+      "text": "유치원은 보내도 되나요?",
+      "start_ms": 47080,
+      "end_ms": 49770
+    },
+    {
+      "seq": 10,
+      "speaker": "doctor",
+      "text": "열이 떨어지고 하루 지나면 보내셔도 됩니다.",
+      "start_ms": 50170,
+      "end_ms": 54290
+    }
+  ],
+  "manualNote": "",
+  "askedQuestions": []
+}
