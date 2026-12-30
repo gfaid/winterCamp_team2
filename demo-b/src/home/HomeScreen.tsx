@@ -46,8 +46,9 @@ const SOURCE: Record<QuestionSource, string> = {
   patient: '내가 씀',
   guardian: '가족',
 };
+const MEDICINES = '/my-medicines?view=schedule' as Href;
 const SHORTCUTS: { art: ArtName; tint: Tint; label: string; href: Href }[] = [
-  { art: 'pill', tint: 'coral', label: '약 시간', href: '/medicines' },
+  { art: 'pill', tint: 'coral', label: '약 시간', href: MEDICINES },
   { art: 'question', tint: 'orange', label: '질문', href: '/questions' },
   { art: 'hospital', tint: 'blue', label: '병원·약국', href: '/my-hospitals' },
   { art: 'health', tint: 'mint', label: '내 건강', href: '/settings/health' },
@@ -117,7 +118,7 @@ function MedicineCard({ now, userId }: { now: Date; userId: string | null }) {
         title={slot ? doses.map((dose) => dose.medicine.name).join(', ') : '남은 약이 없어요'}
         caption={slot ? doses.map((dose) => dose.medicine.memo).filter(Boolean)[0] : null}
         accessibilityHint="누르면 오늘의 약 시간표를 열어요"
-        onPress={() => router.push('/medicines')}
+        onPress={() => router.push(tabHref(MEDICINES))}
       />
       {take.isError ? <Notice tone="danger" message={errorMessage(take.error)} /> : null}
       {due ? (

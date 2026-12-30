@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { unwrap } from '@/lib/errorMessage';
 import { today } from '@/lib/format';
 import { queryClient } from '@/lib/queryClient';
+import type { MedicineHistory } from '@b/calendar/medicineDays';
 import { demoDb } from '@b/lib/db';
 import { prescriptionsKey } from '@b/prescriptions/keys';
 
@@ -39,6 +40,42 @@ export function useMedicines(userId: string | null) {
           medicines,
           intakes.map((row) => ({ medicineId: row.medicine_id, time: row.time })),
         ),
+      };
+    },
+  });
+}
+
+/** 약 시간표에 넣은 날과 지금까지 먹었다고 표시한 것. 달력에 쓴다. */
+export function useMedicineHistory(userId: string | null) {
+  return useQuery({
+    queryKey: [...medicinesKey, 'history', userId],
+    enabled: userId !== null,
+    queryFn: async (): Promise<MedicineHistory> => {
+      const medicines = await unwrap(
+        demoDb
+          .from('medicines')
+          .select('id, name, times, created_at')
+          .eq('user_id', userId!)
+          .order('created_at'),
+      );
+      const intakes =
+        medicines.length > 0
+          ? await unwrap(
+              demoDb
+                .from('medicine_intakes')
+                .select('medicine_id, day, time')
+                .in(
+                  'medicine_id',
+                  medicines.map((medicine) => medicine.id),
+                ),
+            )
+          : [];
+      return {
+        schedule: medicines.map(({ created_at, ...medicine }) => ({
+          ...medicine,
+          from: today(new Date(created_at)),
+        })),
+        intakes: intakes.map(({ medicine_id, ...mark }) => ({ medicineId: medicine_id, ...mark })),
       };
     },
   });

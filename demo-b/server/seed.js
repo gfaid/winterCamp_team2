@@ -130,9 +130,9 @@ export async function seed(query, now = new Date()) {
       [id, SOONJA, name, memo, times, since],
     );
   }
-  // 지난 2주 동안 먹었다고 표시한 것. 이틀은 빠뜨렸다.
-  for (let ago = 1; ago <= 14; ago++) {
-    if (ago === 4 || ago === 9) continue;
+  // 약 시간표에 넣은 뒤로 먹었다고 표시한 것. 며칠은 빠뜨렸다.
+  for (let ago = 1; ago <= 60; ago++) {
+    if ([4, 9, 23, 41].includes(ago)) continue;
     await query(
       `insert into public.medicine_intakes (medicine_id, day, time)
        select id, $2, times[1] from public.medicines where user_id = $1`,

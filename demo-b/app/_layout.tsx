@@ -23,7 +23,6 @@ const TITLES: Record<string, { title: string; subtitle?: string }> = {
   'records/[visitId]': { title: '진료 요약' },
   'ask/index': { title: '기록에 물어보기', subtitle: '지난 진료 요약에서 찾아 드려요' },
   'questions/index': { title: '담아 둔 질문' },
-  'medicines/index': { title: '약 시간', subtitle: '오늘 드실 약이에요' },
   'prescriptions/index': { title: '처방 내역', subtitle: '진료마다 받은 약이에요' },
   'family/index': { title: '가족' },
   'family/add': { title: '가족 추가' },

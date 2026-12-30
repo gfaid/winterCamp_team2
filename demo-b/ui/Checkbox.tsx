@@ -16,7 +16,7 @@ export function Checkbox({ label, caption, checked, onChange }: Props) {
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={caption ? `${label}, ${caption}` : label}
-      accessibilityState={{ checked }}
+      aria-checked={checked}
       onPress={() => onChange(!checked)}
       style={styles.row}
     >

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -28,9 +28,14 @@ import {
 import { usePerson } from '@b/family/usePerson';
 import { clock, dayStart, dayText, distanceText, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
+import { medicinesKey, useMedicineHistory } from '@b/medicine/useMedicines';
+import { prescriptionsKey } from '@b/prescriptions/keys';
+import { usePrescriptions } from '@b/prescriptions/usePrescriptions';
+import { tabHref } from '@b/profile/profile';
 
 import { AddEventSheet } from './AddEventSheet';
 import { type CalendarEvent, KIND_TEXT, monthWeeks, moveBy, upcoming, weekOf } from './events';
+import { dayMark, type DayMedicine, medicinesOn } from './medicineDays';
 import { eventsKey, useDeleteEvent, useEvents } from './useEvents';
 
 type View_ = 'month' | 'week';
@@ -47,18 +52,21 @@ const describe = (event: CalendarEvent) =>
 function DayCell({
   day,
   events,
+  medicines,
   selected,
   faded,
   onPress,
 }: {
   day: string;
   events: CalendarEvent[];
+  medicines: DayMedicine[];
   selected: boolean;
   faded: boolean;
   onPress: () => void;
 }) {
   const isToday = day === today();
   const kinds = [...new Set(events.map((event) => event.kind))];
+  const mark = dayMark(medicines);
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,6 +74,7 @@ function DayCell({
         dayText(day),
         isToday ? '오늘' : '',
         ...kinds.map((kind) => `${KIND_TEXT[kind]} 있음`),
+        mark === 'none' ? '' : mark === 'done' ? '약 모두 먹음' : '약 있음',
       ]
         .filter(Boolean)
         .join(', ')}
@@ -87,6 +96,11 @@ function DayCell({
           {KIND_TEXT[kind]}
         </AppText>
       ))}
+      {mark === 'none' ? null : (
+        <AppText bold style={[styles.tag, styles.medicineTag]}>
+          {mark === 'done' ? '약 ✓' : '약'}
+        </AppText>
+      )}
     </Pressable>
   );
 }
@@ -117,8 +131,12 @@ export function CalendarScreen() {
   const router = useRouter();
   const now = useNow();
   useRefreshOnFocus(eventsKey);
+  useRefreshOnFocus(medicinesKey);
+  useRefreshOnFocus(prescriptionsKey);
   const person = usePerson();
   const { data, error, refetch } = useEvents(person.id);
+  const history = useMedicineHistory(person.id);
+  const prescriptions = usePrescriptions(person.id);
   const [view, setView] = useState<View_>('month');
   const [day, setDay] = useState(() => today());
   const [adding, setAdding] = useState(false);
@@ -133,6 +151,12 @@ export function CalendarScreen() {
   }
   const weeks = view === 'month' ? monthWeeks(day) : [weekOf(day)];
   const onDay = (value: string) => data.events.filter((event) => event.day === value);
+  const medicinesOf = (value: string) =>
+    history.data && prescriptions.data
+      ? medicinesOn(value, today(now), history.data, prescriptions.data.visits)
+      : [];
+  const medicines = medicinesOf(day);
+  const medicineError = history.error ?? prescriptions.error;
   const next = upcoming(data.events, now);
   const date = dayStart(day);
   // 직접 넣은 일정은 지울 수 있고, 진료에서 온 것은 그 진료 기록으로 간다.
@@ -190,6 +214,7 @@ export function CalendarScreen() {
                   key={value}
                   day={value}
                   events={onDay(value)}
+                  medicines={medicinesOf(value)}
                   selected={value === day}
                   faded={view === 'month' && value.slice(0, 7) !== day.slice(0, 7)}
                   onPress={() => setDay(value)}
@@ -201,7 +226,10 @@ export function CalendarScreen() {
       </Section>
 
       <Section title={dayText(day)} aside={day === today() ? <Badge label="오늘" /> : null}>
-        {onDay(day).length === 0 ? <AppText tone="muted">일정이 없어요.</AppText> : null}
+        {medicineError ? <Notice tone="danger" message={errorMessage(medicineError)} /> : null}
+        {onDay(day).length + medicines.length === 0 ? (
+          <AppText tone="muted">일정이 없어요.</AppText>
+        ) : null}
         {onDay(day).map((event) => (
           <Row
             key={event.id}
@@ -216,6 +244,26 @@ export function CalendarScreen() {
             badge={event.confirmed ? undefined : '확인 안 됨'}
             caption={describe(event)}
             onPress={() => open(event)}
+          />
+        ))}
+        {medicines.map((medicine) => (
+          <Row
+            key={medicine.key}
+            inset
+            left={<ArtTile name="pill" tint="mint" />}
+            title={medicine.name}
+            badge={medicine.confirmed ? undefined : '확인 안 됨'}
+            caption={medicine.caption}
+            accessibilityHint={
+              medicine.visitId ? '누르면 받은 진료를 열어요' : '누르면 약 시간을 열어요'
+            }
+            onPress={() =>
+              router.push(
+                medicine.visitId
+                  ? { pathname: '/records/[visitId]', params: { visitId: medicine.visitId } }
+                  : tabHref('/my-medicines?view=schedule' as Href),
+              )
+            }
           />
         ))}
         <Button label="일정 추가" icon="plus" onPress={() => setAdding(true)} />
@@ -276,5 +324,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.selected,
     overflow: 'hidden',
   },
+  medicineTag: { color: '#1F5C41', backgroundColor: '#DDF1E4' },
   testTag: { color: '#96302A', backgroundColor: '#FFE0DA' },
 });

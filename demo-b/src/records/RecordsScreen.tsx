@@ -25,6 +25,7 @@ import {
   Sheet,
 } from '@/ui';
 import { usePerson } from '@b/family/usePerson';
+import { tabHref } from '@b/profile/profile';
 import { RegisterVisitSheet } from '@b/prescriptions/RegisterVisitSheet';
 
 import {
@@ -281,10 +282,11 @@ export function RecordsScreen({ patientId }: { patientId?: string }) {
             title="처방 내역과 함께 먹는 약 확인"
             caption="진료를 골라 받은 약을 비교해요"
             onPress={() =>
-              router.push({
-                pathname: '/prescriptions',
-                params: isOther ? { patientId: target! } : {},
-              } as unknown as Href)
+              router.push(
+                isOther
+                  ? ({ pathname: '/prescriptions', params: { patientId: target! } } as Href)
+                  : tabHref('/my-medicines?view=prescriptions' as Href),
+              )
             }
           />
           <Row

@@ -9,6 +9,7 @@ const TABS: { name: string; title: string; label?: string; icon: IconName }[] = 
   { name: 'my-records', title: '진료 기록', label: '기록', icon: 'records' },
   { name: 'my-hospitals', title: '병원', icon: 'pin' },
   { name: 'my-calendar', title: '일정', icon: 'calendar' },
+  { name: 'my-medicines', title: '복약', icon: 'pill' },
   { name: 'my-family', title: '가족', icon: 'family' },
 ];
 
