@@ -25,6 +25,7 @@ import {
   Screen,
   Section,
 } from '@/ui';
+import { tabHref } from '@b/profile/profile';
 import { upcoming } from '@b/calendar/events';
 import { useEvents } from '@b/calendar/useEvents';
 import { clock, dayText, distanceText, timeText } from '@b/lib/time';
@@ -192,7 +193,7 @@ function PlaceDetail({ place }: { place: Place }) {
                       .filter(Boolean)
                       .join(' ')}
                     caption={event.confirmed ? event.title : `${event.title} · 확인 안 됨`}
-                    onPress={() => router.push('/my-calendar')}
+                    onPress={() => router.push(tabHref('/my-calendar'))}
                   />
                 ))}
               </Section>

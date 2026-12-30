@@ -57,7 +57,7 @@ alter table public.appointments enable row level security;
 alter table public.family_posts enable row level security;
 alter table public.pharmacies enable row level security;
 
--- 보호자는 "진료 요약"을 함께 보기로 한 피보호자의 약과 일정을 보고, 대신 적거나 고칠 수 있다.
+-- 보호자는 자기 프로필에서도 피보호자의 약과 일정을 보고, 대신 적거나 고칠 수 있다.
 create policy medicines_shared on public.medicines for all to authenticated
   using (public.can_view(user_id, 'summary')) with check (public.can_view(user_id, 'summary'));
 create policy intakes_shared on public.medicine_intakes for all to authenticated
@@ -77,7 +77,7 @@ grant select, insert, update, delete on
 grant select on public.pharmacies to authenticated;
 
 -- ───────────── 보호자의 쓰기 권한 (기존 표) ─────────────
--- 녹음, 대화 전문, 계정, 건강 정보는 여전히 본인만 다룬다. 녹음한 진료를 만들거나 진료를 지울 수도 없다.
+-- 녹음, 대화 전문, 건강 정보, 진료 지우기는 피보호자 프로필로 들어가서 한다(아래 '프로필로 넘어가기').
 create policy visits_register on public.visits for insert to authenticated
   with check (public.can_view(patient_id, 'summary') and status = 'done' and consent = 'declined' and audio_path is null);
 create policy summaries_shared on public.visit_summaries for update to authenticated
@@ -91,36 +91,59 @@ create policy questions_shared_edit on public.questions for update to authentica
 create policy questions_shared_delete on public.questions for delete to authenticated
   using (public.can_view(patient_id, 'questions'));
 
--- ───────────── 한 가족의 보호자는 최대 2명 ─────────────
-create function public.limit_guardians() returns trigger
+-- ───────────── 가족 단위의 보호자 (최대 2명) ─────────────
+-- 가족마다 보호자를 정하면, 보호자가 아닌 모든 가족이 그 보호자들의 피보호자가 된다.
+-- family_links는 사람이 고치지 않고 여기에 맞춰 저절로 만들어진다. 요청, 수락, 공유 범위는 없다.
+alter table public.subscription_members add column guardian boolean not null default false;
+revoke execute on function
+  public.request_link(uuid, text, text), public.respond_link(uuid, boolean, boolean),
+  public.update_share(uuid, boolean, boolean, boolean, boolean), public.revoke_link(uuid) from authenticated;
+
+create function public.sync_family_links() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  family uuid;
+  family uuid := coalesce(new.subscription_id, old.subscription_id);
 begin
-  if new.status = 'revoked' then return new; end if;
-  select m.subscription_id into family from public.subscription_members m where m.user_id = new.guardian_id;
-  -- 두 요청이 동시에 와도 한 명씩 세도록 구독 행을 잠근다.
-  perform 1 from public.subscriptions s where s.id = family for update;
-  -- 답을 기다리는 요청도 센다. 수락할 수 없는 요청이 남지 않게 한다.
-  if (select count(distinct l.guardian_id) from public.family_links l
-        join public.subscription_members m on m.user_id = l.guardian_id
-      where m.subscription_id = family and l.status <> 'revoked' and l.guardian_id <> new.guardian_id) >= 2 then
-    raise exception 'guardian_limit';
-  end if;
-  return new;
+  update public.family_links l set status = 'revoked', accepted_at = null
+  where l.status <> 'revoked'
+    and exists (select 1 from public.subscription_members m
+                where m.subscription_id = family and m.user_id in (l.guardian_id, l.ward_id))
+    and not exists (select 1 from public.subscription_members g
+                      join public.subscription_members w on w.subscription_id = g.subscription_id
+                    where g.user_id = l.guardian_id and g.guardian and w.user_id = l.ward_id and not w.guardian);
+  insert into public.family_links as l (guardian_id, ward_id, relation, requested_by, status, accepted_at,
+    share_summary, share_questions, share_audio, share_arrival)
+  select g.user_id, w.user_id, 'other', g.user_id, 'accepted', now(), true, true, true, true
+  from public.subscription_members g join public.subscription_members w on w.subscription_id = g.subscription_id
+  where g.subscription_id = family and g.guardian and not w.guardian
+  on conflict (guardian_id, ward_id) do update set status = 'accepted', accepted_at = coalesce(l.accepted_at, now()),
+    share_summary = true, share_questions = true, share_audio = true, share_arrival = true;
+  return null;
 end $$;
-create trigger limit_guardians before insert or update of status, guardian_id on public.family_links
-  for each row execute function public.limit_guardians();
+create trigger sync_family_links after insert or delete or update of guardian on public.subscription_members
+  for each row execute function public.sync_family_links();
 
-/* 우리 가족의 보호자. 남의 연결은 볼 수 없으므로 누구인지만 알려 준다. */
-create function public.family_guardians() returns setof uuid
-language sql stable security definer set search_path = '' as $$
-  select distinct l.guardian_id from public.family_links l
-    join public.subscription_members m on m.user_id = l.guardian_id
-  where m.subscription_id = public.my_subscription() and l.status <> 'revoked'
-$$;
-revoke execute on function public.limit_guardians(), public.family_guardians() from public, anon;
-grant execute on function public.family_guardians() to authenticated;
+/* 플랜을 만든 사람이 가족의 보호자를 정한다. 바뀌면 모든 가족에게 알린다. */
+create function public.set_family_guardians(guardians uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  family uuid := public.lock_owned_subscription();
+  chosen uuid[] := array(select distinct unnest(coalesce(guardians, '{}')));
+begin
+  if cardinality(chosen) > 2 then raise exception 'guardian_limit'; end if;
+  if (select count(*) from public.subscription_members m
+      where m.subscription_id = family and m.user_id = any(chosen)) <> cardinality(chosen) then
+    raise exception 'not_a_member';
+  end if;
+  update public.subscription_members m set guardian = (m.user_id = any(chosen))
+  where m.subscription_id = family and m.guardian <> (m.user_id = any(chosen));
+  if not found then return; end if;
+  insert into public.notifications (user_id, type, title, body, data)
+  select m.user_id, 'link_accepted', 'CareMate', '우리 가족의 보호자가 바뀌었어요', '{"path":"/family/guardians"}'
+  from public.subscription_members m where m.subscription_id = family and m.user_id <> auth.uid();
+end $$;
+revoke execute on function public.sync_family_links(), public.set_family_guardians(uuid[]) from public, anon;
+grant execute on function public.set_family_guardians(uuid[]) to authenticated;
 
 -- ───────────── 처방 ─────────────
 alter table public.visit_medications add column days int check (days between 1 and 365);  -- 며칠 치. 모르면 null
@@ -173,3 +196,82 @@ revoke all on public.prescription_checks from anon, authenticated;
 alter table public.notifications drop constraint notifications_type_check;
 alter table public.notifications add constraint notifications_type_check check (type in
   ('visit_arrived','summary_ready','link_request','link_accepted','question_added','prescription_check'));
+
+-- ───────────── 피보호자 프로필로 넘어가기 ─────────────
+-- 보호자는 피보호자의 프로필로 들어가 모든 기능을 쓴다.
+-- 이때 토큰의 sub는 피보호자이고, act.sub에 실제로 쓰는 보호자가 남는다 (server/profile.js).
+
+/* 남의 프로필로 들어온 보호자. 본인이면 null */
+create function public.acting_guardian() returns uuid language sql stable set search_path = '' as $$
+  select (nullif(current_setting('request.jwt.claims', true), '')::jsonb -> 'act' ->> 'sub')::uuid
+$$;
+
+-- 가족의 보호자, 요금제, 동의, 알림 받을 휴대폰은 본인으로 로그인해서만 바꾼다.
+create function public.only_in_person() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.acting_guardian() is not null then raise exception 'only_in_person'; end if;
+  return coalesce(new, old);
+end $$;
+create trigger only_in_person before insert or update or delete on public.family_links
+  for each row execute function public.only_in_person();
+create trigger only_in_person before insert or update or delete on public.subscriptions
+  for each row execute function public.only_in_person();
+create trigger only_in_person before insert or update or delete on public.subscription_members
+  for each row execute function public.only_in_person();
+create trigger only_in_person before insert or update or delete on public.subscription_invites
+  for each row execute function public.only_in_person();
+create trigger only_in_person before insert or update or delete on public.user_consents
+  for each row execute function public.only_in_person();
+create trigger only_in_person before insert or update or delete on public.push_tokens
+  for each row execute function public.only_in_person();
+
+/* 대신 쓴 질문과 가족 대화에는 실제로 쓴 사람을 남긴다. */
+create function public.write_as_guardian() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.acting_guardian() is null then return new; end if;
+  new.author_id := public.acting_guardian();
+  if tg_table_name = 'questions' then new.source := 'guardian'; end if;
+  return new;
+end $$;
+create trigger write_as_guardian before insert on public.questions
+  for each row execute function public.write_as_guardian();
+create trigger write_as_guardian before insert on public.family_posts
+  for each row execute function public.write_as_guardian();
+create policy questions_acting on public.questions for insert to authenticated
+  with check (patient_id = auth.uid() and author_id = public.acting_guardian() and source = 'guardian');
+create policy posts_acting on public.family_posts for insert to authenticated
+  with check (author_id = public.acting_guardian() and subscription_id = public.my_subscription());
+
+/* 보호자가 대신 담은 질문은 본인에게 알린다. */
+create function public.tell_new_question() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, type, title, body, data, event_key)
+  values (new.patient_id, 'question_added', 'CareMate', '가족이 물어볼 질문을 추가했어요',
+    '{"path":"/questions"}', 'question_added:' || new.id);
+  return null;
+end $$;
+create trigger tell_new_question after insert on public.questions
+  for each row when (new.source = 'guardian' and new.author_id = public.acting_guardian())
+  execute function public.tell_new_question();
+
+/* 보호자가 대신 보아도 본인의 알림은 읽지 않은 채로 둔다. */
+create function public.keep_unread() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if public.acting_guardian() is not null then new.read_at := old.read_at; end if;
+  return new;
+end $$;
+create trigger keep_unread before update on public.notifications
+  for each row execute function public.keep_unread();
+
+-- ───────────── 꺼진 앱에 보내는 푸시 ─────────────
+create function public.push_notification() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_notify('push', new.id::text);
+  return null;
+end $$;
+create trigger push_notification after insert on public.notifications
+  for each row execute function public.push_notification();

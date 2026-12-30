@@ -25,7 +25,7 @@ import {
   Screen,
   Section,
 } from '@/ui';
-import { PersonPicker, usePerson } from '@b/family/PersonPicker';
+import { usePerson } from '@b/family/usePerson';
 
 type Change = { status?: 'pending' | 'asked'; answer_note?: string } | 'delete';
 
@@ -98,7 +98,7 @@ function QuestionItem({
 
 export function QuestionsScreen({ patientId }: { patientId?: string }) {
   const { userId } = useSession();
-  const person = usePerson('questions', patientId);
+  const person = usePerson(patientId);
   const { list } = useQuestions(person.id);
   if (!userId || !person.id) return <Loading />;
 
@@ -119,7 +119,6 @@ export function QuestionsScreen({ patientId }: { patientId?: string }) {
   );
   return (
     <Screen>
-      <PersonPicker label="누구의 질문인가요?" person={person} />
       <Section title="질문 추가">
         {/* key: 다른 사람을 고르면 쓰던 글을 비운다 */}
         <AddQuestionForm key={person.id} patientId={person.id} userId={userId} onAdded={reload} />

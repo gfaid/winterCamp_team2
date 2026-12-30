@@ -24,7 +24,8 @@ import {
   Segments,
   Sheet,
 } from '@/ui';
-import { PersonPicker, usePerson } from '@b/family/PersonPicker';
+import { usePerson } from '@b/family/usePerson';
+import { tabHref } from '@b/profile/profile';
 import { RegisterVisitSheet } from '@b/prescriptions/RegisterVisitSheet';
 
 import {
@@ -121,7 +122,7 @@ function FilterSheet({
 /** 진료 기록. patientId가 없으면 내 기록, 있으면 그 사람의 기록을 보인다. */
 export function RecordsScreen({ patientId }: { patientId?: string }) {
   const router = useRouter();
-  const person = usePerson('summary', patientId);
+  const person = usePerson(patientId);
   const target = person.id;
   useRefreshOnFocus([...recordsKey, target]);
   const { data, error, refetch } = useRecords(target);
@@ -217,17 +218,6 @@ export function RecordsScreen({ patientId }: { patientId?: string }) {
       {registering && target ? (
         <RegisterVisitSheet patientId={target} onClose={() => setRegistering(false)} />
       ) : null}
-      <PersonPicker
-        label="누구의 기록인가요?"
-        person={{
-          ...person,
-          pick: (id) => {
-            // 다른 사람으로 바꾸면 검색 조건을 처음부터 다시 시작한다.
-            setFilters(NO_FILTERS);
-            person.pick(id);
-          },
-        }}
-      />
       <View style={styles.line}>
         <SearchField
           label="병원, 증상, 약 이름"
@@ -292,10 +282,11 @@ export function RecordsScreen({ patientId }: { patientId?: string }) {
             title="처방 내역과 함께 먹는 약 확인"
             caption="진료를 골라 받은 약을 비교해요"
             onPress={() =>
-              router.push({
-                pathname: '/prescriptions',
-                params: isOther ? { patientId: target! } : {},
-              } as unknown as Href)
+              router.push(
+                isOther
+                  ? ({ pathname: '/prescriptions', params: { patientId: target! } } as Href)
+                  : tabHref('/my-medicines?view=prescriptions' as Href),
+              )
             }
           />
           <Row

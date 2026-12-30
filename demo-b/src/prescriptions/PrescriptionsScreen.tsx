@@ -17,7 +17,7 @@ import {
   Section,
   Sheet,
 } from '@/ui';
-import { PersonPicker, usePerson } from '@b/family/PersonPicker';
+import { usePerson } from '@b/family/usePerson';
 import { shortDay } from '@b/lib/time';
 
 import { FindingList } from './FindingList';
@@ -33,7 +33,7 @@ const titleOf = (visit: PrescribedVisit) =>
 /** 진료마다 받은 약. 진료를 둘 이상 골라 함께 먹어도 되는지 확인할 것을 찾는다. */
 export function PrescriptionsScreen({ patientId }: { patientId?: string }) {
   const router = useRouter();
-  const person = usePerson('summary', patientId);
+  const person = usePerson(patientId);
   useRefreshOnFocus(prescriptionsKey);
   const { data, error, refetch } = usePrescriptions(person.id);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -81,16 +81,6 @@ export function PrescriptionsScreen({ patientId }: { patientId?: string }) {
       {registering ? (
         <RegisterVisitSheet patientId={person.id} onClose={() => setRegistering(false)} />
       ) : null}
-      <PersonPicker
-        label="누구의 처방인가요?"
-        person={{
-          ...person,
-          pick: (id) => {
-            setChosen([]);
-            person.pick(id);
-          },
-        }}
-      />
       {visits.length === 0 ? (
         <Section>
           <EmptyState title="받은 약이 없어요" message="진료를 등록하고 받은 약을 적어 보세요." />

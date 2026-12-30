@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 
 import { useSession } from '@/contracts';
-import { useLinks, usePlan } from '@/features/family/api';
-import { PlanSection } from '@/features/family/PlanSection';
+import { usePlan } from '@/features/family/api';
 import { errorMessage } from '@/lib/errorMessage';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import { ArtTile, ErrorState, Loading, Row, Screen, Section } from '@/ui';
 
 import { planName } from './plans';
+import { PlanSection } from './PlanSection';
 
 /** 가족 플랜 관리. 기존 화면 위에 요금제 줄을 더했다. */
 export function PlanScreen() {
@@ -15,21 +15,19 @@ export function PlanScreen() {
   const { userId } = useSession();
   useRefreshOnFocus(['family']);
   const plan = usePlan();
-  const links = useLinks();
 
-  const error = plan.error ?? links.error;
-  if (error && (plan.data === undefined || !links.data)) {
+  const error = plan.error;
+  if (error && plan.data === undefined) {
     return (
       <ErrorState
         message={errorMessage(error)}
         onRetry={() => {
           void plan.refetch();
-          void links.refetch();
         }}
       />
     );
   }
-  if (plan.data === undefined || !links.data || !userId) return <Loading />;
+  if (plan.data === undefined || !userId) return <Loading />;
   return (
     <Screen>
       <Section flush>
@@ -40,7 +38,7 @@ export function PlanScreen() {
           onPress={() => router.push('/family/pricing')}
         />
       </Section>
-      <PlanSection plan={plan.data} links={links.data} me={userId} />
+      <PlanSection plan={plan.data} me={userId} />
     </Screen>
   );
 }

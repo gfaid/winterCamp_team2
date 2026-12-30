@@ -64,11 +64,12 @@ type DemoDatabase = {
       appointments: Table<Appointment, 'kind' | 'title' | 'starts_at'>;
       family_posts: Table<FamilyPost, 'kind' | 'body'>;
       visit_medications: Table<VisitMedication, 'visit_id' | 'name'>;
+      subscription_members: Table<{ user_id: string; guardian: boolean }, 'user_id'>;
       pharmacies: Table<Pharmacy, 'name' | 'address' | 'phone' | 'lat' | 'lng'>;
     };
     Views: Record<string, never>;
     Functions: {
-      family_guardians: { Args: Record<string, never>; Returns: string[] };
+      set_family_guardians: { Args: { guardians: string[] }; Returns: undefined };
       register_visit: {
         Args: {
           p_patient: string;

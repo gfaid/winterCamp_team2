@@ -7,7 +7,10 @@ import { queryClient } from '@/lib/queryClient';
 import { AppText, Button, Card } from '@/ui';
 import { shortDay } from '@b/lib/time';
 
+import { DUR_DATE } from './dur';
 import type { DrugItem, Finding } from './safety';
+
+const dateText = (day: string) => day.split('-').map(Number).join('. ');
 
 const sourceText = (item: DrugItem) =>
   item.visitId
@@ -70,7 +73,7 @@ export function FindingList({
       </AppText>
       {need === 0 ? (
         <AppText>
-          예시 규칙에 걸린 것이 없다는 뜻이에요. 안전하다는 뜻은 아니니 약사에게 한 번 더 확인해
+          비교한 자료에 걸린 것이 없다는 뜻이에요. 안전하다는 뜻은 아니니 약사에게 한 번 더 확인해
           보세요.
         </AppText>
       ) : null}
@@ -84,6 +87,9 @@ export function FindingList({
               {finding.title}
             </AppText>
             <AppText>{finding.risk}</AppText>
+            <AppText variant="caption" tone="muted">
+              근거: {finding.source}
+            </AppText>
           </View>
           <View>
             {finding.items.map((item) => (
@@ -105,8 +111,9 @@ export function FindingList({
         </Card>
       ) : null}
       <AppText variant="caption" tone="muted">
-        드시던 약을 혼자 끊거나 줄이지 말고 의사나 약사에게 확인해 보세요. 이 데모는 몇 가지 예시
-        규칙으로만 확인해요.
+        드시던 약을 혼자 끊거나 줄이지 말고 의사나 약사에게 확인해 보세요. 식약처 DUR의 병용금기와
+        효능군 중복 자료({dateText(DUR_DATE)}), 몇 가지 예시 규칙으로 비교해요. 나이, 임신, 용량
+        주의는 보지 않아요. 출처: 한국의약품안전관리원(공공데이터포털)
       </AppText>
     </View>
   );

@@ -1,7 +1,7 @@
-import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useSession } from '@/contracts';
 import { errorMessage } from '@/lib/errorMessage';
 import { today } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
@@ -20,7 +20,6 @@ import {
   Screen,
   Section,
 } from '@/ui';
-import { PersonPicker, usePerson } from '@b/family/PersonPicker';
 import { dayText, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
 
@@ -28,17 +27,16 @@ import { dueSlot, type Medicine } from './doses';
 import { MedicineSheet } from './MedicineSheet';
 import { medicinesKey, useMedicines, useTakeDoses } from './useMedicines';
 
-/** 오늘의 약 시간표와 넣어 둔 약. 보호자는 돌보는 사람을 골라 대신 적을 수 있다. */
-export function MedicinesScreen({ patientId }: { patientId?: string }) {
-  const router = useRouter();
+/** 오늘의 약 시간표와 넣어 둔 약 */
+export function MedicinesScreen() {
   const now = useNow();
-  const person = usePerson('summary', patientId);
+  const { userId } = useSession();
   useRefreshOnFocus(medicinesKey);
-  const { data, error, refetch } = useMedicines(person.id);
+  const { data, error, refetch } = useMedicines(userId);
   const take = useTakeDoses();
   const [editing, setEditing] = useState<Medicine | 'new' | null>(null);
 
-  if (!data || !person.id) {
+  if (!data || !userId) {
     return error ? (
       <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} />
     ) : (
@@ -49,15 +47,14 @@ export function MedicinesScreen({ patientId }: { patientId?: string }) {
   const taken = doses.filter((dose) => dose.taken).length;
   const due = dueSlot(data.slots, now);
   return (
-    <Screen footer={<Button label="약 추가" icon="plus" onPress={() => setEditing('new')} />}>
+    <Screen>
       {editing ? (
         <MedicineSheet
           medicine={editing === 'new' ? null : editing}
-          patientId={person.id}
+          patientId={userId}
           onClose={() => setEditing(null)}
         />
       ) : null}
-      <PersonPicker label="누구의 약인가요?" person={person} />
       {doses.length === 0 ? (
         <Section>
           <EmptyState
@@ -106,11 +103,7 @@ export function MedicinesScreen({ patientId }: { patientId?: string }) {
         </Section>
       )}
       {data.medicines.length > 0 ? (
-        <Section
-          flush
-          title={person.isOther ? `${person.name}님의 약` : '내 약'}
-          count={data.medicines.length}
-        >
+        <Section flush title="내 약" count={data.medicines.length}>
           {data.medicines.map((medicine) => (
             <Row
               key={medicine.id}
@@ -125,19 +118,7 @@ export function MedicinesScreen({ patientId }: { patientId?: string }) {
           ))}
         </Section>
       ) : null}
-      <Section flush>
-        <Row
-          left={<ArtTile name="clipboard" tint="orange" />}
-          title="처방 내역과 함께 먹는 약 확인"
-          caption="진료마다 받은 약을 보고, 함께 드셔도 되는지 확인할 것을 찾아요"
-          onPress={() =>
-            router.push({
-              pathname: '/prescriptions',
-              params: person.isOther ? { patientId: person.id } : {},
-            } as unknown as Href)
-          }
-        />
-      </Section>
+      <Button label="약 추가" icon="plus" onPress={() => setEditing('new')} />
     </Screen>
   );
 }

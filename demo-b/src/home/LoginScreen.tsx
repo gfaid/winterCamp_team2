@@ -5,12 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { signIn } from '@/features/account/auth';
 import { AppText, Button, Field, Logo, Notice, Row, Art, Scene, Screen, Section } from '@/ui';
 
-const DEMO_ACCOUNTS = [
-  { name: '김순자 (환자)', email: 'soonja@demo.caremate.test' },
-  { name: '김영수 (보호자)', email: 'youngsu@demo.caremate.test' },
-  { name: '이미경 (보호자)', email: 'mikyung@demo.caremate.test' },
-  { name: '김하늘 (자녀)', email: 'haneul@demo.caremate.test' },
-];
+import { DEMO_ACCOUNTS } from './demoAccounts';
 
 export function LoginScreen() {
   const router = useRouter();

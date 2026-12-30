@@ -2,7 +2,7 @@
 import loadFunctions from 'demo:functions';
 
 import { asAdmin } from './db';
-import { functions as extraFunctions, storage } from './extension';
+import { allow, functions as extraFunctions, onLogin, storage } from './extension';
 import { rest } from './rest';
 import { startVisit } from './sockets';
 
@@ -47,20 +47,23 @@ const userBody = (user) => ({
   created_at: user.created_at,
   updated_at: user.created_at,
 });
-const session = (user) => ({
+const session = (user, claims) => ({
   access_token: token({
     sub: user.id,
     email: user.email,
     role: 'authenticated',
     aud: 'authenticated',
     session_id: user.id,
+    ...claims,
   }),
   token_type: 'bearer',
   expires_in: 24 * HOUR,
   expires_at: now() + 24 * HOUR,
-  refresh_token: user.id,
+  // 다른 사람 대신 쓰는 토큰은 새로 받을 수 없다.
+  refresh_token: claims ? 'none' : user.id,
   user: userBody(user),
 });
+const sessionFor = async (id, claims) => session(await userById(id), claims);
 const authError = (status, code) => ({
   status,
   body: { code: status, error_code: code, msg: code },
@@ -75,10 +78,12 @@ async function auth(method, url, headers, body) {
       'select id, email, created_at from auth.users where email = lower($1) and encrypted_password = $2',
       [body.email, `demo:${body.password}`],
     );
-    return user ? { status: 200, body: session(user) } : authError(400, 'invalid_credentials');
+    if (!user) return authError(400, 'invalid_credentials');
+    await onLogin();
+    return { status: 200, body: session(user) };
   }
   if (action === 'token') {
-    const user = await userById(body.refresh_token);
+    const user = body.refresh_token === 'none' ? null : await userById(body.refresh_token);
     return user ? { status: 200, body: session(user) } : authError(400, 'refresh_token_not_found');
   }
   if (action === 'signup') {
@@ -160,6 +165,8 @@ async function handle(request) {
   const raw =
     request.method === 'GET' || request.method === 'HEAD' ? '' : await request.clone().text();
   const body = raw ? JSON.parse(raw) : undefined;
+  if (!(await allow(claimsOf(request.headers), url.pathname, body)))
+    return reply({ status: 403, body: { message: 'not allowed' } });
   if (url.pathname.startsWith('/auth/v1/'))
     return reply(await auth(request.method, url, request.headers, body));
   if (url.pathname.startsWith('/rest/v1/')) {
@@ -172,7 +179,7 @@ async function handle(request) {
     if (extraFunctions[name]) {
       return reply({
         status: 200,
-        body: await extraFunctions[name](body, claimsOf(request.headers)),
+        body: await extraFunctions[name](body, claimsOf(request.headers), { sessionFor }),
       });
     }
   }

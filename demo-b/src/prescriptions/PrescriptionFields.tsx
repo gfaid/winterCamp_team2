@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import { AppText, Chips, Field } from '@/ui';
 
 import { DRUGS } from './drugs';
+import { searchNames } from './dur';
+import { drugsOf } from './safety';
 import type { PrescriptionDraft } from './usePrescriptions';
 
 /** 입력하는 동안에는 며칠 치도 글자로 둔다. */
@@ -11,13 +13,25 @@ export const EMPTY_DRAFT: DraftText = { name: '', dosage: '', instruction: '', d
 
 const NAMES = DRUGS.filter((drug) => !drug.generic).map((drug) => drug.name);
 /** 아무것도 적지 않았을 때 보여 줄 약. 처방이 겹치는 경우를 시험하기 쉬운 것 */
-const EXAMPLES = ['나프록센', '니페디핀', '아세트아미노펜', '심바스타틴', '레보티록신'];
+const EXAMPLES = ['나프록센', '니페디핀', '아세트아미노펜', '심바스타틴', '클래리트로마이신'];
 
 const suggestions = (text: string) => {
   const word = text.trim();
   if (!word) return EXAMPLES;
-  return NAMES.filter((name) => name !== word && name.includes(word)).slice(0, 6);
+  if (word.length < 2) return NAMES.filter((name) => name.includes(word)).slice(0, 6);
+  return [...new Set([...NAMES.filter((name) => name.includes(word)), ...searchNames(word)])]
+    .filter((name) => name !== word)
+    .slice(0, 6);
 };
+
+/** 적은 이름을 자료에서 어떤 성분으로 찾았는지 */
+function knownText(name: string): string | null {
+  if (name.trim().length < 2) return null;
+  const drugs = drugsOf(name).map((drug) => drug.name);
+  return drugs.length > 0
+    ? `✓ ${drugs.join(', ')} 성분으로 비교해요`
+    : '아직 비교할 수 없는 이름이에요. 봉투의 이름을 그대로 적어 보세요.';
+}
 
 const daysOf = (text: string) => {
   const found = /^\s*(\d{1,3})\s*(?:일|일치|일 치)?\s*$/.exec(text);
@@ -41,6 +55,7 @@ export function PrescriptionFields({
   onChange: (value: DraftText) => void;
 }) {
   const names = suggestions(value.name);
+  const known = knownText(value.name);
   return (
     <>
       <View>
@@ -51,6 +66,11 @@ export function PrescriptionFields({
           maxLength={40}
           onChangeText={(name) => onChange({ ...value, name })}
         />
+        {known ? (
+          <AppText variant="caption" tone="muted" style={{ marginTop: 8 }}>
+            {known}
+          </AppText>
+        ) : null}
         {names.length > 0 ? (
           <>
             {value.name.trim() ? null : (
