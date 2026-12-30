@@ -98,12 +98,17 @@ async function press(want, shown = show(want)) {
   if (isOff(el)) throw new Stuck(`"${shown}" 버튼이 꺼져 있어 누를 수 없어요`);
   note(`"${shown}" 누름`);
   await point(el);
-  // 가운데를 다른 것이 가리면 사람은 누를 수 없다.
-  const box = el.getBoundingClientRect();
-  const top = doc().elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  if (!el.isConnected || !top || !(el.contains(top) || top.contains(el))) {
-    throw new Stuck(`"${shown}" 버튼이 다른 것에 가려 누를 수 없어요`);
+  // 가운데를 다른 것이 가리면 사람은 누를 수 없다. 늦게 뜬 내용에 밀렸을 수 있어 다시 스크롤해 본다.
+  const covered = () => {
+    const box = el.getBoundingClientRect();
+    const top = doc().elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return !el.isConnected || !top || !(el.contains(top) || top.contains(el));
+  };
+  for (let i = 0; i < 20 && covered(); i += 1) {
+    await pause(100);
+    if (el.isConnected) bring(el);
   }
+  if (covered()) throw new Stuck(`"${shown}" 버튼이 다른 것에 가려 누를 수 없어요`);
   el.click();
   await pause(150);
 }
@@ -245,6 +250,38 @@ function judgeList(v, rows, before, filtering) {
   if (want) note(`결과에 "${want}" 있음 확인`);
   if (avoid) note(`결과에 "${avoid}" 없음 확인`);
 }
+/** 보호자로 로그인했을 때 돌보는 사람을 고른다. */
+async function pickPerson(who) {
+  const name = squash(who).replace(/님$/, '');
+  if (name) await press(`${name}님`);
+}
+async function openPrescriptions(who) {
+  await login();
+  await tab('기록');
+  // 보호자 본인은 기록이 없어 메뉴가 안 보일 수 있으니, 기록 화면에서 사람을 먼저 고른다.
+  await pickPerson(who);
+  await press(/^처방 내역과 함께 먹는 약 확인/, '처방 내역과 함께 먹는 약 확인');
+  await find('진료를 2개 이상 골라 주세요');
+  await until(() => section(/^진료마다 받은 약 \d+$/) || seen('받은 약이 없어요'), '처방 내역이 나오지 않았어요');
+}
+/** 확인 결과 구역(root)이 기대와 맞는지 본다. */
+function judgeFindings(v, root) {
+  const text = squash(root.textContent);
+  const count = Number(/확인할 것이 (\d+)개 있어요/.exec(text)?.[1] ?? 0);
+  if (v.want === 'none') {
+    expect(!count, `없어야 하는데 확인할 것이 ${count}개 나왔어요`);
+    expect(text.includes('함께 확인할 것을 찾지 못했어요'), '확인 결과가 나오지 않았어요');
+    note('기대대로 확인할 것이 없음');
+    return;
+  }
+  expect(count > 0, '확인할 것이 나오지 않았어요');
+  note(`확인할 것 ${count}개`);
+  if (!v.expect.trim()) return;
+  const title = texts(v.expect, root).find((el) => squash(el.parentElement.textContent).includes('확인이 필요해요'));
+  expect(title, `"확인이 필요해요"에 이 말이 없어요: ${v.expect}`);
+  note(`확인할 것에서 "${v.expect}" 확인`);
+}
+const WHO = f('who', '누구의 처방', '', { hint: '비워 두면 로그인한 사람. 보호자면 돌보는 사람 이름. 예: 김순자' });
 async function askRecords(v) {
   await login();
   await tab('기록');
@@ -494,6 +531,104 @@ const TESTS = [
     },
   },
   {
+    id: 'rxalert', name: '진료 등록과 처방 알림', about: '새 진료와 받은 약을 등록하면, 드시던 약과 비교해 알림이 뜨는지 봐요.',
+    fields: [
+      WHO,
+      f('hospital', '병원', '나래정형외과', { hint: '화면에 있는 이름 그대로. 비워 두면 정하지 않음' }),
+      f('ago', '며칠 전 진료', 0, { type: 'number', min: 0, max: 365 }),
+      f('name', '받은 약 이름', '나프록센'), f('dosage', '한 번에 먹는 양', '250mg 한 알'),
+      f('memo', '먹는 법', '아침 식사 후'), f('days', '며칠 치', '7', { hint: '1부터 365까지. 비워도 돼요' }),
+      f('want', '기대 결과', 'ok', { options: [['ok', '알림이 떠야 해요'], ['none', '알림이 없어야 해요'], ['block', '등록이 막혀야 해요']] }),
+      f('expect', '알림에 있어야 할 말', '나프록센과 로사르탄을 함께', { hint: '비워 두면 알림이 뜨는지만 봐요' }),
+    ],
+    async run(v) {
+      await openPrescriptions(v.who);
+      await press('진료 등록');
+      if (v.hospital.trim()) await press(squash(v.hospital));
+      const date = new Date(startedAt);
+      date.setDate(date.getDate() - Number(v.ago));
+      const two = (n) => String(n).padStart(2, '0');
+      await type('진료받은 날', `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`);
+      const name = squash(await type('약 이름', v.name));
+      const dosage = squash(await type('한 번에 먹는 양', v.dosage));
+      const memo = squash(await type('먹는 법', v.memo));
+      await type('며칠 치', v.days);
+      const blocked = isOff(await find('등록'));
+      judgeBlocked(blocked, v.want === 'block' ? 'block' : 'ok', '"등록" 버튼이 꺼짐');
+      if (blocked) return;
+      await press('등록');
+      await until(() => dialog()?.getAttribute('aria-label') !== '받은 진료 등록', '진료 등록 창이 닫히지 않았어요');
+      const alerted = () => dialog()?.getAttribute('aria-label') === '함께 드시는 약을 확인해 주세요';
+      if (v.want === 'ok') {
+        await expectSoon(alerted, '처방 알림이 뜨지 않았어요');
+        expect(squash(dialog().textContent).includes(squash(v.expect)), `알림에 이 말이 없어요: ${v.expect}`);
+        note(`처방 알림 확인: ${texts('⚠').map((el) => squash(el.textContent)).join(', ')}`);
+        await press('자세히 보기');
+        await until(() => !dialog(), '알림 창이 닫히지 않았어요');
+      }
+      const taken = await until(() => section(/^받은 약 \d+$/), '등록한 진료 기록이 열리지 않았어요');
+      for (const want of [name, dosage, memo, v.days.trim() ? `${parseInt(v.days, 10)}일 치` : '며칠 치인지 적지 않았어요'].filter(Boolean)) {
+        expect(squash(taken.textContent).includes(want), `받은 약에 이 말이 없어요: ${want}`);
+      }
+      note(`받은 약에서 "${name}" 확인`);
+      if (!name) return;
+      await until(() => /확인할 것이 \d+개|찾지 못했어요/.test(section('함께 먹는 약 확인')?.textContent ?? ''), '함께 먹는 약 확인 결과가 나오지 않았어요');
+      if (v.want === 'none') {
+        // 알림은 조금 늦게 뜰 수 있어 잠시 지켜본다.
+        await pause(3000);
+        expect(!alerted(), '알림이 없어야 하는데 떴어요');
+        note('3초 동안 알림이 뜨지 않음');
+      }
+      judgeFindings(v, section('함께 먹는 약 확인'));
+    },
+  },
+  {
+    id: 'rxcompare', name: '처방 골라 함께 확인', about: '지난 진료를 골라, 받은 약끼리 확인할 것을 찾는지 봐요.',
+    fields: [
+      WHO,
+      f('first', '고를 진료 1', '록소프로펜', { hint: '병원이나 약 이름. 이 말이 있는 진료를 모두 골라요' }),
+      f('second', '고를 진료 2', '로사르탄', { hint: '병원이나 약 이름. 이 말이 있는 진료를 모두 골라요' }),
+      f('want', '기대 결과', 'ok', { options: [['ok', '확인할 것이 있어야 해요'], ['none', '확인할 것이 없어야 해요']] }),
+      f('expect', '결과에 있어야 할 말', '록소프로펜과 로사르탄을 함께', { hint: '비워 두면 확인할 것이 있는지만 봐요' }),
+      f('save', '물어볼 질문으로', 'yes', { options: [['yes', '담아 봐요'], ['no', '담지 않아요']] }),
+    ],
+    async run(v) {
+      await openPrescriptions(v.who);
+      const words = [v.first, v.second].map(squash).filter(Boolean);
+      const boxes = controls(/./).filter((el) => el.getAttribute('role') === 'checkbox');
+      for (const word of words) {
+        if (!boxes.some((el) => squash(el.parentElement.textContent).includes(word))) throw new Stuck(`처방 내역에 이 말이 있는 진료가 없어요: ${word}`);
+      }
+      const chosen = boxes.filter((el) => words.some((word) => squash(el.parentElement.textContent).includes(word)));
+      if (chosen.length < 2) throw new Stuck('진료가 2개 이상 골라지지 않았어요. 고를 진료의 말을 바꿔 주세요');
+      for (const box of chosen) await press(box, nameOf(box));
+      await press(`고른 진료 ${chosen.length}개 함께 확인`);
+      const sheet = await until(() => dialog(), '확인 결과 창이 열리지 않았어요');
+      judgeFindings(v, sheet);
+      if (v.want !== 'ok' || v.save === 'no') return;
+      const START = '물어볼 질문으로 담기: ';
+      const card = v.expect.trim() && texts(v.expect, sheet).find((el) => squash(el.parentElement.textContent).includes('확인이 필요해요'));
+      const buttons = controls(new RegExp(`^${START}`));
+      // 확인한 내용과 같은 칸에 있는 버튼을 누른다.
+      const button = (card && buttons.find((el) => card.parentElement.parentElement.contains(el))) || buttons[0];
+      expect(button, '"물어볼 질문으로 담기" 버튼이 없어요');
+      const question = nameOf(button).slice(START.length);
+      await press(button, '물어볼 질문으로 담기');
+      await expectSoon(() => seen('물어볼 질문에 담았어요'), '질문으로 담기지 않았어요');
+      await press('닫기');
+      await until(() => !dialog(), '결과 창이 닫히지 않았어요');
+      await press('뒤로');
+      await until(() => inputs('병원, 증상, 약 이름').length && !controls(/^고른 진료 /).length, '기록 화면으로 돌아가지 않았어요');
+      await pause(300);
+      await tab('홈');
+      await press('질문');
+      await until(() => section(/^물어볼 질문 \d+$/), '질문 화면이 열리지 않았어요');
+      await pickPerson(v.who);
+      await expectSoon(() => squash(section(/^물어볼 질문 \d+$/)?.textContent).includes(question), `질문 목록에 없어요: ${question}`);
+      note(`질문 목록에서 "${question}" 확인`);
+    },
+  },
+  {
     id: 'ask', name: '기록에 물어보기', about: '지난 진료에서 답을 찾아 주는지 봐요. 답은 예시예요.',
     fields: [f('question', '질문', '다음 진료는 언제예요?'), f('want', '답에 있어야 할 말', '다음 진료일', { hint: '비워 두면 답이 나왔는지만 봐요' })],
     run: askRecords,
@@ -504,13 +639,15 @@ const TESTS = [
     run: askRecords,
   },
   {
-    id: 'question', name: '물어볼 질문 담기', about: '질문이 담기는지, 급한 증상이면 막는지 봐요.',
-    fields: [f('text', '질문', '이 약은 언제까지 먹나요?'), f('want', '기대 결과', 'ok', { options: OK_BLOCK })],
+    id: 'question', name: '물어볼 질문 담고 지우기', about: '질문이 담기고 지워지는지, 급한 증상이면 막는지 봐요.',
+    fields: [f('text', '질문', '이 약은 언제까지 먹나요?'), f('want', '기대 결과', 'ok', { options: OK_BLOCK }),
+      f('remove', '담은 뒤', 'yes', { options: [['yes', '지우기까지 해 봐요'], ['no', '그대로 둬요']] })],
     async run(v) {
       await login();
       await press('질문');
-      await until(() => seen('담아 둔 질문이 없어요') || seen('대기'), '질문 화면이 열리지 않았어요');
-      const count = () => texts(v.text).filter((el) => el.tagName !== 'TEXTAREA' && squash(el.textContent) === squash(v.text)).length;
+      const list = () => section(/^물어볼 질문 \d+$/);
+      await until(list, '질문 화면이 열리지 않았어요');
+      const count = () => texts(v.text, list()).filter((el) => squash(el.textContent) === squash(v.text)).length;
       const before = v.text.trim() ? count() : 0;
       await type('궁금한 점', v.text);
       const blocked = isOff(await find('담기'));
@@ -519,6 +656,11 @@ const TESTS = [
       await press('담기');
       await expectSoon(() => count() === before + 1 && seen('질문을 담았어요'), '담기를 눌렀는데 질문이 목록에 늘지 않았어요');
       note(`질문 목록에서 "${v.text}" 확인`);
+      if (v.remove === 'no') return;
+      await press(controls(`${squash(v.text)} 지우기`)[0] ?? `${squash(v.text)} 지우기`, '지우기');
+      await press('네, 지울게요');
+      await expectSoon(() => count() === before, '지웠는데 질문이 목록에 남아 있어요');
+      note('질문이 지워진 것 확인');
     },
   },
   {
