@@ -24,6 +24,31 @@ const roundTo = (date, minutes, round) =>
 const segments = Object.fromEntries(past.segments.map((line) => [line.seq, line]));
 const span = (seqs) => [segments[seqs[0]].start_ms, segments[seqs.at(-1)].end_ms];
 
+const CALCIUM = '80000000-0000-4000-8000-000000000001';
+let calciumTime = null;
+
+/**
+ * 약 시간 알림을 바로 볼 수 있게, 로그인하면 칼슘약을 1분쯤 뒤(30~90초)로 맞춘다.
+ * 오늘 이미 먹었다고 했거나 시간을 직접 고쳤으면 그대로 둔다.
+ */
+export async function setDoseSoon(query, now = new Date()) {
+  const time = timeOf(new Date(Math.round((now.getTime() + MINUTE) / MINUTE) * MINUTE));
+  const [moved] = await query(
+    `update public.medicines m set times = array[$2]
+     where m.id = $1 and m.times = array[$3] and not exists (
+       select 1 from public.medicine_intakes i where i.medicine_id = m.id and i.day = $4)
+     returning m.id`,
+    [CALCIUM, time, calciumTime, dayOf(now)],
+  );
+  if (!moved || time === calciumTime) return;
+  await query('update public.medicine_intakes set time = $2 where medicine_id = $1 and time = $3', [
+    CALCIUM,
+    time,
+    calciumTime,
+  ]);
+  calciumTime = time;
+}
+
 export async function seed(query, now = new Date()) {
   // 오늘 병원에 가는 날. 자정이 가까우면 내일이 된다.
   const today = roundTo(new Date(now.getTime() + 90 * MINUTE), 30, Math.ceil);
@@ -91,17 +116,18 @@ export async function seed(query, now = new Date()) {
   );
 
   // ───────────── 약 ─────────────
-  const due = roundTo(now, 10, Math.floor);
+  calciumTime = timeOf(new Date(now.getTime() + MINUTE));
   const medicines = [
-    ['암로디핀 5mg', '아침 식사 후 한 알', ['08:00']],
-    ['칼슘약', '식사와 함께 한 알', [timeOf(due)]],
-    ['유산균', '자기 전에 하나', ['21:00']],
+    [null, '암로디핀 5mg', '아침 식사 후 한 알', ['08:00']],
+    [CALCIUM, '칼슘약', '식사와 함께 한 알', [calciumTime]],
+    [null, '유산균', '자기 전에 하나', ['21:00']],
   ];
   const since = new Date(now.getTime() - 60 * DAY).toISOString();
-  for (const [name, memo, times] of medicines) {
+  for (const [id, name, memo, times] of medicines) {
     await query(
-      'insert into public.medicines (user_id, name, memo, times, created_at) values ($1, $2, $3, $4, $5)',
-      [SOONJA, name, memo, times, since],
+      `insert into public.medicines (id, user_id, name, memo, times, created_at)
+       values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6)`,
+      [id, SOONJA, name, memo, times, since],
     );
   }
   // 지난 2주 동안 먹었다고 표시한 것. 이틀은 빠뜨렸다.
@@ -116,8 +142,8 @@ export async function seed(query, now = new Date()) {
   // 오늘 이미 지난 약은 먹은 것으로 둔다.
   await query(
     `insert into public.medicine_intakes (medicine_id, day, time)
-     select id, $2, times[1] from public.medicines where user_id = $1 and times[1] < $3`,
-    [SOONJA, dayOf(now), timeOf(due)],
+     select id, $2, times[1] from public.medicines where user_id = $1 and id <> $4 and times[1] <= $3`,
+    [SOONJA, dayOf(now), timeOf(now), CALCIUM],
   );
 
   // ───────────── 가족 공지와 대화 ─────────────

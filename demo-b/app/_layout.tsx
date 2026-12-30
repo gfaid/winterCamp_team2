@@ -9,6 +9,7 @@ import { useNotificationSetup } from '@/features/notifications/useNotificationSe
 import { NETWORK_MESSAGE } from '@/lib/errorMessage';
 import { queryClient } from '@/lib/queryClient';
 import { Button, colors, ErrorState, fonts, Loading, PageHeader, Screen } from '@/ui';
+import { DoseReminder } from '@b/medicine/DoseReminder';
 import { SafetyAlert } from '@b/prescriptions/SafetyAlert';
 import { useProfile } from '@b/profile/profile';
 import { ProfileBar } from '@b/profile/ProfileBar';
@@ -94,7 +95,11 @@ function RootNavigator() {
           <Stack.Screen name="(auth)/signup" options={{ title: '가입하기' }} />
         </Stack.Protected>
       </Stack>
-      {status === 'ready' && !switching ? <SafetyAlert /> : null}
+      {status === 'ready' && !switching ? (
+        <SafetyAlert>
+          <DoseReminder />
+        </SafetyAlert>
+      ) : null}
       {switching ? (
         <View style={[StyleSheet.absoluteFill, styles.cover]}>
           <Loading />

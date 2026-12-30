@@ -4,7 +4,7 @@ import { checkPrescriptions } from './checkPrescriptions';
 import { actAs, allowed } from './profile';
 import { sendPushes } from './push';
 import schema from './schema.sql';
-import { PAST_AUDIO, seed } from './seed';
+import { PAST_AUDIO, seed, setDoseSoon } from './seed';
 
 let asCaller;
 let query;
@@ -91,4 +91,6 @@ const functions = {
 
 const allow = (claims, path, body) => allowed(query, claims, path, body);
 
-export default { prepare, storage, functions, allow };
+const onLogin = () => setDoseSoon(query);
+
+export default { prepare, storage, functions, allow, onLogin };

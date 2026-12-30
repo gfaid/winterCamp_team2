@@ -2,7 +2,7 @@
 import loadFunctions from 'demo:functions';
 
 import { asAdmin } from './db';
-import { allow, functions as extraFunctions, storage } from './extension';
+import { allow, functions as extraFunctions, onLogin, storage } from './extension';
 import { rest } from './rest';
 import { startVisit } from './sockets';
 
@@ -78,7 +78,9 @@ async function auth(method, url, headers, body) {
       'select id, email, created_at from auth.users where email = lower($1) and encrypted_password = $2',
       [body.email, `demo:${body.password}`],
     );
-    return user ? { status: 200, body: session(user) } : authError(400, 'invalid_credentials');
+    if (!user) return authError(400, 'invalid_credentials');
+    await onLogin();
+    return { status: 200, body: session(user) };
   }
   if (action === 'token') {
     const user = body.refresh_token === 'none' ? null : await userById(body.refresh_token);

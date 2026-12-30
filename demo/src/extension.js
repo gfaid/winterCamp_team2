@@ -7,6 +7,7 @@ import extension from 'demo:extension';
  *   저장소에 없는 서버 함수를 흉내 낸다.
  * - storage: { exists(path, claims), upload(path, blob), list(prefix), remove(paths) }
  *   저장소 파일을 흉내 낸다. 없으면 파일은 늘 없다.
+ * - onLogin(): 비밀번호로 로그인할 때마다 부른다.
  * - allow(claims, path, body): 요청을 받아도 되는지. 거짓이면 403으로 답한다.
  */
 export const {
@@ -14,4 +15,5 @@ export const {
   functions = {},
   storage = null,
   allow = () => true,
+  onLogin = async () => undefined,
 } = extension;

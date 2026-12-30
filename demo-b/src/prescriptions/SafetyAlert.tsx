@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { useSession } from '@/contracts';
 import { markRead } from '@/features/notifications/api';
@@ -8,7 +8,15 @@ import { AppText, Button, Sheet } from '@/ui';
 import { useSafetyAlert, type SafetyNotice } from './useSafetyAlert';
 import { checkVisit, usePrescriptions } from './usePrescriptions';
 
-function Alert({ notice, onLater }: { notice: SafetyNotice; onLater: () => void }) {
+function Alert({
+  notice,
+  onLater,
+  children,
+}: {
+  notice: SafetyNotice;
+  onLater: () => void;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const { userId } = useSession();
@@ -16,7 +24,8 @@ function Alert({ notice, onLater }: { notice: SafetyNotice; onLater: () => void 
   const result = data && checkVisit(data, notice.visitId);
   const findings = result?.findings.filter((finding) => finding.level === 'check') ?? [];
   // 그사이 처방을 고쳐 확인할 것이 없어졌으면 띄우지 않는다.
-  if (findings.length === 0) return null;
+  if (!data) return null;
+  if (findings.length === 0) return children;
   const path = `/records/${notice.visitId}`;
   return (
     <Sheet
@@ -58,14 +67,22 @@ function Alert({ notice, onLater }: { notice: SafetyNotice; onLater: () => void 
   );
 }
 
-/** 처방 자동 확인에서 확인할 것이 나오면 어느 화면에서든 띄운다. 진료를 녹음하는 동안에는 기다린다. */
-export function SafetyAlert() {
+/**
+ * 처방 자동 확인에서 확인할 것이 나오면 어느 화면에서든 띄운다. 진료를 녹음하는 동안에는 기다린다.
+ * 알림 창이 겹치지 않도록, 띄울 것이 없을 때만 children(약 시간 알림)을 보인다.
+ */
+export function SafetyAlert({ children }: { children: ReactNode }) {
   const { userId } = useSession();
   const notice = useSafetyAlert(userId);
   const pathname = usePathname();
   const [closed, setClosed] = useState<string[]>([]);
   // 피보호자 프로필에서 본 확인을 내 프로필로 돌아와 또 띄우지 않는다.
   const key = notice ? `${notice.visitId} ${notice.createdAt}` : '';
-  if (!notice || closed.includes(key) || pathname.startsWith('/visit/')) return null;
-  return <Alert notice={notice} onLater={() => setClosed([...closed, key])} />;
+  if (pathname.startsWith('/visit/')) return null;
+  if (!notice || closed.includes(key)) return children;
+  return (
+    <Alert notice={notice} onLater={() => setClosed([...closed, key])}>
+      {children}
+    </Alert>
+  );
 }

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { type Href, useIsFocused, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type Href, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getVisitContext, useSession, useWards } from '@/contracts';
@@ -8,7 +7,7 @@ import type { QuestionSource } from '@/contracts/types';
 import { homeKey, useHome } from '@/features/account/home';
 import { markRead, notificationsKey, useNotifications } from '@/features/notifications/api';
 import { errorMessage } from '@/lib/errorMessage';
-import { formatDate, today } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import {
   AppText,
@@ -36,10 +35,8 @@ import { type CalendarEvent, upcoming } from '@b/calendar/events';
 import { eventsKey, useEvents } from '@b/calendar/useEvents';
 import { distanceText, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
-import { DoseAlert } from '@b/medicine/DoseAlert';
 import { dueSlot, nextSlot } from '@b/medicine/doses';
 import { medicinesKey, useMedicines, useTakeDoses } from '@b/medicine/useMedicines';
-import { useSafetyAlert } from '@b/prescriptions/useSafetyAlert';
 import { openProfile, tabHref } from '@b/profile/profile';
 
 import { ScheduleCard } from './ScheduleCard';
@@ -55,10 +52,6 @@ const SHORTCUTS: { art: ArtName; tint: Tint; label: string; href: Href }[] = [
   { art: 'hospital', tint: 'blue', label: '병원·약국', href: '/my-hospitals' },
   { art: 'health', tint: 'mint', label: '내 건강', href: '/settings/health' },
 ];
-
-const SNOOZE_MS = 10 * 60_000;
-/** "10분 뒤 다시"를 누른 약 시간 → 다시 알릴 시각. 화면을 옮겨도 남아야 해서 밖에 둔다. */
-const snoozed = new Map<string, number>();
 
 function greeting(event: CalendarEvent | null): string {
   const when = event && distanceText(event.day);
@@ -142,7 +135,6 @@ function MedicineCard({ now, userId }: { now: Date; userId: string | null }) {
 
 export function HomeScreen() {
   const router = useRouter();
-  const focused = useIsFocused();
   const { userId, displayName } = useSession();
   const wards = useWards();
   const now = useNow();
@@ -152,15 +144,12 @@ export function HomeScreen() {
   useRefreshOnFocus(medicinesKey);
   const home = useHome(userId, wards);
   const events = useEvents(userId);
-  const medicines = useMedicines(userId);
-  const safety = useSafetyAlert(userId);
   const questions = useQuery({
     queryKey: [...homeKey, 'questions', userId],
     enabled: userId !== null,
     queryFn: async () => (await getVisitContext(userId!)).pendingQuestions.slice(0, 3),
   });
   const { data: notifications } = useNotifications();
-  const [, redraw] = useState(0);
 
   const openWard = async (ward: { userId: string; displayName: string }) => {
     if (await openProfile({ id: ward.userId, name: ward.displayName }))
@@ -171,22 +160,12 @@ export function HomeScreen() {
   const unread = (notifications ?? []).filter((item) => !item.read);
   const next = events.data ? (upcoming(events.data.events, now)[0] ?? null) : null;
 
-  const due = medicines.data ? dueSlot(medicines.data.slots, now) : null;
-  const dueKey = due && `${userId} ${today(now)} ${due.time}`;
-  const alerting =
-    focused && !safety && due && dueKey && (snoozed.get(dueKey) ?? 0) <= now.getTime();
-  const snooze = () => {
-    snoozed.set(dueKey!, Date.now() + SNOOZE_MS);
-    redraw((n) => n + 1);
-  };
-
   const data = home.data;
   return (
     <Screen
       safeTop
       hero={<Hero name={displayName} title={greeting(next)} unread={unread.length} />}
     >
-      {alerting ? <DoseAlert slot={due} onLater={snooze} onDone={() => undefined} /> : null}
       <ScheduleCard event={next} />
       <Section>
         <Pressable
