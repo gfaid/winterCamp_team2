@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데모B 테스트</title>
+<!-- node demo-test/build.mjs로 만든다. 직접 고치지 않는다. -->
+<style>
+  :root { color-scheme: light; --ink: #34302d; --muted: #6b625a; --line: #eadfd3; --main: #f28c38; --soft: #fff0df; --ok: #17683f; --bad: #ab2b21; --warn: #7d5200; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 470px; min-height: 100vh; }
+  .left { padding: 28px max(4vw, 16px) 64px; max-width: 860px; width: 100%; justify-self: end; }
+  .right { background: #ffe9d0; padding: 24px 16px; }
+  .stick { position: sticky; top: 24px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; }
+  h1 { margin: 0 0 4px; font-size: 32px; line-height: 1.2; }
+  h2 { margin: 32px 0 8px; font-size: 20px; }
+  p { margin: 0; } .muted { color: var(--muted); font-size: 15px; }
+  button { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { background: var(--soft); } button:disabled { opacity: .45; cursor: default; }
+  .main { background: var(--main); border-color: var(--main); } .main:hover { background: #e47c26; }
+  :focus-visible { outline: 3px solid #1b5fae; outline-offset: 2px; }
+  .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; padding: 12px 0; background: #fff; border-bottom: 1px solid var(--line); }
+  .sum { flex: 1 1 200px; font-weight: 700; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px 16px; }
+  label.field { display: block; font-size: 14px; font-weight: 700; }
+  .field input, .field select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 12px; border: 1.5px solid #b9aa9a; border-radius: 10px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+  .field small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  ul.tests { list-style: none; margin: 0; padding: 0; }
+  .tests > li { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .pick { display: grid; place-items: center; width: 44px; height: 44px; flex: none; } .pick input { width: 22px; height: 22px; accent-color: #c25e0c; }
+  .open { flex: 1; display: flex; flex-wrap: wrap; column-gap: 12px; align-items: baseline; text-align: left; border: 0; padding: 8px 0; }
+  .open:hover { background: none; text-decoration: underline; }
+  .state { flex: none; font-weight: 700; font-size: 15px; } .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); } .run { color: #a04a00; }
+  .body { padding: 4px 0 16px 56px; display: grid; gap: 12px; } .body[hidden] { display: none; }
+  .why { font-weight: 700; padding-left: 56px; } .why:empty { display: none; }
+  ol.log { margin: 0; padding: 12px 12px 12px 36px; background: #faf6f1; border-radius: 10px; font-size: 14px; } ol.log:empty { display: none; }
+  #phone { position: relative; width: 390px; max-width: 100%; height: min(800px, calc(100vh - 120px)); border-radius: 30px; overflow: hidden; background: #fff; box-shadow: 0 0 0 9px var(--ink); }
+  #phone iframe { width: 100%; height: 100%; border: 0; display: block; }
+  #ring { display: none; position: absolute; border: 4px solid #1b5fae; border-radius: 14px; pointer-events: none; }
+  #idle { position: absolute; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; } #idle[hidden] { display: none; }
+  @media (max-width: 1000px) {
+    .page { grid-template-columns: minmax(0, 1fr); } .right { order: -1; } .stick { position: static; }
+    #phone { height: 560px; } .body, .why { padding-left: 0; }
+    /* 실행과 멈추기는 어디로 내려도 늘 보인다. */
+    .bar { position: fixed; inset: auto 0 0; margin: 0; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); }
+    .bar button { padding: 8px 12px; } .left { padding-bottom: 140px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <main class="left">
+    <h1>데모B 테스트</h1>
+    <p class="muted">확인할 기능과 값을 정하고 실행하면, 데모를 대신 눌러 보고 결과를 알려 줘요. 기능마다 데모를 처음 상태로 새로 열어요.</p>
+    <div class="bar">
+      <button class="main" id="run">고른 것 실행</button>
+      <button id="stop" disabled>멈추기</button>
+      <button id="save" disabled>결과 저장</button>
+      <span class="sum" id="sum" role="status">아직 실행하지 않았어요</span>
+    </div>
+    <h2>공통 설정</h2>
+    <div class="fields" id="common"></div>
+    <h2>확인할 기능</h2>
+    <p class="muted">이름을 누르면 값을 바꿀 수 있어요.</p>
+    <p style="margin-top:8px"><button id="all">모두 고르기</button> <button id="none">모두 빼기</button> <button id="reset">값을 처음으로</button></p>
+    <ul class="tests" id="tests"></ul>
+    <h2>알아 두세요</h2>
+    <p class="muted">받아쓰기와 AI 답은 데모에 미리 준비된 예시예요. 실제 AI, 실제 마이크, 휴대폰 알림, 카카오맵, 녹음 소리는 확인하지 않아요. 지도는 그린 지도로 열고, 적은 값은 밖으로 보내지 않아요.</p>
+  </main>
+  <aside class="right">
+    <div class="stick">
+      <div id="phone"><div id="ring"></div><div id="idle"><p><b>여기에 데모B가 열려요</b></p><p class="muted">파란 테두리가 지금 누르는 곳이에요.</p></div></div>
+      <button id="fresh">직접 눌러 보기 (데모 새로 열기)</button>
+    </div>
+  </aside>
+</div>
+<script type="text/plain" id="demo-source"><!-- demo --></script>
+<script>
+{
+/* tests.js */
+
+// ───────────── 설정 화면 ─────────────
+const COMMON = [
+  f('email', '로그인할 사람', 'soonja@demo.caremate.test', { options: [
+    ['soonja@demo.caremate.test', '김순자 (환자)'], ['youngsu@demo.caremate.test', '김영수 (보호자)'],
+    ['mikyung@demo.caremate.test', '이미경 (보호자)'], ['haneul@demo.caremate.test', '김하늘 (자녀)'],
+    ['nobody@demo.caremate.test', '없는 계정'] ] }),
+  f('password', '비밀번호', 'test1234'),
+  f('delay', '누르는 속도', '400', { options: [['1000', '느리게 (보면서 확인)'], ['400', '보통'], ['50', '빠르게']] }),
+  f('timeout', '화면을 기다리는 시간(초)', 15, { type: 'number', min: 2, max: 120 }),
+];
+const KEY = 'demo-b-test';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* 저장을 막아 둔 창 */ }
+
+function control(group, field) {
+  const label = document.createElement('label');
+  label.className = 'field';
+  label.append(field.label);
+  const el = document.createElement(field.options ? 'select' : 'input');
+  el.id = `${group}-${field.id}`;
+  if (field.options) for (const [value, text] of field.options) el.add(new Option(text, value));
+  else {
+    el.type = field.type ?? 'text';
+    el.autocomplete = 'off';
+    if (field.type) { el.min = field.min; el.max = field.max; el.required = true; }
+  }
+  el.value = saved[el.id] ?? field.value;
+  if (field.options && el.selectedIndex < 0) el.value = field.value;
+  el.oninput = remember;
+  label.append(el);
+  if (field.hint) label.append(Object.assign(document.createElement('small'), { textContent: field.hint }));
+  return label;
+}
+const everyField = () => [['common', COMMON], ...TESTS.map((t) => [t.id, t.fields])].flatMap(([g, fields]) => fields.map((x) => [`${g}-${x.id}`, x]));
+function remember() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(everyField().map(([id]) => [id, $(id).value]))));
+  } catch { /* 저장을 막아 둔 창 */ }
+}
+const valuesOf = (group, fields) => Object.fromEntries(fields.map((x) => [x.id, $(`${group}-${x.id}`).value]));
+
+for (const field of COMMON) $('common').append(control('common', field));
+for (const test of TESTS) {
+  const li = document.createElement('li');
+  li.innerHTML = `<div class="head"><label class="pick"><input type="checkbox" checked id="pick-${test.id}" aria-label="${test.name} 고르기"></label>
+    <button class="open" id="open-${test.id}" aria-expanded="false"><span>${test.name}</span></button><span class="state muted" id="state-${test.id}">대기</span></div>
+    <p class="why" id="why-${test.id}"></p>
+    <div class="body" id="body-${test.id}" hidden><p class="muted">${test.about}</p><div class="fields"></div>
+    <div><button id="one-${test.id}">이것만 실행</button></div><ol class="log" id="log-${test.id}"></ol></div>`;
+  $('tests').append(li);
+  for (const field of test.fields) li.querySelector('.fields').append(control(test.id, field));
+  $(`open-${test.id}`).onclick = () => {
+    const body = $(`body-${test.id}`);
+    body.hidden = !body.hidden;
+    $(`open-${test.id}`).setAttribute('aria-expanded', String(!body.hidden));
+  };
+  $(`one-${test.id}`).onclick = () => runAll([test]);
+}
+
+// ───────────── 실행 ─────────────
+const STATES = { ok: ['ok', '성공'], bad: ['bad', '기대와 다름'], stuck: ['warn', '확인 못 함'], stopped: ['muted', '멈춤'], run: ['run', '실행 중'], wait: ['muted', '대기'] };
+const results = new Map();
+let busy = false;
+function mark(test, state, why = '') {
+  const [cls, text] = STATES[state];
+  Object.assign($(`state-${test.id}`), { className: `state ${cls}`, textContent: text });
+  Object.assign($(`why-${test.id}`), { className: `why ${cls}`, textContent: why });
+}
+function setBusy(on) {
+  busy = on;
+  for (const el of document.querySelectorAll('.left button, .left input, .left select, #fresh')) el.disabled = on && !el.classList.contains('open');
+  $('stop').disabled = !on;
+  $('save').disabled = on || results.size === 0;
+}
+function summary() {
+  const count = (state) => [...results.values()].filter((r) => r.state === state).length;
+  return `성공 ${count('ok')} · 기대와 다름 ${count('bad')} · 확인 못 함 ${count('stuck')}`;
+}
+async function runOne(test) {
+  const log = [];
+  $(`log-${test.id}`).textContent = '';
+  note = (text) => {
+    log.push(text);
+    $(`log-${test.id}`).append(Object.assign(document.createElement('li'), { textContent: text }));
+  };
+  mark(test, 'run');
+  const values = valuesOf(test.id, test.fields);
+  const began = Date.now();
+  let state = 'ok';
+  let why = '';
+  try {
+    await openDemo();
+    await test.run(values);
+    if (screenErrors.length) why = `결과는 맞아요. 다만 데모 안에서 오류 기록이 있었어요: ${screenErrors[0]}`;
+  } catch (error) {
+    why = error.message;
+    state = error instanceof Stopped ? 'stopped' : error instanceof Mismatch ? 'bad' : 'stuck';
+  }
+  $('ring').style.display = 'none';
+  mark(test, state, why);
+  results.set(test.id, { name: test.name, state, why, values, log, account: common.email, seconds: ((Date.now() - began) / 1000).toFixed(1) });
+}
+async function runAll(tests) {
+  if (busy) return;
+  const wrong = document.querySelector('.left input:invalid');
+  if (wrong) {
+    const body = wrong.closest('.body');
+    if (body) body.hidden = false;
+    wrong.reportValidity();
+    return;
+  }
+  if (!tests.length) { $('sum').textContent = '확인할 기능을 하나 이상 골라 주세요'; return; }
+  Object.assign(common, valuesOf('common', COMMON));
+  common.delay = Number(common.delay);
+  common.timeout = Number(common.timeout);
+  stopping = false;
+  results.clear();
+  for (const test of TESTS) { mark(test, 'wait'); $(`log-${test.id}`).textContent = ''; }
+  setBusy(true);
+  for (const [i, test] of tests.entries()) {
+    if (stopping) break;
+    $('sum').textContent = `${tests.length}개 중 ${i + 1}번째: ${test.name}`;
+    await runOne(test);
+  }
+  setBusy(false);
+  $('sum').textContent = `${stopping ? '멈춤. ' : ''}${summary()}`;
+}
+$('run').onclick = () => runAll(TESTS.filter((t) => $(`pick-${t.id}`).checked));
+$('stop').onclick = () => { stopping = true; $('stop').disabled = true; };
+$('all').onclick = () => TESTS.forEach((t) => { $(`pick-${t.id}`).checked = true; });
+$('none').onclick = () => TESTS.forEach((t) => { $(`pick-${t.id}`).checked = false; });
+$('reset').onclick = () => { for (const [id, field] of everyField()) $(id).value = field.value; remember(); };
+$('fresh').onclick = async () => {
+  note = () => {};
+  stopping = false;
+  common.timeout = 40;
+  setBusy(true);
+  try { await openDemo(); } catch (error) { $('sum').textContent = error.message; }
+  setBusy(false);
+};
+$('save').onclick = () => {
+  const lines = [`데모B 테스트 결과 (${new Date().toLocaleString('ko-KR')})`, summary(), ''];
+  for (const r of results.values()) {
+    lines.push(`[${STATES[r.state][1]}] ${r.name} (${r.seconds}초)`, `  계정: ${r.account}`);
+    if (r.why) lines.push(`  이유: ${r.why}`);
+    lines.push(`  설정: ${JSON.stringify(r.values)}`, ...r.log.map((x) => `  - ${x}`), '');
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
+  link.download = 'demo-b-test-result.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+};
+}
+</script>
+</body>
+</html>
