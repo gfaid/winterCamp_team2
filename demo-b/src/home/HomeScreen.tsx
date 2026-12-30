@@ -40,6 +40,7 @@ import { DoseAlert } from '@b/medicine/DoseAlert';
 import { dueSlot, nextSlot } from '@b/medicine/doses';
 import { medicinesKey, useMedicines, useTakeDoses } from '@b/medicine/useMedicines';
 import { useSafetyAlert } from '@b/prescriptions/useSafetyAlert';
+import { openProfile, tabHref } from '@b/profile/profile';
 
 import { ScheduleCard } from './ScheduleCard';
 
@@ -161,6 +162,10 @@ export function HomeScreen() {
   const { data: notifications } = useNotifications();
   const [, redraw] = useState(0);
 
+  const openWard = async (ward: { userId: string; displayName: string }) => {
+    if (await openProfile({ id: ward.userId, name: ward.displayName }))
+      router.push('/ward/my-records');
+  };
   const openRecord = (visitId: string) =>
     router.push({ pathname: '/records/[visitId]', params: { visitId } });
   const unread = (notifications ?? []).filter((item) => !item.read);
@@ -187,7 +192,7 @@ export function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="병원이나 약국 찾기"
-          onPress={() => router.push('/my-hospitals')}
+          onPress={() => router.push(tabHref('/my-hospitals'))}
           style={styles.search}
         >
           <Icon name="search" color={colors.primary} strokeWidth={2.4} />
@@ -199,7 +204,7 @@ export function HomeScreen() {
               key={label}
               accessibilityRole="button"
               accessibilityLabel={label}
-              onPress={() => router.push(href)}
+              onPress={() => router.push(tabHref(href))}
               style={styles.shortcut}
             >
               <ArtTile name={art} tint={tint} size={60} />
@@ -285,7 +290,7 @@ export function HomeScreen() {
                 variant="link"
                 label="모두 보기"
                 accessibilityLabel="진료 기록 모두 보기"
-                onPress={() => router.push('/my-records')}
+                onPress={() => router.push(tabHref('/my-records'))}
               />
             }
           >
@@ -323,15 +328,7 @@ export function HomeScreen() {
                     ward.latest ? ward.latest.firstSentence : '아직 볼 수 있는 진료 기록이 없어요.'
                   }
                   accessibilityLabel={`${ward.displayName}님의 진료 기록 보기`}
-                  onPress={
-                    ward.latest
-                      ? () =>
-                          router.push({
-                            pathname: '/records',
-                            params: { patientId: ward.userId },
-                          })
-                      : undefined
-                  }
+                  onPress={ward.latest ? () => void openWard(ward) : undefined}
                 />
               ))}
             </Section>

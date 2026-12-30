@@ -1,10 +1,13 @@
-// 데모B가 브라우저 안 서버에 더하는 것: 새 표, 가상 녹음 파일, 처방 자동 확인, "기록에 물어보기"의 예시 답
+// 데모B가 브라우저 안 서버에 더하는 것: 새 표, 가상 녹음 파일, 처방 자동 확인, 푸시, 피보호자 프로필, "기록에 물어보기"의 예시 답
 import { answerFromRecords } from './askRecords';
 import { checkPrescriptions } from './checkPrescriptions';
+import { actAs, allowed } from './profile';
+import { sendPushes } from './push';
 import schema from './schema.sql';
 import { PAST_AUDIO, seed } from './seed';
 
 let asCaller;
+let query;
 const files = new Map();
 
 const blobOf = (dataUrl) => {
@@ -35,11 +38,12 @@ function playFromStorage() {
 const put = (path, blob) => files.set(path, { url: URL.createObjectURL(blob) });
 
 async function prepare(database) {
-  asCaller = database.asCaller;
+  ({ asCaller, query } = database);
   await database.exec(schema);
   await seed(database.query);
   // 처음부터 있던 진료는 알리지 않고, 이제부터 등록되는 진료를 확인한다.
   await checkPrescriptions(database);
+  await sendPushes(database);
   put(PAST_AUDIO, blobOf(globalThis.__demoFiles.past));
   playFromStorage();
 }
@@ -64,6 +68,7 @@ const storage = {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const functions = {
+  'act-as': (body, claims, { sessionFor }) => actAs(query, body, claims, sessionFor),
   /** 실제 앱이라면 같은 기록을 Claude에 보내 답을 받는다. 데모는 기록에서 맞는 문장을 찾아 준다. */
   'ask-records': async ({ patientId, visitId, question }, claims) => {
     await wait(900);
@@ -84,4 +89,6 @@ const functions = {
   },
 };
 
-export default { prepare, storage, functions };
+const allow = (claims, path, body) => allowed(query, claims, path, body);
+
+export default { prepare, storage, functions, allow };

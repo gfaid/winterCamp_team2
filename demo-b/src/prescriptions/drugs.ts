@@ -1,7 +1,7 @@
 // 데모가 아는 성분과 함께 먹을 때 확인할 규칙의 예시. 전체 목록이 아니다.
 // 근거: 각 성분의 미국 FDA 허가 설명서 "Drug Interactions" 항목 (losartan 7.1·7.3, clopidogrel 7.4,
 // simvastatin 2.5·7.1, levothyroxine 7.1, ibuprofen·celecoxib 경고문).
-// 실제 서비스에서는 식품의약품안전처의 의약품안전사용서비스(DUR) 정보로 바꿔야 한다.
+// 식품의약품안전처 DUR 고시(dur.ts)에 없는 "주의해서 함께 먹는 약"을 보여 주려고 함께 쓴다.
 // 브라우저 안 서버(server/checkPrescriptions.js)도 함께 쓰므로 다른 파일을 가져오지 않는다.
 
 export type DrugClass =

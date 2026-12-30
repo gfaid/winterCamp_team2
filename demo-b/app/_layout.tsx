@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
 import { signOut } from '@/features/account/auth';
 import { useAccountStatus } from '@/features/account/session';
@@ -9,6 +10,9 @@ import { NETWORK_MESSAGE } from '@/lib/errorMessage';
 import { queryClient } from '@/lib/queryClient';
 import { Button, colors, ErrorState, fonts, Loading, PageHeader, Screen } from '@/ui';
 import { SafetyAlert } from '@b/prescriptions/SafetyAlert';
+import { useProfile } from '@b/profile/profile';
+import { ProfileBar } from '@b/profile/ProfileBar';
+import { PhonePushes } from '@b/push/PhonePushes';
 
 const TITLES: Record<string, { title: string; subtitle?: string }> = {
   'hospitals/index': { title: '병원과 도착 알림' },
@@ -25,9 +29,7 @@ const TITLES: Record<string, { title: string; subtitle?: string }> = {
   'family/talk': { title: '가족 대화', subtitle: '가족 플랜에 있는 모두가 봐요' },
   'family/plan': { title: '가족 플랜' },
   'family/pricing': { title: '요금제' },
-  'family/share/[linkId]': { title: '공유 설정' },
-  'family/connect/[userId]': { title: '가족 연결하기' },
-  'family/link/[linkId]': { title: '가족 연결 요청' },
+  'family/guardians': { title: '가족 보호자' },
   'settings/index': { title: '내 정보' },
   'settings/notifications': { title: '알림' },
   'settings/health': { title: '내 건강 정보' },
@@ -36,10 +38,13 @@ const TITLES: Record<string, { title: string; subtitle?: string }> = {
 
 function RootNavigator() {
   const { status, userId, retry } = useAccountStatus();
+  const { switching } = useProfile();
   useNotificationSetup(userId, status === 'ready');
+  // 프로필을 바꾸는 동안에는 쌓인 화면을 그대로 두고 덮기만 한다.
+  const ready = status === 'ready' || switching;
 
-  if (status === 'loading') return <Loading />;
-  if (status === 'error') {
+  if (status === 'loading' && !switching) return <Loading />;
+  if (status === 'error' && !switching) {
     return (
       <Screen
         safeTop
@@ -56,7 +61,8 @@ function RootNavigator() {
     );
   }
   return (
-    <>
+    <View style={styles.fill}>
+      <ProfileBar />
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: colors.background },
@@ -72,24 +78,36 @@ function RootNavigator() {
           ),
         }}
       >
-        <Stack.Protected guard={status === 'ready'}>
+        <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="ward" options={{ headerShown: false }} />
           {Object.entries(TITLES).map(([name, { title }]) => (
             <Stack.Screen key={name} name={name} options={{ title }} />
           ))}
         </Stack.Protected>
-        <Stack.Protected guard={status === 'onboarding'}>
+        <Stack.Protected guard={!ready && status === 'onboarding'}>
           <Stack.Screen name="(auth)/onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={status === 'signedOut'}>
+        <Stack.Protected guard={!ready && status === 'signedOut'}>
           <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)/signup" options={{ title: '가입하기' }} />
         </Stack.Protected>
       </Stack>
-      {status === 'ready' ? <SafetyAlert /> : null}
-    </>
+      {status === 'ready' && !switching ? <SafetyAlert /> : null}
+      <PhonePushes />
+      {switching ? (
+        <View style={[StyleSheet.absoluteFill, styles.cover]}>
+          <Loading />
+        </View>
+      ) : null}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  cover: { backgroundColor: colors.background },
+});
 
 declare global {
   /** 데모 페이지가 넣어 준 글꼴 (demo/src/main.js) */

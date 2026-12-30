@@ -30,6 +30,12 @@ export async function seed(query, now = new Date()) {
   const test = new Date(now.getTime() + 9 * DAY);
   test.setHours(10, 0, 0, 0);
 
+  // 김영수와 이미경이 보호자이고, 김순자와 김하늘이 피보호자다.
+  await query('update public.subscription_members set guardian = true where user_id in ($1, $2)', [
+    YOUNGSU,
+    MIKYUNG,
+  ]);
+
   // ───────────── 녹음이 있는 지난 진료 ─────────────
   await query(
     `update public.visits set consent = 'granted', consent_at = started_at, audio_path = $2,

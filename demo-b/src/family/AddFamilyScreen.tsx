@@ -2,23 +2,13 @@ import { useRouter } from 'expo-router';
 import { Share as ShareSheet } from 'react-native';
 
 import { useSession } from '@/contracts';
-import { useFamilyAction, useLinks, usePlan } from '@/features/family/api';
-import { openRoles } from '@/features/family/links';
+import { useFamilyAction, usePlan } from '@/features/family/api';
 import { errorMessage, unwrap } from '@/lib/errorMessage';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import { supabase } from '@/lib/supabase';
-import {
-  AppText,
-  Art,
-  Button,
-  Card,
-  ErrorState,
-  Loading,
-  Notice,
-  Row,
-  Screen,
-  Section,
-} from '@/ui';
+import { AppText, Button, Card, ErrorState, Loading, Notice, Screen, Section } from '@/ui';
+
+import { AccessNotice } from './guardians';
 
 /** 새 가족 초대. 플랜을 만든 사람만 코드를 만들 수 있다. */
 function Invite() {
@@ -30,9 +20,8 @@ function Invite() {
   const code = invite.data;
   return (
     <>
-      <AppText tone="muted">
-        가족이 앱에 가입한 뒤 이 코드를 적으면 같은 플랜에 들어와요. 그다음 연결할 수 있어요.
-      </AppText>
+      <AppText tone="muted">가족이 앱에 가입한 뒤 이 코드를 적으면 같은 플랜에 들어와요.</AppText>
+      <AccessNotice />
       {code ? (
         <Card tone="soft">
           <AppText>24시간 동안 한 사람만 쓸 수 있어요</AppText>
@@ -64,27 +53,25 @@ function Invite() {
   );
 }
 
-/** 가족 추가: 같은 플랜의 가족과 연결하거나, 새 가족을 초대한다. */
+/** 가족 추가: 새 가족을 초대한다. */
 export function AddFamilyScreen() {
   const router = useRouter();
   const { userId } = useSession();
   useRefreshOnFocus(['family']);
   const plan = usePlan();
-  const links = useLinks();
 
-  const error = plan.error ?? links.error;
-  if (error && (plan.data === undefined || !links.data)) {
+  const error = plan.error;
+  if (error && plan.data === undefined) {
     return (
       <ErrorState
         message={errorMessage(error)}
         onRetry={() => {
           void plan.refetch();
-          void links.refetch();
         }}
       />
     );
   }
-  if (plan.data === undefined || !links.data || !userId) return <Loading />;
+  if (plan.data === undefined || !userId) return <Loading />;
 
   if (!plan.data) {
     return (
@@ -103,34 +90,9 @@ export function AddFamilyScreen() {
   }
 
   const { members, maxMembers, ownerId } = plan.data;
-  const open = members.filter(
-    (member) => member.userId !== userId && openRoles(links.data, userId, member.userId).length > 0,
-  );
   const owner = members.find((member) => member.userId === ownerId);
   return (
     <Screen>
-      {members.length > 1 ? (
-        <Section flush title="같은 플랜의 가족과 연결하기">
-          {open.length === 0 ? (
-            <Row title="모두 연결했어요" caption="새 가족은 아래에서 초대해 주세요" />
-          ) : null}
-          {open.map((member) => (
-            <Row
-              key={member.userId}
-              left={<Art name="person" size={48} />}
-              title={member.name}
-              caption="누르면 보여 줄 내용을 고르고 연결해요"
-              accessibilityLabel={`${member.name}님과 가족 연결하기`}
-              onPress={() =>
-                router.push({
-                  pathname: '/family/connect/[userId]',
-                  params: { userId: member.userId },
-                })
-              }
-            />
-          ))}
-        </Section>
-      ) : null}
       <Section title="새 가족 초대하기">
         {ownerId !== userId ? (
           <AppText>

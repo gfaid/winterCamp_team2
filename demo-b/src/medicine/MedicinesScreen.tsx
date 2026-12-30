@@ -20,7 +20,7 @@ import {
   Screen,
   Section,
 } from '@/ui';
-import { PersonPicker, usePerson } from '@b/family/PersonPicker';
+import { usePerson } from '@b/family/usePerson';
 import { dayText, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
 
@@ -32,7 +32,7 @@ import { medicinesKey, useMedicines, useTakeDoses } from './useMedicines';
 export function MedicinesScreen({ patientId }: { patientId?: string }) {
   const router = useRouter();
   const now = useNow();
-  const person = usePerson('summary', patientId);
+  const person = usePerson(patientId);
   useRefreshOnFocus(medicinesKey);
   const { data, error, refetch } = useMedicines(person.id);
   const take = useTakeDoses();
@@ -57,7 +57,6 @@ export function MedicinesScreen({ patientId }: { patientId?: string }) {
           onClose={() => setEditing(null)}
         />
       ) : null}
-      <PersonPicker label="누구의 약인가요?" person={person} />
       {doses.length === 0 ? (
         <Section>
           <EmptyState

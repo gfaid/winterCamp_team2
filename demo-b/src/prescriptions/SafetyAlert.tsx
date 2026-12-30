@@ -64,6 +64,8 @@ export function SafetyAlert() {
   const notice = useSafetyAlert(userId);
   const pathname = usePathname();
   const [closed, setClosed] = useState<string[]>([]);
-  if (!notice || closed.includes(notice.id) || pathname.startsWith('/visit/')) return null;
-  return <Alert notice={notice} onLater={() => setClosed([...closed, notice.id])} />;
+  // 피보호자 프로필에서 본 확인을 내 프로필로 돌아와 또 띄우지 않는다.
+  const key = notice ? `${notice.visitId} ${notice.createdAt}` : '';
+  if (!notice || closed.includes(key) || pathname.startsWith('/visit/')) return null;
+  return <Alert notice={notice} onLater={() => setClosed([...closed, key])} />;
 }

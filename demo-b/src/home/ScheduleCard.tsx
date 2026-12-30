@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { startVisitManually } from '@/contracts';
 import { AppText, ArtTile, Button, Notice, Section } from '@/ui';
+import { tabHref } from '@b/profile/profile';
 import type { CalendarEvent } from '@b/calendar/events';
 import { clock, dayText, distanceText, timeText } from '@b/lib/time';
 
@@ -84,7 +85,9 @@ export function ScheduleCard({ event }: { event: CalendarEvent | null }) {
             icon="pin"
             variant="secondary"
             onPress={() =>
-              router.push(event.hospitalId ? `/hospitals/h-${event.hospitalId}` : '/my-hospitals')
+              router.push(
+                event.hospitalId ? `/hospitals/h-${event.hospitalId}` : tabHref('/my-hospitals'),
+              )
             }
           />
         ) : null}

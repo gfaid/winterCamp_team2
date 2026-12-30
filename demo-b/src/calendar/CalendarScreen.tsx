@@ -25,7 +25,7 @@ import {
   Segments,
   Sheet,
 } from '@/ui';
-import { PersonPicker, usePerson } from '@b/family/PersonPicker';
+import { usePerson } from '@b/family/usePerson';
 import { clock, dayStart, dayText, distanceText, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
 
@@ -117,7 +117,7 @@ export function CalendarScreen() {
   const router = useRouter();
   const now = useNow();
   useRefreshOnFocus(eventsKey);
-  const person = usePerson('summary');
+  const person = usePerson();
   const { data, error, refetch } = useEvents(person.id);
   const [view, setView] = useState<View_>('month');
   const [day, setDay] = useState(() => today());
@@ -152,7 +152,6 @@ export function CalendarScreen() {
         />
       ) : null}
       {opened ? <EventSheet event={opened} onClose={() => setOpened(null)} /> : null}
-      <PersonPicker label="누구의 일정인가요?" person={person} />
       <Section>
         <View style={styles.month}>
           <Pressable

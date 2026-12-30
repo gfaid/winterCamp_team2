@@ -60,7 +60,7 @@ async function check(query, visitId) {
        jsonb_build_object('path', '/records/' || $3::text)
      from (select $1::uuid as id union
            select guardian_id from public.family_links
-           where ward_id = $1 and status = 'accepted' and share_summary) r`,
+           where ward_id = $1 and status = 'accepted') r`,
     [visit.patient_id, visit.name, visitId],
   );
 }
