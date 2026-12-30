@@ -31,7 +31,20 @@ const visible = (el) =>
   !el.closest('[aria-hidden="true"], [inert]') &&
   frame.contentWindow.getComputedStyle(el).visibility !== 'hidden';
 const nameOf = (el) => squash(el.getAttribute('aria-label') ?? el.textContent);
-const dialog = () => [...doc().querySelectorAll('[role="dialog"]')].filter(visible).at(-1);
+const DOSE_ALERT = '약 드실 시간이에요';
+const dialogs = () => [...doc().querySelectorAll('[role="dialog"]')].filter(visible);
+const isDose = (el) => el.getAttribute('aria-label') === DOSE_ALERT;
+/** 지금 열린 창. 언제든 끼어드는 약 알림은 빼고 본다. */
+const dialog = () => dialogs().filter((el) => !isDose(el)).at(-1);
+/** 약 알림이 떠 있으면 "10분 뒤 다시"를 눌러 닫는다. */
+function closeDoseAlert() {
+  const alert = frame?.contentDocument && dialogs().find(isDose);
+  const later = alert && controls('10분 뒤 다시', alert)[0];
+  if (!later) return false;
+  note('약 알림 창이 떠서 "10분 뒤 다시"를 눌러 닫음');
+  later.click();
+  return true;
+}
 const area = () => dialog() ?? doc();
 const matches = (value, want) => (want instanceof RegExp ? want.test(value) : value === want);
 
@@ -53,20 +66,13 @@ const isOff = (el) => el.disabled || el.getAttribute('aria-disabled') === 'true'
 async function until(check, message, seconds = common.timeout) {
   const end = Date.now() + seconds * 1000;
   for (;;) {
+    if (closeDoseAlert()) await pause(300);
     const found = check();
     if (found && !(Array.isArray(found) && !found.length)) return found;
     if (Date.now() > end) throw new Stuck(`${message} (${seconds}초 기다림)`);
     await pause(80);
   }
 }
-/** 약 알림 창은 언제든 뜰 수 있다. 다른 것을 누르려 할 때 가리고 있으면 닫는다. */
-async function closeDoseAlert() {
-  if (dialog()?.getAttribute('aria-label') !== '약 드실 시간이에요') return;
-  note('약 알림 창이 떠서 "10분 뒤 다시"를 눌러 닫음');
-  controls('10분 뒤 다시')[0]?.click();
-  await pause(300);
-}
-
 // ───────────── 누르고 적기 ─────────────
 /** 데모 안에서만 움직인다. scrollIntoView는 바깥 테스트 화면까지 움직인다. */
 function bring(el) {
@@ -93,8 +99,8 @@ async function find(want, shown = show(want)) {
   return until(() => controls(want)[0], `"${shown}" 버튼을 찾지 못했어요`);
 }
 async function press(want, shown = show(want)) {
-  await closeDoseAlert();
-  const el = want.nodeType ? want : await find(want, shown);
+  const again = () => (want.nodeType ? want : typeof want === 'function' ? want() : controls(want)[0]);
+  let el = await until(again, `"${shown}" 버튼을 찾지 못했어요`);
   if (isOff(el)) throw new Stuck(`"${shown}" 버튼이 꺼져 있어 누를 수 없어요`);
   note(`"${shown}" 누름`);
   await point(el);
@@ -105,7 +111,10 @@ async function press(want, shown = show(want)) {
     return !el.isConnected || !top || !(el.contains(top) || top.contains(el));
   };
   for (let i = 0; i < 20 && covered(); i += 1) {
+    closeDoseAlert();
     await pause(100);
+    // 화면이 새로 그려졌으면 새 버튼을 찾는다.
+    if (!el.isConnected) el = again() ?? el;
     if (el.isConnected) bring(el);
   }
   if (covered()) throw new Stuck(`"${shown}" 버튼이 다른 것에 가려 누를 수 없어요`);
@@ -113,7 +122,6 @@ async function press(want, shown = show(want)) {
   await pause(150);
 }
 async function type(label, value) {
-  await closeDoseAlert();
   const el = await until(() => inputs(label)[0], `"${label}" 입력칸을 찾지 못했어요`);
   // 글자 수 제한은 사람이 칠 때와 같게 지킨다.
   const text = el.maxLength >= 0 ? value.slice(0, el.maxLength) : value;
@@ -130,8 +138,7 @@ async function type(label, value) {
 const tabOf = (name) => controls(name).find((el) => el.getAttribute('role') === 'tab');
 /** 탭을 누르고 정말 그 탭으로 갔는지 본다. */
 async function tab(name) {
-  await closeDoseAlert();
-  await press(await until(() => tabOf(name), `"${name}" 탭을 찾지 못했어요`), name);
+  await press(() => tabOf(name), name);
   await until(() => tabOf(name)?.getAttribute('aria-selected') === 'true', `"${name}" 탭을 눌렀는데 화면이 바뀌지 않았어요`);
 }
 /** 제목 아래의 흰 구역 하나. 같은 화면의 다른 구역과 섞어 보지 않는다. */
@@ -223,7 +230,6 @@ async function login() {
   if (!inside()) throw new Stuck('로그인이 안 돼서 이 기능을 확인하지 못했어요. 공통 설정의 계정과 비밀번호를 봐 주세요');
   await until(() => greeting(), '홈 화면이 다 나오지 않았어요');
   await pause(400);
-  await closeDoseAlert();
 }
 
 // ───────────── 테스트 ─────────────
@@ -250,16 +256,18 @@ function judgeList(v, rows, before, filtering) {
   if (want) note(`결과에 "${want}" 있음 확인`);
   if (avoid) note(`결과에 "${avoid}" 없음 확인`);
 }
-/** 보호자로 로그인했을 때 돌보는 사람을 고른다. */
-async function pickPerson(who) {
+/** 보호자로 로그인했을 때 돌보는 사람의 프로필로 들어간다. 그 뒤로는 그 사람의 화면이다. */
+async function openProfile(who) {
   const name = squash(who).replace(/님$/, '');
-  if (name) await press(`${name}님`);
+  if (!name) return;
+  await tab('가족');
+  await press(`${name}님 프로필 열기`);
+  await until(() => controls('내 프로필로').length && seen(`${name}님, 안녕하세요`), `${name}님 프로필이 열리지 않았어요`);
 }
 async function openPrescriptions(who) {
   await login();
+  await openProfile(who);
   await tab('기록');
-  // 보호자 본인은 기록이 없어 메뉴가 안 보일 수 있으니, 기록 화면에서 사람을 먼저 고른다.
-  await pickPerson(who);
   await press(/^처방 내역과 함께 먹는 약 확인/, '처방 내역과 함께 먹는 약 확인');
   await find('진료를 2개 이상 골라 주세요');
   await until(() => section(/^진료마다 받은 약 \d+$/) || seen('받은 약이 없어요'), '처방 내역이 나오지 않았어요');
@@ -617,13 +625,9 @@ const TESTS = [
       await expectSoon(() => seen('물어볼 질문에 담았어요'), '질문으로 담기지 않았어요');
       await press('닫기');
       await until(() => !dialog(), '결과 창이 닫히지 않았어요');
-      await press('뒤로');
-      await until(() => inputs('병원, 증상, 약 이름').length && !controls(/^고른 진료 /).length, '기록 화면으로 돌아가지 않았어요');
-      await pause(300);
       await tab('홈');
       await press('질문');
       await until(() => section(/^물어볼 질문 \d+$/), '질문 화면이 열리지 않았어요');
-      await pickPerson(v.who);
       await expectSoon(() => squash(section(/^물어볼 질문 \d+$/)?.textContent).includes(question), `질문 목록에 없어요: ${question}`);
       note(`질문 목록에서 "${question}" 확인`);
     },
@@ -689,3 +693,158 @@ const TESTS = [
 function escape(text) {
   return squash(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+// ───────────── 설정 화면 ─────────────
+const COMMON = [
+  f('email', '로그인할 사람', 'soonja@demo.caremate.test', { options: [
+    ['soonja@demo.caremate.test', '김순자 (환자)'], ['youngsu@demo.caremate.test', '김영수 (보호자)'],
+    ['mikyung@demo.caremate.test', '이미경 (보호자)'], ['haneul@demo.caremate.test', '김하늘 (자녀)'],
+    ['nobody@demo.caremate.test', '없는 계정'] ] }),
+  f('password', '비밀번호', 'test1234'),
+  f('delay', '누르는 속도', '400', { options: [['1000', '느리게 (보면서 확인)'], ['400', '보통'], ['50', '빠르게']] }),
+  f('timeout', '화면을 기다리는 시간(초)', 15, { type: 'number', min: 2, max: 120 }),
+];
+const KEY = 'demo-b-test';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* 저장을 막아 둔 창 */ }
+
+function control(group, field) {
+  const label = document.createElement('label');
+  label.className = 'field';
+  label.append(field.label);
+  const el = document.createElement(field.options ? 'select' : 'input');
+  el.id = `${group}-${field.id}`;
+  if (field.options) for (const [value, text] of field.options) el.add(new Option(text, value));
+  else {
+    el.type = field.type ?? 'text';
+    el.autocomplete = 'off';
+    if (field.type) { el.min = field.min; el.max = field.max; el.required = true; }
+  }
+  el.value = saved[el.id] ?? field.value;
+  if (field.options && el.selectedIndex < 0) el.value = field.value;
+  el.oninput = remember;
+  label.append(el);
+  if (field.hint) label.append(Object.assign(document.createElement('small'), { textContent: field.hint }));
+  return label;
+}
+const everyField = () => [['common', COMMON], ...TESTS.map((t) => [t.id, t.fields])].flatMap(([g, fields]) => fields.map((x) => [`${g}-${x.id}`, x]));
+function remember() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(everyField().map(([id]) => [id, $(id).value]))));
+  } catch { /* 저장을 막아 둔 창 */ }
+}
+const valuesOf = (group, fields) => Object.fromEntries(fields.map((x) => [x.id, $(`${group}-${x.id}`).value]));
+
+for (const field of COMMON) $('common').append(control('common', field));
+for (const test of TESTS) {
+  const li = document.createElement('li');
+  li.innerHTML = `<div class="head"><label class="pick"><input type="checkbox" checked id="pick-${test.id}" aria-label="${test.name} 고르기"></label>
+    <button class="open" id="open-${test.id}" aria-expanded="false"><span>${test.name}</span></button><span class="state muted" id="state-${test.id}">대기</span></div>
+    <p class="why" id="why-${test.id}"></p>
+    <div class="body" id="body-${test.id}" hidden><p class="muted">${test.about}</p><div class="fields"></div>
+    <div><button id="one-${test.id}">이것만 실행</button></div><ol class="log" id="log-${test.id}"></ol></div>`;
+  $('tests').append(li);
+  for (const field of test.fields) li.querySelector('.fields').append(control(test.id, field));
+  $(`open-${test.id}`).onclick = () => {
+    const body = $(`body-${test.id}`);
+    body.hidden = !body.hidden;
+    $(`open-${test.id}`).setAttribute('aria-expanded', String(!body.hidden));
+  };
+  $(`one-${test.id}`).onclick = () => runAll([test]);
+}
+
+// ───────────── 실행 ─────────────
+const STATES = { ok: ['ok', '성공'], bad: ['bad', '기대와 다름'], stuck: ['warn', '확인 못 함'], stopped: ['muted', '멈춤'], run: ['run', '실행 중'], wait: ['muted', '대기'] };
+const results = new Map();
+let busy = false;
+function mark(test, state, why = '') {
+  const [cls, text] = STATES[state];
+  Object.assign($(`state-${test.id}`), { className: `state ${cls}`, textContent: text });
+  Object.assign($(`why-${test.id}`), { className: `why ${cls}`, textContent: why });
+}
+function setBusy(on) {
+  busy = on;
+  for (const el of document.querySelectorAll('.left button, .left input, .left select, #fresh')) el.disabled = on && !el.classList.contains('open');
+  $('stop').disabled = !on;
+  $('save').disabled = on || results.size === 0;
+}
+function summary() {
+  const count = (state) => [...results.values()].filter((r) => r.state === state).length;
+  return `성공 ${count('ok')} · 기대와 다름 ${count('bad')} · 확인 못 함 ${count('stuck')}`;
+}
+async function runOne(test) {
+  const log = [];
+  $(`log-${test.id}`).textContent = '';
+  note = (text) => {
+    log.push(text);
+    $(`log-${test.id}`).append(Object.assign(document.createElement('li'), { textContent: text }));
+  };
+  mark(test, 'run');
+  const values = valuesOf(test.id, test.fields);
+  const began = Date.now();
+  let state = 'ok';
+  let why = '';
+  try {
+    await openDemo();
+    await test.run(values);
+    if (screenErrors.length) why = `결과는 맞아요. 다만 데모 안에서 오류 기록이 있었어요: ${screenErrors[0]}`;
+  } catch (error) {
+    why = error.message;
+    state = error instanceof Stopped ? 'stopped' : error instanceof Mismatch ? 'bad' : 'stuck';
+  }
+  $('ring').style.display = 'none';
+  mark(test, state, why);
+  results.set(test.id, { name: test.name, state, why, values, log, account: common.email, seconds: ((Date.now() - began) / 1000).toFixed(1) });
+}
+async function runAll(tests) {
+  if (busy) return;
+  const wrong = document.querySelector('.left input:invalid');
+  if (wrong) {
+    const body = wrong.closest('.body');
+    if (body) body.hidden = false;
+    wrong.reportValidity();
+    return;
+  }
+  if (!tests.length) { $('sum').textContent = '확인할 기능을 하나 이상 골라 주세요'; return; }
+  Object.assign(common, valuesOf('common', COMMON));
+  common.delay = Number(common.delay);
+  common.timeout = Number(common.timeout);
+  stopping = false;
+  results.clear();
+  for (const test of TESTS) { mark(test, 'wait'); $(`log-${test.id}`).textContent = ''; }
+  setBusy(true);
+  for (const [i, test] of tests.entries()) {
+    if (stopping) break;
+    $('sum').textContent = `${tests.length}개 중 ${i + 1}번째: ${test.name}`;
+    await runOne(test);
+  }
+  setBusy(false);
+  $('sum').textContent = `${stopping ? '멈춤. ' : ''}${summary()}`;
+}
+$('run').onclick = () => runAll(TESTS.filter((t) => $(`pick-${t.id}`).checked));
+$('stop').onclick = () => { stopping = true; $('stop').disabled = true; };
+$('all').onclick = () => TESTS.forEach((t) => { $(`pick-${t.id}`).checked = true; });
+$('none').onclick = () => TESTS.forEach((t) => { $(`pick-${t.id}`).checked = false; });
+$('reset').onclick = () => { for (const [id, field] of everyField()) $(id).value = field.value; remember(); };
+$('fresh').onclick = async () => {
+  note = () => {};
+  stopping = false;
+  common.timeout = 40;
+  setBusy(true);
+  try { await openDemo(); } catch (error) { $('sum').textContent = error.message; }
+  setBusy(false);
+};
+$('save').onclick = () => {
+  const lines = [`데모B 테스트 결과 (${new Date().toLocaleString('ko-KR')})`, summary(), ''];
+  for (const r of results.values()) {
+    lines.push(`[${STATES[r.state][1]}] ${r.name} (${r.seconds}초)`, `  계정: ${r.account}`);
+    if (r.why) lines.push(`  이유: ${r.why}`);
+    lines.push(`  설정: ${JSON.stringify(r.values)}`, ...r.log.map((x) => `  - ${x}`), '');
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
+  link.download = 'demo-b-test-result.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+};
