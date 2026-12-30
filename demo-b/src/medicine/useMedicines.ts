@@ -1,19 +1,22 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { useSession } from '@/contracts';
 import { unwrap } from '@/lib/errorMessage';
 import { today } from '@/lib/format';
 import { queryClient } from '@/lib/queryClient';
 import { demoDb } from '@b/lib/db';
+import { prescriptionsKey } from '@b/prescriptions/keys';
 
 import { buildSlots, type Dose } from './doses';
 
 export const medicinesKey = ['medicines'] as const;
-const refresh = () => queryClient.invalidateQueries({ queryKey: medicinesKey });
+const refresh = () =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: medicinesKey }),
+    queryClient.invalidateQueries({ queryKey: prescriptionsKey }),
+  ]);
 
-/** 오늘 먹을 약과 표시한 것 */
-export function useMedicines() {
-  const { userId } = useSession();
+/** 그 사람이 오늘 먹을 약과 표시한 것. 보호자는 피보호자의 것도 읽는다. */
+export function useMedicines(userId: string | null) {
   const day = today();
   return useQuery({
     queryKey: [...medicinesKey, userId, day],
@@ -21,8 +24,13 @@ export function useMedicines() {
     queryFn: async () => {
       const [medicines, intakes] = await Promise.all([
         unwrap(
-          demoDb.from('medicines').select('id, name, memo, times, remind').order('created_at'),
+          demoDb
+            .from('medicines')
+            .select('id, name, memo, times, remind')
+            .eq('user_id', userId!)
+            .order('created_at'),
         ),
+        // 볼 수 있는 다른 사람의 것이 섞여도 buildSlots가 이 사람의 약만 고른다.
         unwrap(demoDb.from('medicine_intakes').select('medicine_id, time').eq('day', day)),
       ]);
       return {
@@ -67,11 +75,13 @@ export function useTakeDoses() {
 
 export type MedicineDraft = { name: string; memo: string; times: string[]; remind: boolean };
 
-export function useSaveMedicine() {
+export function useSaveMedicine(patientId: string) {
   return useMutation({
     mutationFn: async ({ id, ...draft }: MedicineDraft & { id?: string }) => {
       const table = demoDb.from('medicines');
-      await unwrap(id ? table.update(draft).eq('id', id) : table.insert(draft));
+      await unwrap(
+        id ? table.update(draft).eq('id', id) : table.insert({ ...draft, user_id: patientId }),
+      );
     },
     onSettled: refresh,
   });

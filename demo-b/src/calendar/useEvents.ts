@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { useSession } from '@/contracts';
 import { unwrap } from '@/lib/errorMessage';
 import { today } from '@/lib/format';
 import { queryClient } from '@/lib/queryClient';
@@ -13,14 +12,18 @@ export const eventsKey = ['events'] as const;
 const refresh = () => queryClient.invalidateQueries({ queryKey: eventsKey });
 
 /** 직접 넣은 일정, 요약에서 온 다음 진료일, 받은 진료를 함께 읽는다. */
-export function useEvents() {
-  const { userId } = useSession();
+export function useEvents(userId: string | null) {
   return useQuery({
     queryKey: [...eventsKey, userId],
     enabled: userId !== null,
     queryFn: async () => {
       const [plans, visits, saved] = await Promise.all([
-        unwrap(demoDb.from('appointments').select('id, kind, title, hospital_id, starts_at')),
+        unwrap(
+          demoDb
+            .from('appointments')
+            .select('id, kind, title, hospital_id, starts_at')
+            .eq('user_id', userId!),
+        ),
         unwrap(
           supabase
             .from('visits')
@@ -37,11 +40,11 @@ export function useEvents() {
       ]);
       const names = new Map<string, string>();
       for (const row of saved) if (row.hospitals) names.set(row.hospitals.id, row.hospitals.name);
-      const hospitals = [...names].map(([id, name]) => ({ id, name }));
       for (const visit of visits) {
         if (visit.hospital_id && visit.hospitals)
           names.set(visit.hospital_id, visit.hospitals.name);
       }
+      const hospitals = [...names].map(([id, name]) => ({ id, name }));
 
       // 내 병원에서 지웠거나 등록하지 않은 병원의 일정도 이름을 보인다.
       const missing = plans.flatMap(({ hospital_id: id }) => (id && !names.has(id) ? [id] : []));
@@ -108,11 +111,12 @@ export type EventDraft = {
   at: Date;
 };
 
-export function useAddEvent() {
+export function useAddEvent(patientId: string | null) {
   return useMutation({
     mutationFn: async (draft: EventDraft) => {
       await unwrap(
         demoDb.from('appointments').insert({
+          user_id: patientId!,
           kind: draft.kind,
           title: draft.title,
           hospital_id: draft.hospitalId,

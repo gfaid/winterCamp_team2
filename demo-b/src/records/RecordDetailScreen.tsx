@@ -1,9 +1,9 @@
-// 진료 요약. 기존 화면의 부품을 그대로 쓰고 녹음 전체 듣기와 이어서 묻기를 더했다. 보호자는 읽기만 할 수 있다.
+// 진료 요약. 기존 화면의 부품을 그대로 쓰고 녹음 전체 듣기와 이어서 묻기를 더했다. 보호자는 약과 다음 진료일을 대신 고칠 수 있다.
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/contracts';
-import { MedicationCard, NextVisitCard } from '@/features/records/components/ConfirmCards';
+import { NextVisitCard } from '@/features/records/components/ConfirmCards';
 import { DeleteButton, Transcript } from '@/features/records/components/OwnerTools';
 import { SentenceCard } from '@/features/records/components/SentenceCard';
 import { SummaryStatus } from '@/features/records/components/SummaryStatus';
@@ -23,6 +23,7 @@ import {
   Section,
   type Tint,
 } from '@/ui';
+import { PrescriptionSection } from '@b/prescriptions/PrescriptionSection';
 
 import { AskRecords } from './AskRecords';
 import { RecordingPlayer } from './RecordingPlayer';
@@ -88,30 +89,32 @@ export function RecordDetailScreen({ visitId }: { visitId: string }) {
         </Section>
       ) : (
         <>
-          <Section flush title="들은 말" aside="누르면 쉽게 설명해요">
-            {record.sentences.map((sentence) => (
-              <SentenceCard key={sentence.id} sentence={sentence} record={record} userId={userId} />
-            ))}
-            <Block>
-              <AppText variant="caption" tone="muted">
-                AI가 정리했어요
-              </AppText>
-            </Block>
-          </Section>
-
-          {record.medications.length > 0 ? (
-            <Section flush title="약" aside="약 봉투와 맞는지 봐 주세요">
-              {record.medications.map((med) => (
-                <MedicationCard key={med.id} med={med} isOwner={isOwner} onSaved={reload} />
+          {record.sentences.length > 0 ? (
+            <Section flush title="들은 말" aside="누르면 쉽게 설명해요">
+              {record.sentences.map((sentence) => (
+                <SentenceCard
+                  key={sentence.id}
+                  sentence={sentence}
+                  record={record}
+                  userId={userId}
+                />
               ))}
+              <Block>
+                <AppText variant="caption" tone="muted">
+                  AI가 정리했어요
+                </AppText>
+              </Block>
             </Section>
           ) : null}
+
+          <PrescriptionSection visitId={visitId} patientId={record.patientId} />
 
           {record.nextVisit ? (
             <NextVisitCard
               visitId={visitId}
               {...record.nextVisit}
-              isOwner={isOwner}
+              // 이 화면을 여는 사람은 본인이거나 요약을 함께 보는 보호자다. 둘 다 고칠 수 있다.
+              isOwner
               onSaved={reload}
             />
           ) : null}

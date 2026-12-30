@@ -37,6 +37,16 @@ type FamilyPost = {
   body: string;
   created_at: string;
 };
+/** 원래 표에 days(며칠 치)를 더했다. */
+type VisitMedication = {
+  id: string;
+  visit_id: string;
+  name: string;
+  dosage: string;
+  instruction: string;
+  confirmed: boolean;
+  days: number | null;
+};
 type Pharmacy = {
   id: string;
   name: string;
@@ -53,10 +63,23 @@ type DemoDatabase = {
       medicine_intakes: Table<Intake, 'medicine_id' | 'day' | 'time'>;
       appointments: Table<Appointment, 'kind' | 'title' | 'starts_at'>;
       family_posts: Table<FamilyPost, 'kind' | 'body'>;
+      visit_medications: Table<VisitMedication, 'visit_id' | 'name'>;
       pharmacies: Table<Pharmacy, 'name' | 'address' | 'phone' | 'lat' | 'lng'>;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      family_guardians: { Args: Record<string, never>; Returns: string[] };
+      register_visit: {
+        Args: {
+          p_patient: string;
+          p_hospital: string | null;
+          p_department: string;
+          p_at: string;
+          p_medicines: { name: string; dosage: string; instruction: string; days: number | null }[];
+        };
+        Returns: string;
+      };
+    };
   };
 };
 

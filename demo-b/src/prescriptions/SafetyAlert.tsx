@@ -1,0 +1,69 @@
+import { usePathname, useRouter } from 'expo-router';
+import { useState } from 'react';
+
+import { useSession } from '@/contracts';
+import { markRead } from '@/features/notifications/api';
+import { AppText, Button, Sheet } from '@/ui';
+
+import { useSafetyAlert, type SafetyNotice } from './useSafetyAlert';
+import { checkVisit, usePrescriptions } from './usePrescriptions';
+
+function Alert({ notice, onLater }: { notice: SafetyNotice; onLater: () => void }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { userId } = useSession();
+  const { data } = usePrescriptions(notice.patientId);
+  const result = data && checkVisit(data, notice.visitId);
+  const findings = result?.findings.filter((finding) => finding.level === 'check') ?? [];
+  // 그사이 처방을 고쳐 확인할 것이 없어졌으면 띄우지 않는다.
+  if (findings.length === 0) return null;
+  const path = `/records/${notice.visitId}`;
+  return (
+    <Sheet
+      title="함께 드시는 약을 확인해 주세요"
+      onClose={onLater}
+      footer={
+        <>
+          <Button flex label="나중에" variant="secondary" onPress={onLater} />
+          <Button
+            flex
+            label="자세히 보기"
+            onPress={() => {
+              void markRead(notice.id);
+              onLater();
+              if (pathname !== path) {
+                router.push({
+                  pathname: '/records/[visitId]',
+                  params: { visitId: notice.visitId },
+                });
+              }
+            }}
+          />
+        </>
+      }
+    >
+      <AppText>
+        {notice.patientId === userId ? '새로 등록한' : '가족이 새로 받은'} 진료의 약과 다른 약의
+        드시는 기간이 겹쳐요.
+      </AppText>
+      {findings.map((finding) => (
+        <AppText key={finding.key} bold variant="bodyLarge">
+          ⚠ {finding.title}
+        </AppText>
+      ))}
+      <AppText variant="caption" tone="muted">
+        혼자 끊거나 줄이지 말고 의사나 약사에게 확인해 보세요.
+      </AppText>
+    </Sheet>
+  );
+}
+
+/** 처방 자동 확인에서 확인할 것이 나오면 어느 화면에서든 띄운다. 진료를 녹음하는 동안에는 기다린다. */
+export function SafetyAlert() {
+  const { userId } = useSession();
+  const notice = useSafetyAlert(userId);
+  const pathname = usePathname();
+  const [closed, setClosed] = useState<string[]>([]);
+  if (!notice || closed.includes(notice.id) || pathname.startsWith('/visit/')) return null;
+  return <Alert notice={notice} onLater={() => setClosed([...closed, notice.id])} />;
+}

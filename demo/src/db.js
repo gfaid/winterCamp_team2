@@ -20,7 +20,12 @@ export async function openDatabase({ pgliteWasm, initdbWasm, data }) {
     await db.exec(sql.replace(/^create extension .*$/gm, ''));
   }
   await db.exec(seed);
-  await prepare({ exec: (sql) => db.exec(sql), query: asAdmin, asCaller });
+  await prepare({
+    exec: (sql) => db.exec(sql),
+    query: asAdmin,
+    asCaller,
+    listen: (channel, listener) => db.listen(channel, listener),
+  });
   await watchChanges();
 }
 

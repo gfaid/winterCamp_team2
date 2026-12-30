@@ -74,7 +74,7 @@ function PlaceDetail({ place }: { place: Place }) {
   useRefreshOnFocus(homeKey);
   const hospital = place.kind === 'hospital';
   const records = useRecords(hospital ? userId : null);
-  const events = useEvents();
+  const events = useEvents(userId);
   const questions = useQuery({
     queryKey: [...homeKey, 'questions', userId, 'all'],
     enabled: hospital && userId !== null,

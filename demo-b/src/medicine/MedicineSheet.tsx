@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useSession } from '@/contracts';
 import { errorMessage, unwrap } from '@/lib/errorMessage';
 import { supabase } from '@/lib/supabase';
 import {
@@ -30,17 +29,16 @@ const PRESETS = [
 ];
 
 /** 진료 기록에서 본인이 확인한 약. 이름과 먹는 법을 옮겨 적을 때 쓴다. */
-function useRecordedMedicines(enabled: boolean) {
-  const { userId } = useSession();
+function useRecordedMedicines(userId: string, enabled: boolean) {
   return useQuery({
     queryKey: ['recordedMedicines', userId],
-    enabled: enabled && userId !== null,
+    enabled,
     queryFn: async () => {
       const rows = await unwrap(
         supabase
           .from('visit_medications')
           .select('name, dosage, instruction, visits!inner(patient_id)')
-          .eq('visits.patient_id', userId!)
+          .eq('visits.patient_id', userId)
           .eq('confirmed', true),
       );
       return [
@@ -57,20 +55,26 @@ function useRecordedMedicines(enabled: boolean) {
 
 export function MedicineSheet({
   medicine,
+  patientId,
+  draft,
   onClose,
 }: {
   medicine: Medicine | null;
+  /** 약을 먹는 사람 */
+  patientId: string;
+  /** 처방에서 옮겨 올 때 미리 채울 값 */
+  draft?: { name: string; memo: string };
   onClose: () => void;
 }) {
-  const [name, setName] = useState(medicine?.name ?? '');
-  const [memo, setMemo] = useState(medicine?.memo ?? '');
+  const [name, setName] = useState(medicine?.name ?? draft?.name ?? '');
+  const [memo, setMemo] = useState(medicine?.memo ?? draft?.memo ?? '');
   const [times, setTimes] = useState(medicine?.times ?? []);
   const [remind, setRemind] = useState(medicine?.remind ?? true);
   const [custom, setCustom] = useState('');
   const [customError, setCustomError] = useState<string | null>(null);
-  const save = useSaveMedicine();
+  const save = useSaveMedicine(patientId);
   const remove = useDeleteMedicine();
-  const recorded = useRecordedMedicines(medicine === null);
+  const recorded = useRecordedMedicines(patientId, medicine === null && !draft);
 
   const toggle = (time: string) =>
     setTimes((now) => (now.includes(time) ? now.filter((t) => t !== time) : [...now, time].sort()));

@@ -1,5 +1,6 @@
-// 데모B가 브라우저 안 서버에 더하는 것: 새 표, 가상 녹음 파일, "기록에 물어보기"의 예시 답
+// 데모B가 브라우저 안 서버에 더하는 것: 새 표, 가상 녹음 파일, 처방 자동 확인, "기록에 물어보기"의 예시 답
 import { answerFromRecords } from './askRecords';
+import { checkPrescriptions } from './checkPrescriptions';
 import schema from './schema.sql';
 import { PAST_AUDIO, seed } from './seed';
 
@@ -37,6 +38,8 @@ async function prepare(database) {
   asCaller = database.asCaller;
   await database.exec(schema);
   await seed(database.query);
+  // 처음부터 있던 진료는 알리지 않고, 이제부터 등록되는 진료를 확인한다.
+  await checkPrescriptions(database);
   put(PAST_AUDIO, blobOf(globalThis.__demoFiles.past));
   playFromStorage();
 }
