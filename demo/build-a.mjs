@@ -1,4 +1,4 @@
-// 웹 데모A 만들기: npm run demo:a → demo-a2.0/index.html. 자세한 내용은 README의 "웹 데모"를 본다.
+// 웹 데모A 만들기: npm run demo:a → demo-a/index.html. 자세한 내용은 README의 "웹 데모"를 본다.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,5 +16,5 @@ await buildDemo({
     NanumGothic: font('NanumGothic'),
     NanumGothicBold: font('NanumGothicBold'),
   },
-  output: path.join(here, '../demo-a2.0/index.html'),
+  output: path.join(here, '../demo-a/index.html'),
 });

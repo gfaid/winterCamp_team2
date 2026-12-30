@@ -102,15 +102,14 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 
 ## 웹 데모
 
-최신 버전은 늘 <https://gfaid.github.io/winterCamp_team2/demo/>에서, 지난 버전은 `/demo-{버전}/`에서 엽니다. `main`에 올린 것만 이 주소에 보입니다. 폴더 안의 `index.html` 파일 하나를 내려받아 브라우저로 열어도 됩니다. 서버, 키, 설치가 필요 없고 인터넷이 끊겨도 됩니다. 최신 Chrome, Edge, Safari, Firefox가 필요합니다.
+최신 버전은 늘 <https://gfaid.github.io/winterCamp_team2/demo/>에서, 지난 버전은 `/demo-{이름}/`에서 엽니다. `main`에 올린 것만 이 주소에 보입니다. 폴더 안의 `index.html` 파일 하나를 내려받아 브라우저로 열어도 됩니다. 서버, 키, 설치가 필요 없고 인터넷이 끊겨도 됩니다. 최신 Chrome, Edge, Safari, Firefox가 필요합니다.
 
 | 이름 | 내용 | 주소 |
 | --- | --- | --- |
-| 데모A_1.0 | 최초 버전 (`5219e4e`) | [`/demo-a1.0/`](https://gfaid.github.io/winterCamp_team2/demo-a1.0/) |
-| 데모A_2.0 | "진료 끝내기"를 누르면 녹음과 받아쓰기를 멈추고, 그때까지 남은 질문만 정리. 궁금증 화면 추가 | [`/demo-a2.0/`](https://gfaid.github.io/winterCamp_team2/demo-a2.0/) |
+| 데모A_2.0 | "진료 끝내기"를 누르면 녹음과 받아쓰기를 멈추고, 그때까지 남은 질문만 정리. 궁금증 화면 추가 | [`/demo-a/`](https://gfaid.github.io/winterCamp_team2/demo-a/) |
 | **데모B (최신)** | 새 디자인. 홈, 진료 기록, 병원 지도, 일정, 약 시간, 가족을 다시 만듦 | [`/demo/`](https://gfaid.github.io/winterCamp_team2/demo/) |
 
-새 버전을 낼 때는 `demo/index.html`을 먼저 `demo-{버전}/index.html`로 옮긴 뒤 새로 만듭니다. 지난 버전 파일은 고치지 않습니다. 그래서 데모A_1.0과 2.0의 비밀번호는 예전 그대로 `caremate-demo`입니다.
+새 버전을 낼 때는 `demo/index.html`을 먼저 `demo-{이름}/index.html`로 옮긴 뒤 새로 만듭니다. 지난 버전 파일은 고치지 않습니다. 그래서 데모A의 비밀번호는 예전 그대로 `caremate-demo`입니다. 최초 버전인 데모A_1.0은 주소를 없앴고, `git show 5219e4e:demo/index.html`로 꺼냅니다.
 
 - 앱 화면, 서버 함수, 마이그레이션과 권한 규칙은 저장소의 것을 그대로 씁니다. DB는 브라우저 안에서 도는 Postgres(PGlite)입니다.
 - **받아쓰기와 AI 답만 미리 준비한 예시**입니다(`demo/src/scenario.js`). 마이크를 켜지 않고, 입력한 내용을 밖으로 보내지 않습니다.
@@ -123,7 +122,7 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 npm run demo
 ```
 
-최신 버전인 데모B를 `demo/index.html`에 만듭니다. 데모A는 본 앱의 화면으로 만든 것이고, `npm run demo:a`가 `demo-a2.0/index.html`에 만듭니다. 앱 화면이 바뀐 뒤에는 `demo/build-a.mjs`의 버전 이름부터 올립니다. `demo/`의 나머지 파일은 두 데모가 함께 쓰는 만드는 도구입니다.
+최신 버전인 데모B를 `demo/index.html`에 만듭니다. 데모A는 본 앱의 화면으로 만든 것이고, `npm run demo:a`가 `demo-a/index.html`에 만듭니다. 다시 만들면 비밀번호도 `test1234`로 바뀝니다. `demo/`의 나머지 파일은 두 데모가 함께 쓰는 만드는 도구입니다.
 
 ### 데모B
 
