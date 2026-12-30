@@ -14,15 +14,17 @@ const KINDS = [
 const NONE = 'none';
 
 export function AddEventSheet({
+  patientId,
   day,
   hospitals,
   onClose,
 }: {
+  patientId: string;
   day: string;
   hospitals: { id: string; name: string }[];
   onClose: () => void;
 }) {
-  const add = useAddEvent();
+  const add = useAddEvent(patientId);
   const [kind, setKind] = useState<'visit' | 'test'>('visit');
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('');

@@ -25,6 +25,7 @@ import {
   Segments,
   Sheet,
 } from '@/ui';
+import { PersonPicker, usePerson } from '@b/family/PersonPicker';
 import { clock, dayStart, dayText, distanceText, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
 
@@ -116,13 +117,14 @@ export function CalendarScreen() {
   const router = useRouter();
   const now = useNow();
   useRefreshOnFocus(eventsKey);
-  const { data, error, refetch } = useEvents();
+  const person = usePerson('summary');
+  const { data, error, refetch } = useEvents(person.id);
   const [view, setView] = useState<View_>('month');
   const [day, setDay] = useState(() => today());
   const [adding, setAdding] = useState(false);
   const [opened, setOpened] = useState<CalendarEvent | null>(null);
 
-  if (!data) {
+  if (!data || !person.id) {
     return error ? (
       <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} />
     ) : (
@@ -142,9 +144,15 @@ export function CalendarScreen() {
   return (
     <Screen>
       {adding ? (
-        <AddEventSheet day={day} hospitals={data.hospitals} onClose={() => setAdding(false)} />
+        <AddEventSheet
+          patientId={person.id}
+          day={day}
+          hospitals={data.hospitals}
+          onClose={() => setAdding(false)}
+        />
       ) : null}
       {opened ? <EventSheet event={opened} onClose={() => setOpened(null)} /> : null}
+      <PersonPicker label="누구의 일정인가요?" person={person} />
       <Section>
         <View style={styles.month}>
           <Pressable

@@ -21,6 +21,7 @@ import {
   Section,
 } from '@/ui';
 
+import { familyError } from './guardians';
 import { ShareSwitches } from './ShareSwitches';
 
 function Answer({ link, me, onDone }: { link: FamilyLink; me: string; onDone: () => void }) {
@@ -49,7 +50,7 @@ function Answer({ link, me, onDone }: { link: FamilyLink; me: string; onDone: ()
     <Screen
       footer={
         <>
-          {respond.isError ? <Notice tone="danger" message={errorMessage(respond.error)} /> : null}
+          {respond.isError ? <Notice tone="danger" message={familyError(respond.error)} /> : null}
           <Button
             label="수락하기"
             disabled={(link.wardIsMinor && !guardianConfirmed) || respond.isPending}
@@ -77,11 +78,11 @@ function Answer({ link, me, onDone }: { link: FamilyLink; me: string; onDone: ()
           <ShareSwitches value={share} onChange={setShare} />
         </Section>
       ) : (
-        <Section title="수락하면 볼 수 있어요">
-          {link.share.summary ? <AppText>• 진료 요약</AppText> : null}
+        <Section title="수락하면 보고 대신 적을 수 있어요">
+          {link.share.summary ? <AppText>• 진료 요약, 약, 일정</AppText> : null}
           {link.share.questions ? <AppText>• 물어볼 질문</AppText> : null}
-          {link.share.arrival ? <AppText>• 병원 도착 알림</AppText> : null}
-          {link.share.audio ? <AppText>• 진료 녹음</AppText> : null}
+          {link.share.arrival ? <AppText>• 병원 도착 알림 (보기만)</AppText> : null}
+          {link.share.audio ? <AppText>• 진료 녹음 (듣기만)</AppText> : null}
           {Object.values(link.share).some(Boolean) ? null : (
             <AppText>{other}님이 아직 보여 줄 내용을 고르지 않았어요.</AppText>
           )}

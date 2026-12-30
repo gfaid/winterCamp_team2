@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { useSession } from '@/contracts';
 import { errorMessage } from '@/lib/errorMessage';
 import { today } from '@/lib/format';
 import { AppText, Button, Chips, Notice, Sheet } from '@/ui';
@@ -24,7 +25,8 @@ export function ReserveSheet({
   onDone: (hospitalId: string) => void;
   onClose: () => void;
 }) {
-  const add = useAddEvent();
+  const { userId } = useSession();
+  const add = useAddEvent(userId);
   const [days] = useState(() => Array.from({ length: DAYS }, (_, i) => addDays(today(), i + 1)));
   const [day, setDay] = useState(days[0]!);
   const [time, setTime] = useState('10:00');

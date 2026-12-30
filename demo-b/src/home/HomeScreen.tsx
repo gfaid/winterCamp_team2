@@ -39,6 +39,7 @@ import { useNow } from '@b/lib/useNow';
 import { DoseAlert } from '@b/medicine/DoseAlert';
 import { dueSlot, nextSlot } from '@b/medicine/doses';
 import { medicinesKey, useMedicines, useTakeDoses } from '@b/medicine/useMedicines';
+import { useSafetyAlert } from '@b/prescriptions/useSafetyAlert';
 
 import { ScheduleCard } from './ScheduleCard';
 
@@ -105,9 +106,9 @@ function Hero({ name, title, unread }: { name: string; title: string; unread: nu
 }
 
 /** 지금 드실 약, 없으면 오늘 남은 다음 약 */
-function MedicineCard({ now }: { now: Date }) {
+function MedicineCard({ now, userId }: { now: Date; userId: string | null }) {
   const router = useRouter();
-  const { data } = useMedicines();
+  const { data } = useMedicines(userId);
   const take = useTakeDoses();
   if (!data || data.medicines.length === 0) return null;
   const due = dueSlot(data.slots, now);
@@ -149,8 +150,9 @@ export function HomeScreen() {
   useRefreshOnFocus(eventsKey);
   useRefreshOnFocus(medicinesKey);
   const home = useHome(userId, wards);
-  const events = useEvents();
-  const medicines = useMedicines();
+  const events = useEvents(userId);
+  const medicines = useMedicines(userId);
+  const safety = useSafetyAlert(userId);
   const questions = useQuery({
     queryKey: [...homeKey, 'questions', userId],
     enabled: userId !== null,
@@ -166,7 +168,8 @@ export function HomeScreen() {
 
   const due = medicines.data ? dueSlot(medicines.data.slots, now) : null;
   const dueKey = due && `${userId} ${today(now)} ${due.time}`;
-  const alerting = focused && due && dueKey && (snoozed.get(dueKey) ?? 0) <= now.getTime();
+  const alerting =
+    focused && !safety && due && dueKey && (snoozed.get(dueKey) ?? 0) <= now.getTime();
   const snooze = () => {
     snoozed.set(dueKey!, Date.now() + SNOOZE_MS);
     redraw((n) => n + 1);
@@ -207,7 +210,7 @@ export function HomeScreen() {
           ))}
         </View>
       </Section>
-      <MedicineCard now={now} />
+      <MedicineCard now={now} userId={userId} />
 
       {unread.length > 0 ? (
         <Section
@@ -267,6 +270,12 @@ export function HomeScreen() {
             {data.questionCount === 0 ? (
               <AppText tone="muted">아직 담아 둔 질문이 없어요.</AppText>
             ) : null}
+            <Button
+              label="질문 추가"
+              icon="plus"
+              variant="secondary"
+              onPress={() => router.push('/questions')}
+            />
           </Section>
           <Section
             flush

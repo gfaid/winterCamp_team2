@@ -52,3 +52,9 @@ export function agoText(value: string, now = new Date()): string {
   if (addDays(today(date), 1) === today(now)) return '어제';
   return `${date.getMonth() + 1}월 ${date.getDate()}일`;
 }
+
+/** 예: 1월 12일 */
+export function shortDay(day: string): string {
+  const date = dayStart(day);
+  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+}

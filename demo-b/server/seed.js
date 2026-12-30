@@ -64,14 +64,16 @@ export async function seed(query, now = new Date()) {
   );
   await query(
     `insert into public.summary_sentences (visit_id, ord, text)
-     values ($1, 3, '무릎이 아플 때 먹는 약을 5일 치 받았어요.')`,
+     values ($1, 3, '무릎이 아플 때 먹는 소염진통제를 5일 치 받았어요.')`,
     [visitId(2)],
   );
   await query(
-    `insert into public.visit_medications (visit_id, name, dosage, instruction, confirmed) values
-       ($1, '암로디핀', '한 알', '아침 식사 후', true),
-       ($2, '소염진통제', '한 알', '아침, 저녁 식사 후 5일 동안', false),
-       ($3, '암로디핀', '한 알', '아침에 드시던 대로', true)`,
+    `insert into public.visit_medications (visit_id, name, dosage, instruction, days, confirmed) values
+       ($1, '암로디핀 5mg', '한 알', '아침 식사 후', 90, true),
+       ($1, '로사르탄 50mg', '한 알', '아침 식사 후', 90, true),
+       ($2, '록소프로펜 60mg', '한 알', '아침, 저녁 식사 후', 5, false),
+       ($3, '암로디핀 5mg', '한 알', '아침에 드시던 대로', 30, true),
+       ($3, '로사르탄 50mg', '한 알', '아침에 드시던 대로', 30, true)`,
     [visitId(1), visitId(2), visitId(3)],
   );
 
@@ -86,14 +88,24 @@ export async function seed(query, now = new Date()) {
   // ───────────── 약 ─────────────
   const due = roundTo(now, 10, Math.floor);
   const medicines = [
-    ['암로디핀', '아침 식사 후 한 알', ['08:00']],
+    ['암로디핀 5mg', '아침 식사 후 한 알', ['08:00']],
     ['칼슘약', '식사와 함께 한 알', [timeOf(due)]],
     ['유산균', '자기 전에 하나', ['21:00']],
   ];
+  const since = new Date(now.getTime() - 60 * DAY).toISOString();
   for (const [name, memo, times] of medicines) {
     await query(
-      'insert into public.medicines (user_id, name, memo, times) values ($1, $2, $3, $4)',
-      [SOONJA, name, memo, times],
+      'insert into public.medicines (user_id, name, memo, times, created_at) values ($1, $2, $3, $4, $5)',
+      [SOONJA, name, memo, times, since],
+    );
+  }
+  // 지난 2주 동안 먹었다고 표시한 것. 이틀은 빠뜨렸다.
+  for (let ago = 1; ago <= 14; ago++) {
+    if (ago === 4 || ago === 9) continue;
+    await query(
+      `insert into public.medicine_intakes (medicine_id, day, time)
+       select id, $2, times[1] from public.medicines where user_id = $1`,
+      [SOONJA, dayOf(new Date(now.getTime() - ago * DAY))],
     );
   }
   // 오늘 이미 지난 약은 먹은 것으로 둔다.

@@ -25,6 +25,7 @@ import {
   Section,
 } from '@/ui';
 
+import { canGuard, familyError, LIMIT_MESSAGE, useGuardianIds } from './guardians';
 import { DEFAULT_SHARE, ShareSwitches } from './ShareSwitches';
 
 type Request = { my_role: Role; relation: Relation; share: Share };
@@ -36,6 +37,7 @@ export function ConnectScreen() {
   const { userId } = useSession();
   const plan = usePlan();
   const links = useLinks();
+  const guardians = useGuardianIds(userId);
   const [role, setRole] = useState<Role | null>(null);
   const [relation, setRelation] = useState<Relation | null>(null);
   const [share, setShare] = useState<Share>(DEFAULT_SHARE);
@@ -54,7 +56,7 @@ export function ConnectScreen() {
     void notify('link_request', { linkId });
   });
 
-  const error = plan.error ?? links.error;
+  const error = plan.error ?? links.error ?? guardians.error;
   if (error) {
     return (
       <ErrorState
@@ -62,11 +64,12 @@ export function ConnectScreen() {
         onRetry={() => {
           void plan.refetch();
           void links.refetch();
+          void guardians.refetch();
         }}
       />
     );
   }
-  if (plan.data === undefined || !links.data || !userId) return <Loading />;
+  if (plan.data === undefined || !links.data || !guardians.data || !userId) return <Loading />;
   const other = plan.data?.members.find((member) => member.userId === otherId);
   const roles = openRoles(links.data, userId, otherId);
   if (request.isSuccess) {
@@ -90,12 +93,18 @@ export function ConnectScreen() {
   const options = [
     { value: 'guardian' as const, label: `내가 ${other.name}님을 돌봐요` },
     { value: 'ward' as const, label: `${other.name}님이 나를 돌봐요` },
-  ].filter((option) => roles.includes(option.value));
+  ].filter(
+    (option) =>
+      roles.includes(option.value) &&
+      canGuard(guardians.data, option.value === 'guardian' ? userId : otherId),
+  );
+  const full = options.length < roles.length;
+  if (options.length === 0) return <EmptyState title="연결할 수 없어요" message={LIMIT_MESSAGE} />;
   return (
     <Screen
       footer={
         <>
-          {request.isError ? <Notice tone="danger" message={errorMessage(request.error)} /> : null}
+          {request.isError ? <Notice tone="danger" message={familyError(request.error)} /> : null}
           <Button
             label="연결 요청 보내기"
             disabled={!role || !relation}
@@ -112,6 +121,7 @@ export function ConnectScreen() {
           value={role}
           onChange={setRole}
         />
+        {full ? <Notice tone="soft" message={LIMIT_MESSAGE} /> : null}
         {role ? (
           <ChoiceGroup
             label={role === 'guardian' ? `나는 ${other.name}님의` : `${other.name}님은 나의`}
@@ -130,6 +140,10 @@ export function ConnectScreen() {
         <Section title="보여 줄 내용">
           <AppText>
             무엇을 보여 줄지는 돌봄을 받는 {other.name}님이 정해요. 요청을 수락할 때 고를 수 있어요.
+          </AppText>
+          <AppText>
+            보호자가 되면 함께 보는 내용을 대신 적고 고칠 수 있어요. 녹음과 대화 전체 글은 고칠 수
+            없어요.
           </AppText>
         </Section>
       ) : null}

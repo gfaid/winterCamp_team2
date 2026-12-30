@@ -19,6 +19,7 @@ import {
 } from '@/ui';
 import { agoText } from '@b/lib/time';
 
+import { MAX_GUARDIANS, useGuardianIds } from './guardians';
 import { currentSize, planName } from './plans';
 import { postsKey, usePosts } from './usePosts';
 
@@ -42,6 +43,7 @@ export function FamilyScreen() {
   const plan = usePlan();
   const links = useLinks();
   const posts = usePosts();
+  const familyGuardians = useGuardianIds(userId);
 
   const error = plan.error ?? links.error;
   if (error && (plan.data === undefined || !links.data)) {
@@ -174,6 +176,16 @@ export function FamilyScreen() {
         <Button label="가족 추가" icon="plus" onPress={() => router.push('/family/add' as Href)} />
       </Section>
       <Section flush>
+        {plan.data && familyGuardians.data ? (
+          <Row
+            left={<ArtTile name="health" tint="coral" />}
+            title={`보호자 ${MAX_GUARDIANS}명 중 ${familyGuardians.data.length}명`}
+            caption={
+              familyGuardians.data.map((id) => `${nameOf(id)}님`).join(', ') ||
+              '한 가족에 보호자는 최대 2명이에요'
+            }
+          />
+        ) : null}
         <Row
           left={<ArtTile name="people" tint="sun" />}
           title={`${planName(plan.data)} 요금제`}
