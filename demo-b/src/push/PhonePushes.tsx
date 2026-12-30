@@ -22,6 +22,7 @@ const SHOW_MS = 15_000;
 
 /**
  * 앱을 켜지 않은 사람의 휴대폰에 온 푸시. 이 화면으로는 다른 사람의 휴대폰을 볼 수 없으니 여기서 보여 준다.
+ * 화면을 덮지 않고 아래로 밀어, 하던 일을 막지 않는다.
  */
 export function PhonePushes() {
   const router = useRouter();
@@ -60,7 +61,7 @@ export function PhonePushes() {
   const shown = waiting.filter((push) => push.body === body);
   if (shown.length === 0) return null;
   return (
-    <View style={[styles.push, visiting && styles.below]} accessibilityLiveRegion="polite">
+    <View style={styles.push} accessibilityLiveRegion="polite">
       <AppText variant="caption" style={styles.muted}>
         앱을 꺼 둔 {shown.map((push) => `${push.name}님`).join(', ')} 휴대폰에 온 푸시
       </AppText>
@@ -91,10 +92,7 @@ export function PhonePushes() {
 
 const styles = StyleSheet.create({
   push: {
-    position: 'absolute',
-    top: 84,
-    left: 12,
-    right: 12,
+    margin: 8,
     borderRadius: radius.lg,
     paddingHorizontal: 18,
     paddingTop: 14,
@@ -102,8 +100,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.text,
     ...shadow.card,
   },
-  /** 피보호자 프로필에서는 이름 띠만큼 내려 뒤로 버튼을 가리지 않는다. */
-  below: { top: 176 },
   text: { color: colors.surface },
   muted: { color: colors.divider },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

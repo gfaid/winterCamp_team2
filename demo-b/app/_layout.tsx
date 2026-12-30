@@ -62,6 +62,7 @@ function RootNavigator() {
   }
   return (
     <View style={styles.fill}>
+      <PhonePushes />
       <ProfileBar />
       <Stack
         screenOptions={{
@@ -94,7 +95,6 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       {status === 'ready' && !switching ? <SafetyAlert /> : null}
-      <PhonePushes />
       {switching ? (
         <View style={[StyleSheet.absoluteFill, styles.cover]}>
           <Loading />

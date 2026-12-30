@@ -30,10 +30,9 @@ export async function seed(query, now = new Date()) {
   const test = new Date(now.getTime() + 9 * DAY);
   test.setHours(10, 0, 0, 0);
 
-  // 김영수와 이미경이 보호자이고, 김순자와 김하늘이 피보호자다.
-  await query('update public.subscription_members set guardian = true where user_id in ($1, $2)', [
+  // 보호자는 김영수 한 명이다. 두 번째 보호자는 데모에서 직접 추가해 본다.
+  await query('update public.subscription_members set guardian = true where user_id = $1', [
     YOUNGSU,
-    MIKYUNG,
   ]);
 
   // ───────────── 녹음이 있는 지난 진료 ─────────────
