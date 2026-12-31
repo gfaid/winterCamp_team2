@@ -86,7 +86,8 @@ function flatLines(page: OcrPage, { flatten }: Tilt): Line[] {
 
 // ───────────── 글자의 종류 ─────────────
 
-const NAME_HEADING = /약품(명|영|사[진관전])|^약품$|명칭/;
+/** 의료기관 칸에도 "명칭"이 있으므로 그 말만으로는 약 표의 제목이 아니다. */
+const NAME_HEADING = /약품(의?명|영|사[진관전])|^약품$/;
 const OTHER_HEADINGS = [
   /복약안내/,
   /주의사항/,
@@ -95,12 +96,12 @@ const OTHER_HEADINGS = [
   /횟수/,
   /일수/,
   /용법/,
-  /약품|명칭/,
+  /약품/,
 ];
 /** 종이의 제목. "조제약(복약안내)", "약제비 계산서"는 표 제목이 아니다. */
 const TITLE = /조제약|영수증|계산서/;
 /** 처방전에서 약 표가 끝나는 곳 */
-const TABLE_END = /이하여백|사용기간|조제내역|주사제처방|참고사항/;
+const TABLE_END = /이하여백|사용기간|조제내역|주사제[처저]방|참고사항/;
 
 const DRUG_CODE = /(^|\D)\d{9}(\D|$)/;
 const FORM =
@@ -108,6 +109,10 @@ const FORM =
 const NOT_FORM = /(일|안|결|진|조|측|특|인|과|예|설|가|행|부|지|수|교|확|판|규|한|추)정(?![가-힣])/;
 const STRENGTH =
   /\d\s*(mg|㎎|mcg|㎍|µg|ug|ml|㎖|iu|밀리그[램람]|마이크로그[램람]|밀리리터)(?![a-z])/i;
+
+/** 영수증 칸 아래쪽에 약별 투약량, 횟수, 일수가 시작하는 줄 */
+const AMOUNTS = /투[약여]량|횟수|일수/;
+const FEW_DIGITS = /^\d{1,2}([.,]\d+)?(\s+\d{1,2}){0,2}$/;
 
 /** 약봉투의 영수증 칸에 적히는 말 */
 const RECEIPT =
@@ -127,7 +132,7 @@ export const looksLikeName = (text: string) =>
     !LABEL.test(text) &&
     !FACILITY.test(text)) ||
   STRENGTH.test(text) ||
-  (FORM.test(text) && !NOT_FORM.test(text));
+  (FORM.test(text) && !NOT_FORM.test(text) && !/기관/.test(text));
 
 /** "의사, 약사와 상의하세요"처럼 약을 설명하는 말 */
 const ADVICE = /(하세요|마세요|십시오|습니다|상의|상담하|문의하|알리)/;
@@ -190,9 +195,14 @@ function findHeading(lines: Line[], lineHeight: number): Line[] | null {
 
 /**
  * 약봉투 옆의 영수증 칸. 위쪽은 환자, 금액, 약국이고 아래쪽에 약 이름과 횟수가 한 번 더 적힌다.
- * 돌려주는 자리는 가려야 하는 위쪽이다.
+ * 돌려주는 자리는 가려야 하는 위쪽이다. 영수증이 있는 것은 보이는데 그 안을 거의 읽지 못했으면
+ * 어디까지 가려야 하는지 알 수 없어 'unreadable'이다.
  */
-function findReceiptTop(lines: Line[], page: OcrPage, lineHeight: number): Zone | null {
+function findReceiptTop(
+  lines: Line[],
+  page: OcrPage,
+  lineHeight: number,
+): Zone | 'unreadable' | null {
   const words = lines.filter(
     (line) =>
       RECEIPT.test(line.key) &&
@@ -203,7 +213,7 @@ function findReceiptTop(lines: Line[], page: OcrPage, lineHeight: number): Zone 
   const near = words.filter(
     (line) => Math.abs((line.left + line.right) / 2 - middleX) < page.width * 0.25,
   );
-  if (near.length < 3) return null;
+  if (near.length < 3) return words.some(({ key }) => TITLE.test(key)) ? 'unreadable' : null;
 
   const edge = lineHeight / 2;
   let left = 0;
@@ -216,16 +226,20 @@ function findReceiptTop(lines: Line[], page: OcrPage, lineHeight: number): Zone 
     const table = lines.filter(
       (line) => line.left > end && (NAME_HEADING.test(line.key) || looksLikeName(line.text)),
     );
-    right = Math.min(end + lineHeight * 4, ...table.map((line) => line.left - edge));
+    right = Math.min(page.width / 2, ...table.map((line) => line.left - edge));
   }
 
   const inside = lines.filter((line) => line.left >= left - edge && line.right <= right + edge);
-  const list = inside.find(({ text, top }) => looksLikeName(text) && top > near[0]!.top);
-  const labels = inside.filter(
-    (line) => (RECEIPT.test(line.key) || isPrivate(line)) && (!list || line.top < list.top),
-  );
-  const bottom = Math.max(...labels.map((line) => line.bottom)) + edge;
-  return { left, right, top: 0, bottom: list ? Math.min(bottom, list.top) : bottom };
+  // 아래쪽 목록이 시작하는 곳까지 모두 가린다. 못 읽은 상호나 이름이 그 사이에 있을 수 있다.
+  const middleLabel = near[Math.floor(near.length / 2)]!;
+  const labels = inside.filter((line) => RECEIPT.test(line.key) || isPrivate(line));
+  const lastLabel = Math.max(...labels.map((line) => line.bottom));
+  const list =
+    inside.find(
+      ({ text, key, top }) => top > middleLabel.top && (looksLikeName(text) || AMOUNTS.test(key)),
+    ) ?? inside.find(({ text, top }) => top > lastLabel && FEW_DIGITS.test(text));
+  const bottom = list ? list.top - lineHeight / 4 : page.height * 1.5;
+  return { left, right, top: 0, bottom };
 }
 
 /**
@@ -241,39 +255,50 @@ export function safeArea(page: OcrPage): SafeArea | null {
   const lineHeight = median(lines.map((line) => line.bottom - line.top));
 
   const heading = findHeading(lines, lineHeight);
-  const firstName = lines.find((line) => looksLikeName(line.text) && !isPrivate(line));
-  if (!heading && !firstName) return null;
+  const names = lines.filter((line) => looksLikeName(line.text) && !isPrivate(line));
+  if (!heading && names.length === 0) return null;
 
-  // 제목을 못 읽고 그 아래의 다른 제목을 잡았을 수 있으므로 더 위에 있는 쪽을 따른다.
   const headingTop = heading ? Math.min(...heading.map((line) => line.top)) : Infinity;
-  const nameTop = firstName?.top ?? Infinity;
+  // 제목을 못 읽고 그 아래의 다른 제목을 잡았으면 약이 제목보다 위에 있다. 한 줄뿐이면 잘못 본 것일 수 있다.
+  const above = names.filter((line) => line.top < headingTop);
+  const nameTop = !heading || above.length > 1 ? (above[0]?.top ?? Infinity) : Infinity;
   const start = Math.min(headingTop, nameTop);
   let top = start - lineHeight * (headingTop <= nameTop ? 0.5 : 3);
+  // 표 제목이 있으면 그 위의 어떤 줄도 걸치지 않게 하고, 없으면 개인정보가 적힌 줄까지만 피한다.
   const wall = Math.max(
-    ...lines.filter((line) => line.bottom <= start && isPrivate(line)).map((line) => line.bottom),
+    ...lines
+      .filter((line) => level(line) < start && (headingTop <= nameTop || isPrivate(line)))
+      .map((line) => line.bottom),
     -Infinity,
   );
-  if (wall > top) top = (wall + start) / 2;
+  if (wall > top) top = Math.min((wall + start) / 2, start);
 
-  const lastName = lines.findLast((line) => looksLikeName(line.text));
-  const after = Math.max(start, lastName?.bottom ?? start);
-  const end = lines.find((line) => TABLE_END.test(line.key) && level(line) > after);
+  // 처방전은 약 표 아래에 약국과 조제한 사람이 적힌다. 약이 이어지면 표가 끝난 것이 아니다.
+  const end = lines.find(
+    (line) =>
+      TABLE_END.test(line.key) &&
+      names.some((name) => name.top >= start && name.top < line.top) &&
+      names.filter((name) => name.top > line.bottom).length < 2,
+  );
+  const lastName = names.findLast((name) => end && name.top < end.top);
   // 원근을 펴면 아래쪽 끝이 사진 높이와 달라지므로 넉넉히 둔다. 사진 밖은 어차피 그려지지 않는다.
-  const bottom = end ? (after + end.top) / 2 : page.height * 1.5;
+  const bottom = end ? ((lastName?.bottom ?? start) + end.top) / 2 : page.height * 1.5;
 
   const receipt = findReceiptTop(lines, page, lineHeight);
-  const names = findNames(lines, lineHeight);
+  if (receipt === 'unreadable') return null;
+  const people = findNames(lines, lineHeight);
   const visible = lines.filter((line) => line.bottom > top && line.top < bottom);
   const hidden = new Set(
-    visible.filter((line) => isPrivate(line) || names.some((name) => mentions(line, name))),
+    visible.filter((line) => isPrivate(line) || people.some((name) => mentions(line, name))),
   );
   const inReceipt = (line: Line) =>
     receipt !== null &&
     (line.left + line.right) / 2 > receipt.left &&
     (line.left + line.right) / 2 < receipt.right;
   for (const line of [...hidden]) {
-    // "성명"만 따로 읽혔으면 값은 오른쪽에 있다.
-    if (!LABEL.test(line.key) || line.key.length > 10) continue;
+    // "성명"만 따로 읽혔거나 "… 복약상담"으로 끝나면 값은 오른쪽에 있다.
+    const end = line.key.slice(-6);
+    if (!LABEL.test(line.key.length > 10 ? end : line.key)) continue;
     for (const other of visible) {
       // 영수증 칸과 약 표는 서로 다른 글이다.
       if (other.left <= line.left || inReceipt(other) !== inReceipt(line)) continue;

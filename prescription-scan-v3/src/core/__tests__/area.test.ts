@@ -115,6 +115,24 @@ describe.each(['right', 'left'] as const)('영수증이 %s에 있는 약봉투',
   });
 });
 
+test('영수증이 있는데 그 안을 거의 읽지 못했으면 아무것도 보내지 않는다', () => {
+  const read = bagPage();
+  read.lines = read.lines.filter(({ text, box }) => box.x < 1180 || /영수증|합계|4,500/.test(text));
+  expect(safeArea(read)).toBeNull();
+});
+
+test('영수증의 이름표를 덜 읽었거나 약 목록을 못 읽어도 못 읽은 이름이 남지 않는다', () => {
+  const read = bagPage();
+  read.lines = read.lines.filter(
+    ({ text, box }) => box.x < 1180 || !/^(상호|성명|발행일|투약량|.*정|.*시럽|.*mg)/.test(text),
+  );
+  const shown = visible(read);
+  expect(shown.join()).not.toMatch(PRIVATE);
+  expect(shown).toContain('20 3 3');
+  read.lines = read.lines.filter(({ text }) => !/ 3 3$/.test(text));
+  expect(visible(read).join()).not.toMatch(PRIVATE);
+});
+
 /** 새 줄을 끼울 때 쓴다. */
 const line = (text: string, x: number, y: number, width: number) => ({
   text,
@@ -145,6 +163,27 @@ test('표 안에 끼어든 개인정보는 가리고 약은 남긴다', () => {
   const shown = visible(read).join();
   expect(shown).not.toMatch(/가상약국|010-1234|김가상/);
   expect(shown).toMatch(/타이레놀.*메트포르민/);
+});
+
+test('처방전 위쪽 의료기관 칸의 "명칭"을 약 표의 제목으로 보지 않는다', () => {
+  const read = samplePage();
+  read.lines.push(line('명칭', 520, 205, 80), line('김가상', 1100, 224, 100));
+  expect(visible(read).join()).not.toMatch(PRIVATE);
+  expect(visible(read)).not.toContain('명칭');
+});
+
+test('처방전 아래쪽에 약 이름처럼 읽힌 줄이 있어도 표에서 끊는다', () => {
+  const read = samplePage();
+  read.lines.push(line('조제한곳의명정', 80, 760, 300), line('가상약국', 480, 760, 200));
+  read.lines.push(line('QR', 900, 900, 200));
+  expect(visible(read)).not.toContain('QR');
+});
+
+test('줄 끝의 이름표 옆에 따로 읽힌 번호도 가린다', () => {
+  const read = bagPage();
+  read.lines.push(line('궁금한 점은 전화로 복약상담', 40, 1000, 400), line('02', 480, 1004, 60));
+  expect(visible(read)).not.toContain('02');
+  expectMedicines(visible(read));
 });
 
 test('처방전의 표 아래는 남기지 않는다', () => {
