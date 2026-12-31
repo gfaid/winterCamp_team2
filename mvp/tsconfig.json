@@ -1,5 +1,0 @@
-{
-  "extends": "../demo-b/tsconfig.json",
-  "include": ["web/**/*.ts", "web/**/*.tsx", "../demo-b/react-dom.d.ts", "../expo-env.d.ts"],
-  "exclude": []
-}

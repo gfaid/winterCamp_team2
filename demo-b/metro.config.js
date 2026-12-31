@@ -30,5 +30,4 @@ config.resolver.resolveRequest = (context, name, platform) => {
   return context.resolveRequest(context, name, platform);
 };
 
-// mvp/build.mjs도 이 화면을 묶는다. 바꿀 것은 mvp/metro.js에 있다.
-module.exports = process.env.CAREMATE_MVP ? require('../mvp/metro')(config) : config;
+module.exports = config;

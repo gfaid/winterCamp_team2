@@ -106,16 +106,6 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 }));
 ```
 
-## MVP (SQLite)
-
-지금 단계의 MVP는 Supabase 없이 작은 서버 하나와 SQLite 파일로 돕니다. 화면은 데모B와 같고, 기록이 남으며, 가족이 각자 기기에서 함께 씁니다. 켜는 방법과 아직 안 되는 것은 [mvp/README.md](mvp/README.md)에 있습니다.
-
-```bash
-npm run mvp
-```
-
-위의 Supabase 서버는 나중을 위해 그대로 둡니다. MVP 서버가 Supabase와 같은 주소 형식으로 답하므로 옮길 때 앱 코드는 바뀌지 않습니다. `docs/CONTRACT.md`는 데이터 저장소를 Supabase로 정해 두었으니, MVP를 SQLite로 하는 것은 팀이 함께 확인해 주세요.
-
 ## 웹 데모
 
 최신 버전은 늘 <https://wintercampteam2.github.io/winterCamp_team2/demo/>에서, 지난 버전은 `/demo-{이름}/`에서 엽니다. `main`에 올린 것만 이 주소에 보입니다. 폴더 안의 `index.html` 파일 하나를 내려받아 브라우저로 열어도 됩니다. 서버, 키, 설치가 필요 없고 인터넷이 끊겨도 됩니다. 최신 Chrome, Edge, Safari, Firefox가 필요합니다.
