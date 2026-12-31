@@ -51,6 +51,9 @@ function RootNavigator() {
         <Stack.Screen name="visit/[visitId]" options={{ title: '진료 녹음' }} />
         <Stack.Screen name="records/index" options={{ title: '진료기록' }} />
         <Stack.Screen name="records/[visitId]" options={{ title: '진료 요약' }} />
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="records/scan-test" options={{ title: '약 글자 읽기 시험' }} />
+        </Stack.Protected>
         <Stack.Screen name="questions/index" options={{ title: '담아 둔 질문' }} />
         <Stack.Screen name="family/index" options={{ title: '가족' }} />
         <Stack.Screen name="family/plan" options={{ title: '가족 플랜' }} />

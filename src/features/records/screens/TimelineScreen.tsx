@@ -86,6 +86,16 @@ export function TimelineScreen({ patientId }: { patientId?: string }) {
           ) : null}
         </Section>
       )}
+
+      {__DEV__ && !isOther ? (
+        <Section>
+          <Button
+            variant="outline"
+            label="약 글자 읽기 시험 (개발용)"
+            onPress={() => router.push('/records/scan-test')}
+          />
+        </Section>
+      ) : null}
     </Screen>
   );
 }
