@@ -39,7 +39,7 @@ internal class CaptureScreen(context: Context) : LinearLayout(context) {
   val guide =
     TextView(context).apply {
       setTextColor(TEXT)
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 24 * ratio)
+      setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx(24f))
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
       minLines = 2
@@ -112,7 +112,7 @@ internal class CaptureScreen(context: Context) : LinearLayout(context) {
       stateListAnimator = null
       typeface = Typeface.DEFAULT_BOLD
       setTextColor(TEXT)
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, size * ratio)
+      setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx(size))
       setPadding(px(18), 0, px(18), 0)
       minWidth = px(88)
       minimumWidth = px(88)
@@ -131,7 +131,18 @@ internal class CaptureScreen(context: Context) : LinearLayout(context) {
 
   private fun px(size: Int): Int = Math.round(size * ratio * resources.displayMetrics.density)
 
+  /**
+   * 이 화면은 넘겨 볼 수 없어 글씨가 커지면 카메라 화면이 그만큼 줄어든다.
+   * 종이를 맞출 수 있게 휴대폰의 글씨 크기 설정은 1.3배까지만 따른다.
+   */
+  private fun textPx(size: Float): Float {
+    val metrics = resources.displayMetrics
+    val wanted = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size * ratio, metrics)
+    return minOf(wanted, size * ratio * metrics.density * MAX_FONT_SCALE)
+  }
+
   private companion object {
+    const val MAX_FONT_SCALE = 1.3f
     val BACKGROUND = Color.parseColor("#FFF9F2")
     val SURFACE = Color.parseColor("#FFFFFF")
     val TEXT = Color.parseColor("#34302D")

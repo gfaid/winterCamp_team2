@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.prescriptionscanner'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.prescriptionscanner"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+}
+
+dependencies {
+  def cameraVersion = '1.7.0'
+  implementation "androidx.camera:camera-camera2:$cameraVersion"
+  implementation "androidx.camera:camera-lifecycle:$cameraVersion"
+  implementation "androidx.camera:camera-view:$cameraVersion"
+  implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
+}

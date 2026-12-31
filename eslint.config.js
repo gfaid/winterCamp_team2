@@ -11,7 +11,7 @@ module.exports = defineConfig([
       'android/*',
       'ios/*',
       'src/types/database.ts',
-      'prescription-scan{,-v2}/{dist,android,.expo}/*',
+      'prescription-scan{,-v2,-v3}/{dist,android,.expo}/*',
     ],
   },
   {
@@ -35,7 +35,7 @@ module.exports = defineConfig([
   },
   {
     // 이름은 각 폴더의 tsconfig.json이 정하고, 그 폴더의 타입 검사가 확인한다.
-    files: ['prescription-scan{,-v2}/**/*.{ts,tsx}'],
+    files: ['prescription-scan{,-v2,-v3}/**/*.{ts,tsx}'],
     rules: { 'import/no-unresolved': ['error', { ignore: ['^@/'] }] },
   },
   {

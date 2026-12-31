@@ -1,0 +1,22 @@
+/** 데모B와 같은 색. 본 앱에 합칠 때 그 앱의 테마로 바꾼다. */
+export const colors = {
+  background: '#FFF9F2',
+  surface: '#FFFFFF',
+  text: '#34302D',
+  textMuted: '#6B625A',
+  border: '#E6DACC',
+  controlBorder: '#8F8072',
+  primary: '#F28C38',
+  primaryPressed: '#E27C28',
+  onPrimary: '#34302D',
+  accent: '#A04A0C',
+  soft: '#FFF0DF',
+  softPressed: '#FFE3C7',
+  field: '#FBF5ED',
+  danger: '#B93A32',
+  dangerSoft: '#FFE9E4',
+  warningSoft: '#FFF3CF',
+  warningText: '#735200',
+  success: '#256B3F',
+  successSoft: '#E5F4E8',
+} as const;

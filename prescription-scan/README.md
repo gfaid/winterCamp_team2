@@ -4,19 +4,22 @@
 
 결정과 남은 일은 [위키](../wiki/projects/처방약-인식.md)에 있다.
 
-## 두 버전
+## 세 버전
 
 인식 방법이 달라 서로 덮어쓰지 않고 따로 둔다. 휴대폰에도 나란히 설치된다. 저장한 약 목록과 로그인은 버전마다 따로다.
 
-| | [0.1.1](../prescription-scan/README.md) | [0.2.0](../prescription-scan-v2/README.md) |
-| --- | --- | --- |
-| 폴더 | `prescription-scan` | `prescription-scan-v2` |
-| 휴대폰에 보이는 이름 | 처방약 인식 | 처방약 인식 0.2 |
-| 촬영 | Google 문서 스캐너, 찍은 뒤 버튼을 누른다 | 앱의 촬영 화면, 찍히면 바로 넘어간다 |
-| Claude에 보내는 것 | 개인정보 행을 뺀 글자 | 약 표만 남기고 가린 사진과 표 안의 글자 |
-| 이름을 읽는 곳 | 휴대폰(ML Kit) | Claude(사진) |
+| | [0.1.1](../prescription-scan/README.md) | [0.2.1](../prescription-scan-v2/README.md) | [0.3.0](../prescription-scan-v3/README.md) |
+| --- | --- | --- | --- |
+| 폴더 | `prescription-scan` | `prescription-scan-v2` | `prescription-scan-v3` |
+| 휴대폰에 보이는 이름 | 처방약 인식 | 처방약 인식 0.2 | 처방약 인식 0.3 |
+| 주로 찍는 것 | 처방전 | 처방전 | 약봉투. 처방전도 읽는다 |
+| 촬영 | Google 문서 스캐너, 찍은 뒤 버튼을 누른다 | 앱의 촬영 화면, 찍히면 바로 넘어간다 | 0.2.1과 같다 |
+| Claude에 보내는 것 | 개인정보 행을 뺀 글자 | 약 표만 남기고 가린 사진과 표 안의 글자 | 개인정보를 가린 사진과 공통 용법("1일3회 3일분") |
+| 이름을 읽는 곳 | 휴대폰(ML Kit) | Claude(사진) | Claude(사진) |
+| 약을 세는 곳 | 휴대폰(행) | 휴대폰(행) | Claude(사진) |
+| 서버 함수 | `analyze-prescription` | `analyze-prescription` | `analyze-medicine-photo` |
 
-서버 함수 `analyze-prescription`은 함께 쓴다. 사진이 없으면 0.1.1의 방법으로 답하므로, 고칠 때는 두 방법을 모두 확인한다.
+`analyze-prescription`은 0.1.1과 0.2.1이 함께 쓴다. 사진이 없으면 0.1.1의 방법으로 답하므로, 고칠 때는 두 방법을 모두 확인한다.
 
 ## 흐름
 
