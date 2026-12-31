@@ -57,7 +57,7 @@ async function fillForm() {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } })}
     >
-      <ReviewScreen />
+      <ReviewScreen onChecked={jest.fn()} />
     </QueryClientProvider>,
   );
   expect(screen.getByRole('button', { name: '맞아요' })).toBeDisabled();
@@ -72,7 +72,15 @@ test('맞아요를 누르면 저장하고 일정으로 돌아간다', async () =
   await fillForm();
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(jest.mocked(addCourses).mock.calls[0]?.[0]).toEqual([
-    { name: '가상약', ingredient: '', dispensedOn: today(), days: 3 },
+    {
+      name: '가상약',
+      ingredient: '',
+      dispensedOn: today(),
+      days: 3,
+      status: 'unchecked',
+      unrecognized: false,
+      warning: '',
+    },
   ]);
 });
 
@@ -84,14 +92,28 @@ test('인터넷이 끊기면 다시 시도하라고 알리고 적은 내용을 �
   expect(screen.getByLabelText('이름').props.value).toBe('가상약');
 });
 
-test('먹는 약과 지난 약을 나누고, 확인 전이라고 알린다', async () => {
-  const course: Course = { id: '1', name: '지금약', ingredient: '', dispensedOn: today(), days: 1 };
+test('먹는 약과 지난 약을 나누고, 확인이 필요한 약을 표시한다', async () => {
+  const course: Course = {
+    id: '1',
+    name: '지금약',
+    ingredient: '',
+    dispensedOn: today(),
+    days: 1,
+    status: 'needs_check',
+    unrecognized: false,
+    warning: '다른약: 이유',
+  };
   jest.mocked(useCourses).mockReturnValue({
-    data: [course, { ...course, id: '2', name: '예전약', dispensedOn: '2020-01-01' }],
+    data: [
+      course,
+      { ...course, id: '2', status: 'unchecked', unrecognized: true },
+      { ...course, id: '3', status: 'registered', dispensedOn: '2020-01-01' },
+    ],
   } as ReturnType<typeof useCourses>);
   await render(<ScheduleScreen />);
-  expect(screen.getByText('오늘까지')).toBeTruthy();
   expect(screen.getByText('끝남')).toBeTruthy();
-  expect(screen.getAllByText('확인 전')).toHaveLength(2);
-  expect(screen.getByText(/의사나 약사에게 확인하세요/)).toBeTruthy();
+  expect(screen.getByText('⚠ 확인 필요')).toBeTruthy();
+  expect(screen.getByText('다른약: 이유')).toBeTruthy();
+  expect(screen.getByText('미인식')).toBeTruthy();
+  expect(screen.queryByText('확인 전')).toBeNull();
 });

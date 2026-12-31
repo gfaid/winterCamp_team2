@@ -8,7 +8,8 @@ import { errorMessage } from '@/lib/errorMessage';
 import { formatDate, today } from '@/lib/format';
 import { AppText, Button, Field, Notice, Screen, Section } from '@/ui';
 
-import { addCourses, coursesKey } from './api';
+import { addCourses, coursesKey, fetchCourses } from './api';
+import { checkBag, type Checked } from './checkBag';
 import {
   type CourseInput,
   dateError,
@@ -19,8 +20,11 @@ import {
   type MedicineDraft,
   toCourse,
 } from './course';
+import { canCheck, SAMPLE_NOTE } from './drugData';
 
-export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft; note?: string }) {
+type Props = { initial?: Draft; onChecked: (results: Checked[]) => void };
+
+export function ReviewScreen({ initial = EMPTY_DRAFT, onChecked }: Props) {
   const { userId } = useSession();
   const router = useRouter();
   const client = useQueryClient();
@@ -29,6 +33,8 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft;
   const [medicines, setMedicines] = useState(() =>
     initial.medicines.map((medicine, key) => ({ ...medicine, key })),
   );
+  /** 자료에서 못 찾아 이름을 고쳐 달라고 한 약. 요청하기 전에는 null */
+  const [missing, setMissing] = useState<number[] | null>(null);
   const now = today();
   const courses = medicines.map((medicine) => toCourse(dispensedOn, medicine, now));
   const ready = courses.every((course): course is CourseInput => course !== null);
@@ -36,10 +42,31 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft;
   const save = useMutation({
     // 인터넷이 끊기면 기다렸다 나중에 저장하지 않고 바로 알린다.
     networkMode: 'always',
-    mutationFn: addCourses,
-    onSuccess: () => {
+    mutationFn: async (bag: CourseInput[]) => {
+      if (!canCheck) {
+        await addCourses(
+          bag.map((course) => ({
+            ...course,
+            status: 'unchecked',
+            unrecognized: false,
+            warning: '',
+          })),
+        );
+        return null;
+      }
+      // 빠진 약이 없도록 화면에 남은 값 대신 지금 저장된 약을 새로 읽어 비교한다.
+      const check = await checkBag(bag, await fetchCourses(userId!), missing !== null);
+      if (check.kind === 'checked') await addCourses(check.results.map(({ course }) => course));
+      return check;
+    },
+    onSuccess: (check) => {
+      if (check?.kind === 'missing') {
+        setMissing(check.missing.map((index) => medicines[index]!.key));
+        return;
+      }
       void client.invalidateQueries({ queryKey: coursesKey(userId) });
-      router.back();
+      if (check) onChecked(check.results);
+      else router.back();
     },
   });
   const change = (key: number, changes: Partial<MedicineDraft>) =>
@@ -50,11 +77,14 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft;
     <Screen
       footer={
         <>
+          {missing?.length ? (
+            <Notice message="찾지 못한 약이 있어요. 이름을 확인하고 다시 눌러 주세요. 그대로 눌러도 저장할 수 있어요." />
+          ) : null}
           {save.error ? <Notice tone="danger" message={errorMessage(save.error)} /> : null}
           <Button
             label="맞아요"
             accessibilityHint="약을 일정에 넣어요"
-            disabled={!ready}
+            disabled={!ready || !userId}
             loading={save.isPending}
             onPress={() => ready && save.mutate(courses)}
           />
@@ -62,7 +92,7 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft;
       }
     >
       <Section title="약봉투와 같은지 확인해 주세요">
-        {note ? <Notice message={note} /> : null}
+        {canCheck ? <Notice message={SAMPLE_NOTE} /> : null}
         <Field
           label="조제일"
           placeholder="예: 2026-06-20"
@@ -82,6 +112,11 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft;
               label={label('이름')}
               value={medicine.name}
               onChangeText={(name) => change(medicine.key, { name })}
+              error={
+                missing?.includes(medicine.key)
+                  ? '자료에서 찾지 못했어요. 약봉투와 같은지 봐 주세요.'
+                  : null
+              }
               maxLength={60}
             />
             <Field
@@ -109,7 +144,10 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft;
                 variant="secondary"
                 label="이 약 빼기"
                 accessibilityLabel={`${index + 1}번 약 빼기`}
-                onPress={() => setMedicines(medicines.filter((m) => m.key !== medicine.key))}
+                onPress={() => {
+                  setMedicines(medicines.filter((m) => m.key !== medicine.key));
+                  setMissing(missing && missing.filter((key) => key !== medicine.key));
+                }}
               />
             ) : null}
           </Section>

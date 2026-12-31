@@ -8,7 +8,15 @@ export type CourseInput = {
   dispensedOn: string;
   days: number;
 };
-export type Course = CourseInput & { id: string };
+export type CheckStatus = 'unchecked' | 'registered' | 'needs_check' | 'confirmed';
+export type NewCourse = CourseInput & {
+  status: CheckStatus;
+  /** 식약처 자료에서 찾지 못한 약 */
+  unrecognized: boolean;
+  /** 확인이 필요한 이유 */
+  warning: string;
+};
+export type Course = NewCourse & { id: string };
 
 /** 먹는 마지막 날. 3일치면 조제일을 포함해 3일째 되는 날 */
 export function lastDay({ dispensedOn, days }: Pick<Course, 'dispensedOn' | 'days'>): string {

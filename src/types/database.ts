@@ -97,14 +97,14 @@ isOneToOne: false
                   ]
                 },"medication_courses": {
                   Row: {
-                    "created_at": string,"days": number,"dispensed_on": string,"id": string,"ingredient": string,"name": string,"user_id": string
+                    "created_at": string,"days": number,"dispensed_on": string,"id": string,"ingredient": string,"name": string,"status": string,"unrecognized": boolean,"user_id": string,"warning": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"days": number,"dispensed_on": string,"id"?: string,"ingredient"?: string,"name": string,"user_id"?: string
+                    "created_at"?: string,"days": number,"dispensed_on": string,"id"?: string,"ingredient"?: string,"name": string,"status"?: string,"unrecognized"?: boolean,"user_id"?: string,"warning"?: string
                   }
                   Update: {
-                    "created_at"?: string,"days"?: number,"dispensed_on"?: string,"id"?: string,"ingredient"?: string,"name"?: string,"user_id"?: string
+                    "created_at"?: string,"days"?: number,"dispensed_on"?: string,"id"?: string,"ingredient"?: string,"name"?: string,"status"?: string,"unrecognized"?: boolean,"user_id"?: string,"warning"?: string
                   }
                   Relationships: [
                     {

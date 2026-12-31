@@ -5,10 +5,16 @@ import { useSession } from '@/contracts';
 import { errorMessage } from '@/lib/errorMessage';
 import { daysUntil, formatDate, today } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
-import { Button, EmptyState, ErrorState, Loading, Notice, Row, Screen, Section } from '@/ui';
+import { AppText, Button, EmptyState, ErrorState, Loading, Notice, Row, Screen, Section } from '@/ui';
 
 import { coursesKey, useCourses } from './api';
 import { type Course, lastDay } from './course';
+
+function badge({ status, unrecognized }: Course): string | undefined {
+  if (status === 'needs_check') return '⚠ 확인 필요';
+  if (status === 'unchecked') return unrecognized ? '미인식' : '확인 전';
+  return undefined;
+}
 
 function CourseRow({ course, past }: { course: Course; past?: boolean }) {
   const end = lastDay(course);
@@ -17,10 +23,14 @@ function CourseRow({ course, past }: { course: Course; past?: boolean }) {
   return (
     <Row
       title={course.name}
-      badge="확인 전"
+      badge={badge(course)}
       over={`${formatDate(course.dispensedOn)} ~ ${formatDate(end)}`}
       caption={[status, course.ingredient].filter(Boolean).join(' · ')}
-    />
+    >
+      {course.status === 'needs_check' ? (
+        <AppText tone="danger">{course.warning}</AppText>
+      ) : null}
+    </Row>
   );
 }
 
@@ -47,9 +57,11 @@ export function ScheduleScreen() {
         <EmptyState title="아직 넣은 약이 없어요" message="약봉투를 보고 약을 넣어 주세요." />
       ) : (
         <>
-          <Section>
-            <Notice message="함께 먹어도 되는지는 아직 확인하지 않았어요. 의사나 약사에게 확인하세요." />
-          </Section>
+          {current.some(badge) ? (
+            <Section>
+              <Notice message="표시가 있는 약은 함께 먹어도 되는지 의사나 약사에게 확인하세요." />
+            </Section>
+          ) : null}
           <Section flush title="먹는 약" count={current.length}>
             {current.map((course) => (
               <CourseRow key={course.id} course={course} />

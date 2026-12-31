@@ -90,7 +90,9 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
           value={sample}
           onChange={setSample}
           options={[
-            { value: 'clear', label: '잘 읽힘' },
+            { value: 'clear', label: '약 2개 (가, 나)' },
+            { value: 'problem', label: '가와 함께 먹으면 안 되는 약 (다)' },
+            { value: 'unknown', label: '자료에 없는 약 (라)' },
             { value: 'blurry', label: '잘 안 읽힘' },
           ]}
         />

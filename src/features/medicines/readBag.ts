@@ -8,7 +8,20 @@ export type BagReading = {
   score: number;
   draft: Draft;
 };
-export type SampleQuality = 'clear' | 'blurry';
+/** clear: 약 2개, problem: 첫 봉투와 함께 먹으면 안 되는 약, unknown: 자료에 없는 약 */
+export type SampleQuality = 'clear' | 'problem' | 'unknown' | 'blurry';
+
+const medicine = (letter: string, days: string) => ({
+  name: `예시약 ${letter}`,
+  ingredient: `예시성분 ${letter}`,
+  days,
+});
+const SAMPLES = {
+  clear: [medicine('가', '3'), medicine('나', '7')],
+  problem: [medicine('다', '5')],
+  unknown: [medicine('라', '5')],
+  blurry: [],
+};
 
 /** 임시 값. 실제 약봉투로 시험한 뒤 정한다. 예시 결과는 0 아니면 1이라 이 값에 영향받지 않는다. */
 export const PASS_SCORE = 0.8;
@@ -23,13 +36,10 @@ export async function readBag(
   today: string,
 ): Promise<BagReading> {
   return {
-    score: sample === 'clear' ? 1 : 0,
+    score: sample === 'blurry' ? 0 : 1,
     draft: {
       dispensedOn: today,
-      medicines: [
-        { name: '예시약 가', ingredient: '예시성분 가', days: '3' },
-        { name: '예시약 나', ingredient: '예시성분 나', days: '7' },
-      ],
+      medicines: SAMPLES[sample],
     },
   };
 }
