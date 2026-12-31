@@ -4,9 +4,13 @@ import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.25.0/helpers/beta/z
 import type { z } from "./deps.ts";
 import { AppError } from "./errors.ts";
 
+/** 글과 함께 보내는 사진. data는 base64다. */
+export type LLMImage = { mediaType: "image/jpeg"; data: string };
+
 export type LLMRequest<S extends z.ZodType> = {
   system: string;
   user: string;
+  image?: LLMImage;
   /** 응답 형식. 이 형식으로 검증된 값만 돌려준다. */
   schema: S;
   /** 빠른 응답이 중요하면 low */
@@ -41,6 +45,16 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** 사진을 글보다 먼저 둔다. */
+function toContent({ user, image }: { user: string; image?: LLMImage }) {
+  if (!image) return user;
+  const source = { type: "base64" as const, media_type: image.mediaType, data: image.data };
+  return [
+    { type: "image" as const, source },
+    { type: "text" as const, text: user },
+  ];
+}
+
 const anthropic: Provider = async (request, apiKey, model, fetcher) => {
   const client = new Anthropic({ apiKey, maxRetries: 1, fetch: fetcher });
   try {
@@ -49,7 +63,7 @@ const anthropic: Provider = async (request, apiKey, model, fetcher) => {
         model,
         max_tokens: request.maxTokens ?? 16000,
         system: request.system,
-        messages: [{ role: "user", content: request.user }],
+        messages: [{ role: "user", content: toContent(request) }],
         output_config: {
           effort: request.effort ?? "medium",
           format: betaZodOutputFormat(request.schema),

@@ -82,6 +82,16 @@ Deno.test("callLLM: 환경변수의 모델을 쓰고 검증된 값을 돌려준�
     assertEquals(body.output_config.format.type, "json_schema");
   }));
 
+Deno.test("callLLM: 사진을 글보다 먼저 보낸다", () =>
+  withEnv({ LLM_API_KEY: "k" }, async () => {
+    const seen: Request[] = [];
+    const image = { mediaType: "image/jpeg" as const, data: "/9j/AAAA" };
+    await callLLM({ ...request, image }, { fetch: fakeClaude("end_turn", '{"answer":"네"}', seen) });
+    const { content } = (await seen[0]!.json()).messages[0];
+    assertEquals(content[0].source, { type: "base64", media_type: "image/jpeg", data: "/9j/AAAA" });
+    assertEquals(content[1], { type: "text", text: "u" });
+  }));
+
 Deno.test("callLLM: 거절, 잘린 응답, 틀린 형식, 설정 없음을 구분한다", () =>
   withEnv({ LLM_API_KEY: "k" }, async () => {
     const reason = async (stop: string, text: string) =>

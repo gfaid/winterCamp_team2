@@ -2,8 +2,8 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import { AnalysisError, analyze } from "./analyze.ts";
 import { maskPersonalInfo } from "./mask.ts";
 import { buildUserPrompt } from "./prompt.ts";
-import { type FoundMedicine, requestSchema, type Row } from "./schema.ts";
-import { validateMedicines } from "./validate.ts";
+import { type FoundMedicine, MAX_IMAGE_LENGTH, requestSchema, type Row } from "./schema.ts";
+import { validateMedicines, validatePhotoMedicines } from "./validate.ts";
 
 const rows: Row[] = [
   { id: 1, text: "처방 의약품의 명칭 | 1회 투약량 | 1일 투여횟수 | 총 투약일수 | 용법" },
@@ -214,4 +214,56 @@ Deno.test("요청은 1~150행, 행마다 300자, 겹치지 않는 정수 id만 �
   assert(!ok([{ id: 1, text: "가".repeat(301) }]));
   assert(!ok([{ id: 1.5, text: "" }]) && !ok([{ id: "1", text: "" }]) && !ok([{ id: 1 }]));
   assert(!ok([{ id: 1, text: "" }, { id: 1, text: "" }]));
+});
+
+// ───────── 가린 사진과 함께 온 요청 ─────────
+
+const photo = { mediaType: "image/jpeg" as const, data: "/9j/AAAA" };
+const fromPhoto = (part: Partial<FoundMedicine>) =>
+  validatePhotoMedicines({ medicines: [medicine(part)] }, rows)[0];
+
+Deno.test("사진: 휴대폰이 글자 하나를 잘못 읽어도 이름을 받아들인다", () => {
+  assertEquals(fromPhoto({}), medicine());
+  assertEquals(fromPhoto({ name: "가나디펜정 5mg" })?.uncertain, false);
+  assertEquals(fromPhoto({ uncertain: true })?.uncertain, true);
+});
+
+Deno.test("사진: 함량이 다르거나 전혀 다른 이름, 근거 행이 없는 약은 불확실이다", () => {
+  assertEquals(fromPhoto({ name: "가나디핀정 50mg" })?.uncertain, true);
+  assertEquals(fromPhoto({ name: "카타파하정 5mg" })?.uncertain, true);
+  assertEquals(fromPhoto({ rowIds: [99] }), medicine({ rowIds: [], uncertain: true }));
+});
+
+Deno.test("사진: 행에 없는 값도 남기되 범위를 벗어나면 비운다", () => {
+  const values = { dosage: "2정", timesPerDay: 3, days: 14, instruction: "식전 30분" };
+  assertEquals(fromPhoto(values), medicine(values));
+  const wrong = fromPhoto({ timesPerDay: 25, days: 1.5 });
+  assertEquals([wrong?.timesPerDay, wrong?.days], [null, null]);
+});
+
+Deno.test("사진: 답에 섞인 개인정보를 가리고 같은 약은 하나만 남긴다", () => {
+  assert(!fromPhoto({ instruction: "800101-1234567" })?.instruction.includes("1234567"));
+  const twice = validatePhotoMedicines({ medicines: [medicine(), medicine()] }, rows);
+  assertEquals(twice.length, 1);
+});
+
+Deno.test("사진이 있으면 함께 보내고, 읽힌 행이 없으면 보내지 않는다", async () => {
+  const seen: unknown[] = [];
+  const ask = (system: string, _user: string, image?: unknown) => {
+    seen.push([system.includes("검게 칠한 곳"), image]);
+    return Promise.resolve({ medicines: [medicine()] });
+  };
+  assertEquals(await analyze(rows, ask, photo), [medicine()]);
+  await analyze(rows, ask);
+  assertEquals(await analyze([{ id: 1, text: " " }], ask, photo), []);
+  assertEquals(seen, [[true, photo], [false, undefined]]);
+});
+
+Deno.test("사진은 정해진 크기까지의 JPEG만 받는다", () => {
+  const ok = (image: unknown) =>
+    requestSchema.safeParse({ rows: [{ id: 1, text: "약" }], image }).success;
+  assert(ok(undefined) && ok(photo));
+  assert(!ok({ ...photo, mediaType: "image/png" }));
+  assert(!ok({ ...photo, data: "iVBORw0KGgo" }) && !ok({ ...photo, data: "/9j/<a>" }));
+  assert(!ok({ ...photo, data: "/9j/".padEnd(MAX_IMAGE_LENGTH + 1, "A") }));
 });

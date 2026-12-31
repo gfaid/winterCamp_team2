@@ -1,4 +1,5 @@
 // LLM이 옮긴 약 목록에서 "행에 없는 내용"을 걸러 낸다. 이름은 표시하고, 나머지 값은 비운다.
+import { maskPersonalInfo } from "./mask.ts";
 import type { FoundMedicine, LlmOutput, Row } from "./schema.ts";
 
 const MAX_MEDICINES = 60;
@@ -155,6 +156,73 @@ export function validateMedicines(output: LlmOutput, rows: Row[]): FoundMedicine
   for (const found of output.medicines) {
     const checked = check(found, texts);
     if (checked && !kept.some((other) => isDuplicate(checked, other))) kept.push(checked);
+  }
+  return kept.slice(0, MAX_MEDICINES).map(({ medicine }) => medicine);
+}
+
+// ───────── 사진을 보고 옮긴 답 ─────────
+
+const MIN_SIMILARITY = 0.7;
+
+/** 이름의 글자가 행에 차례대로 얼마나 나오는지 (0~1, 최장 공통 부분 수열) */
+function similarity(name: string, text: string): number {
+  let previous = new Array<number>(text.length + 1).fill(0);
+  for (const letter of name) {
+    const current = [0];
+    for (let i = 1; i <= text.length; i++) {
+      current[i] = text[i - 1] === letter
+        ? (previous[i - 1] ?? 0) + 1
+        : Math.max(previous[i] ?? 0, current[i - 1] ?? 0);
+    }
+    previous = current;
+  }
+  return name.length === 0 ? 1 : (previous[text.length] ?? 0) / name.length;
+}
+
+/**
+ * 사진에서 읽은 이름과 휴대폰이 읽은 글자가 서로 뒷받침하는지 본다.
+ * 글자 한둘은 휴대폰이 잘못 읽을 수 있지만, 함량의 숫자가 다르면 사용자가 확인해야 한다.
+ */
+function supported(name: string, texts: string[]): boolean {
+  if (matchName(name, texts)) return true;
+  const written = texts.flatMap(numbersIn).map((n) => n.value);
+  const letters = (text: string) => text.replace(/[^\p{L}]/gu, "");
+  return numbersIn(name).every((n) => written.includes(n.value)) &&
+    similarity(letters(name), letters(texts.join(""))) >= MIN_SIMILARITY;
+}
+
+const inRange = (value: number | null, max: number) =>
+  value !== null && Number.isInteger(value) && value >= 1 && value <= max ? value : null;
+
+/**
+ * 휴대폰이 놓친 칸도 사진에는 있으므로 값은 비우지 않고 범위만 본다.
+ * 이름은 행과 맞지 않으면 불확실로 표시한다. 모든 값은 사용자가 확인하기 전까지 "확인 안 됨"이다.
+ */
+export function validatePhotoMedicines(output: LlmOutput, rows: Row[]): FoundMedicine[] {
+  const texts = new Map(rows.map((row) => [row.id, normalize(row.text)]));
+  const kept: Checked[] = [];
+  for (const raw of output.medicines) {
+    // 가리지 못한 개인정보를 옮겼을 때를 대비해 한 번 더 가린다.
+    const clean = (value: string, max: number) => maskPersonalInfo(value).trim().slice(0, max);
+    const name = normalize(raw.name);
+    if (!name) continue;
+    const rowIds = rows.map((row) => row.id).filter((id) => raw.rowIds.includes(id))
+      .slice(0, MAX_ROWS);
+    const checked: Checked = {
+      name,
+      nameRowIds: rowIds,
+      medicine: {
+        name: clean(raw.name, MAX_NAME),
+        dosage: clean(raw.dosage, MAX_DOSAGE),
+        timesPerDay: inRange(raw.timesPerDay, 24),
+        days: inRange(raw.days, 365),
+        instruction: clean(raw.instruction, MAX_INSTRUCTION),
+        rowIds,
+        uncertain: raw.uncertain || raw.name.trim().length > MAX_NAME ||
+          !supported(name, rowIds.map((id) => texts.get(id) ?? "")),
+      },
+    };
+    if (!kept.some((other) => isDuplicate(checked, other))) kept.push(checked);
   }
   return kept.slice(0, MAX_MEDICINES).map(({ medicine }) => medicine);
 }
