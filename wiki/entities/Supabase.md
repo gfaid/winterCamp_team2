@@ -19,7 +19,7 @@ sources: 7
 | `generate-questions` | 진료 중 질문 만들기 |
 | `summarize-visit` | 진료 요약 |
 | `explain-sentence` | 문장을 쉽게 설명 |
-| `analyze-prescription` | 처방전 글자에서 약 목록 찾기 |
+| `analyze-prescription` | 가린 처방전 사진과 글자에서 약 목록 찾기 |
 | `notify` | 알림 보내기 |
 | `delete-data` | 녹음, 진료, 계정 지우기 |
 | `purge-audio` | 30일 지난 녹음 지우기 |
@@ -34,7 +34,7 @@ sources: 7
 
 ## 제약
 
-- 배포한 함수는 커밋 `aa13105`의 코드다. `analyze-prescription`만 `9319384`다. `main`에 올려도 저절로 바뀌지 않으므로 다시 배포해야 한다.
+- 배포한 함수는 커밋 `aa13105`의 코드다. `analyze-prescription`만 `bc24987`이다. `main`에 올려도 저절로 바뀌지 않으므로 다시 배포해야 한다.
 - 비밀키는 Edge Function Secrets에만 둔다. 앱의 `EXPO_PUBLIC_` 변수에는 공개해도 되는 값만 넣는다.
 - 녹음 자동 삭제에는 `CRON_SECRET`과 함께 Vault에 값 2개를 넣어야 한다([0304 마이그레이션](../../supabase/migrations/0304_purge_audio_schedule.sql)). 배포한 서버에서 실제로 지워지는지는 미확인이다.
 - 요약은 뒤에서 도는 작업이다. 무료 요금제의 150초 제한 때문에 Claude 호출을 한 번에 30초로 묶었다([코드 주석](../../supabase/functions/summarize-visit/llm.ts) 기준).

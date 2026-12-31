@@ -16,10 +16,11 @@ Anthropic의 LLM이다. CareMate의 AI 답을 모두 맡는다.
 | `generate-questions` | 진료 중 질문 최대 3개, 화자 추정 | low | 10초 |
 | `summarize-visit` | 진료 요약 | medium | 30초 |
 | `explain-sentence` | 문장을 쉽게 설명 | low | 30초 |
-| `analyze-prescription` | 처방전 글자에서 약 목록 찾기([처방약 인식](../projects/처방약-인식.md)) | low | 30초 |
+| `analyze-prescription` | 가린 처방전 사진과 글자에서 약 목록 찾기([처방약 인식](../projects/처방약-인식.md)) | low | 30초 |
 
 - 답은 정해 둔 형식(Zod)으로 받고, 형식에 맞지 않으면 쓰지 않는다.
 - 처방전 분석을 Supabase 함수로 부르는 까닭은 [Claude 호출 서버 선택](../analyses/Claude-호출-서버-선택.md)에 있다. 가상 처방전 8가지를 모두 맞혔고 1.1~7.0초 걸렸다([평가](../../supabase/functions/analyze-prescription/eval/cases.json)). 손으로 쓴 행이라 실제 사진의 결과는 아니다.
+- 사진을 받는 함수는 `analyze-prescription`뿐이다. 약 표만 남기고 가린 JPEG를 받으며 우리 서버에는 저장하지 않는다. 기본 모델은 Anthropic의 30일 보관이 필요하므로(Claude API 안내서 기준) 보낸 사진이 그동안 Anthropic에 남을 수 있다. 실제 환자에게 쓰기 전에 동의 문구를 정해야 한다.
 
 ## 상태 (2026-12-31)
 
