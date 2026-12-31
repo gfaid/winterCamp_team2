@@ -41,5 +41,6 @@
 - [처방약 인식 흐름도](sources/처방약-인식-흐름도.md): 촬영부터 저장까지의 단계와 갈래
 - [처방약 인식 요청](sources/처방약-인식-요청.md): 사용자의 요구사항 (2026-12-31)
 - [ML Kit 공식 문서](sources/ML-Kit-문서.md): 문서 스캐너와 글자 인식의 조건과 한계
+- [CareMate 구조도](sources/CareMate-구조도.md): 웹 데모, MVP, 본 앱의 구성과 바깥 서비스 (2026-12-31)
 - [DUR 고시 자료](sources/DUR-고시-자료.md): 함께 먹으면 안 되는 약과 겹치는 약의 공공자료
 - [llm-wiki](sources/llm-wiki.md): 이 기록 구조의 바탕이 된 글

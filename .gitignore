@@ -54,5 +54,8 @@ example
 supabase/functions/.env
 coverage/
 
+# 시험 사진 (드라이브가 기준. 실제 서류일 수 있어 공개하지 않는다)
+testImg/
+
 # MVP 서버의 기록과 녹음
 mvp/data/
