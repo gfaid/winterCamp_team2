@@ -81,7 +81,8 @@ export function parseBag(lines: ReadLine[]): { score: number; draft: Draft } {
     if (medicine) {
       const days = daysIn(text) ?? (hasDaysColumn ? daysInTable(text) : null);
       medicines.push({ ...medicine, days: days ?? '' });
-      used.push(...parts);
+      // 표에서 쓰지 않는 칸(한 번에 먹는 양, 횟수)의 점수는 세지 않는다.
+      used.push(...parts.filter((part, i) => i === parts.length - 1 || !/^[\d.\s]+$/.test(part.text)));
     } else {
       const days = daysIn(text);
       if (days) common.add(days);

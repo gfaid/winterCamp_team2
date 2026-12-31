@@ -2,6 +2,7 @@
 import type { ReadLine } from '@/features/records/scan/readLine';
 
 import { parseBag } from '../parseBag';
+import { PASS_SCORE } from '../readBag';
 
 const line = (text: string, y: number, x = 0, score = 0.95): ReadLine => ({
   text,
@@ -69,4 +70,39 @@ test('약을 못 찾거나 신뢰도 점수가 없으면 다시 찍게 0점을 �
   expect(parseBag([line('영수증', 0)]).score).toBe(0);
   expect(parseBag([]).score).toBe(0);
   expect(parseBag([{ ...line('암로디핀정', 0), score: null }]).score).toBe(0);
+});
+
+test('ML Kit가 가상 약봉투 그림에서 실제로 읽은 값으로 약을 찾고, 기준을 넘는다', () => {
+  const at = (text: string, score: number, x: number, y: number, width: number, height: number) => ({
+    text,
+    score,
+    frame: { x, y, width, height },
+  });
+  const { draft, score } = parseBag([
+    at('약봉투 (가상)', 0.74, 63, 71, 374, 68),
+    at('환자명: 홍길동', 0.74, 44, 208, 300, 46),
+    at('조제일자: 2026-12-30', 0.84, 63, 314, 421, 39),
+    at('약품명', 0.83, 270, 440, 112, 36),
+    at('클래리시드정500mg', 0.79, 86, 540, 356, 38),
+    at('타이레놀정 500mg', 0.82, 85, 635, 318, 45),
+    at('가상약국 02-000-0000', 0.84, 63, 762, 433, 40),
+    at('1', 0.62, 620, 542, 15, 28),
+    at('1', 0.7, 621, 643, 16, 27),
+    at('투약량', 0.83, 646, 440, 118, 38),
+    at('2', 0.59, 836, 542, 18, 27),
+    at('3', 0.92, 836, 642, 18, 29),
+    at('횟수', 0.53, 856, 438, 73, 39),
+    at('5', 0.96, 1000, 542, 19, 29),
+    at('5', 0.96, 1000, 642, 18, 29),
+    at('일수', 0.76, 1020, 440, 74, 36),
+  ]);
+  expect(draft).toEqual({
+    dispensedOn: '2026-12-30',
+    medicines: [
+      { name: '클래리시드정500mg', ingredient: '', days: '5' },
+      { name: '타이레놀정 500mg', ingredient: '', days: '5' },
+    ],
+  });
+  expect(score).toBe(0.79);
+  expect(score).toBeGreaterThanOrEqual(PASS_SCORE);
 });

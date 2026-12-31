@@ -15,14 +15,17 @@ export type BagReading = {
 /** clear: 약 2개, problem: 첫 봉투와 함께 먹으면 안 되는 약, unknown: 자료에 없는 약 */
 export type SampleQuality = 'clear' | 'problem' | 'unknown' | 'blurry';
 
-/** 임시 값. 실제 약봉투로 시험한 뒤 정한다. */
-export const PASS_SCORE = 0.8;
+/**
+ * 임시 값. 실제 약봉투로 시험한 뒤 정한다.
+ * 깨끗한 가상 약봉투를 ML Kit가 모두 맞게 읽었을 때도 약 이름의 점수가 0.79였다.
+ */
+export const PASS_SCORE = 0.6;
 
 /** 모델을 정하기 전이라 시험용(데모)에서만 촬영을 연다. 아니면 바로 직접 적는다. */
 export const canReadBag = env.demoMode;
 
-/** 실제로 사진을 읽는지. 신뢰도 점수가 나오는 안드로이드만 읽고, 나머지는 예시를 보인다. */
-export const readsPhoto = canReadText && Platform.OS === 'android';
+/** 실제로 사진을 읽는지. iPhone은 신뢰도 점수가 나오지 않아, 브라우저처럼 예시를 보인다. */
+export const readsPhoto = canReadText && Platform.OS !== 'ios';
 
 export const REVIEW_NOTE = readsPhoto
   ? '사진에서 읽은 내용이에요. 잘못 읽었거나 빠진 약이 없는지 약봉투와 꼭 비교해 주세요.'
