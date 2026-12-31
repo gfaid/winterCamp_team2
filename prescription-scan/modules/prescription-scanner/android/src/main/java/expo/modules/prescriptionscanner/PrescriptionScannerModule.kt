@@ -47,7 +47,12 @@ class PrescriptionScannerModule : Module() {
 
   private suspend fun scanDocument(): Map<String, String>? {
     val activity = appContext.throwingActivity
-    val scanner = GmsDocumentScanning.getClient(SCANNER_OPTIONS)
+    val scanner =
+      try {
+        GmsDocumentScanning.getClient(SCANNER_OPTIONS)
+      } catch (e: Exception) {
+        throw unavailable("S1", e)
+      }
 
     val result =
       try {
@@ -56,16 +61,17 @@ class PrescriptionScannerModule : Module() {
       } catch (e: CancellationException) {
         throw e
       } catch (e: MlKitException) {
-        throw if (e.errorCode == MlKitException.UNSUPPORTED) unsupported(e) else unavailable(e)
+        throw if (e.errorCode == MlKitException.UNSUPPORTED) unsupported(e)
+        else unavailable("S2-${e.errorCode}", e)
       } catch (e: Exception) {
-        throw unavailable(e)
+        throw unavailable("S3", e)
       }
 
     return when (result) {
       is ScanResult.Scanned -> mapOf("uri" to result.uri)
-      ScanResult.Failed -> throw unavailable()
+      ScanResult.Failed -> throw unavailable("S4")
       // 스캐너를 내려받지 못해 닫힌 것도 취소로 오므로 따로 확인한다.
-      ScanResult.Cancelled -> if (isReady(scanner)) null else throw unavailable()
+      ScanResult.Cancelled -> if (isReady(scanner)) null else throw unavailable("S5")
     }
   }
 
@@ -125,8 +131,9 @@ class PrescriptionScannerModule : Module() {
   private fun unsupported(cause: Throwable) =
     CodedException("SCANNER_UNSUPPORTED", "Document scanner is not supported", cause)
 
-  private fun unavailable(cause: Throwable? = null) =
-    CodedException("SCANNER_UNAVAILABLE", "Document scanner is not available", cause)
+  /** step은 어디서 막혔는지 화면에 보여 줄 번호다. */
+  private fun unavailable(step: String, cause: Throwable? = null) =
+    CodedException("SCANNER_UNAVAILABLE", "[$step]", cause)
 
   private companion object {
     /** 스캐너가 결과 사진을 두는 캐시 폴더 (문서 스캐너 16.0.0에서 확인) */

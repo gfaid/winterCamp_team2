@@ -14,6 +14,7 @@ Google의 기기용 인식 라이브러리. [처방약 인식](../projects/처�
 
 ## 제약
 
+- 코드 줄이기(R8)를 켜면 ML Kit을 시작하는 클래스의 생성자가 지워져 촬영과 글자 인식이 모두 실패한다. 2026-12-31 첫 설치 파일에서 실제로 일어났다. 모듈에 [지키는 규칙](../../prescription-scan/modules/prescription-scanner/android/consumer-rules.pro)을 넣고 설치 파일은 R8을 끄고 만든다. 본 앱에 합칠 때도 확인한다.
 - 촬영 화면은 Google이 만든 것이라 디자인과 글자 크기를 바꿀 수 없다.
 - 메모리 1.7GB 미만이거나 Google Play 서비스가 없는 기기에서는 스캐너가 돌지 않는다.
 - 공개된 React Native 패키지 `@react-native-ml-kit/text-recognition` 2.0.0은 한글을 읽지만 신뢰도를 넘겨주지 않는다. 인식률을 보려면 작은 Kotlin 모듈을 직접 만들었다. (패키지 코드로 2026-12-31 확인)

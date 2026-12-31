@@ -4,7 +4,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   name: '처방약 인식',
   slug: 'caremate-prescription-scan',
-  version: '0.1.0',
+  version: '0.1.1',
   orientation: 'portrait',
   icon: '../assets/images/icon.png',
   scheme: 'caremate-prescription',
@@ -12,6 +12,7 @@ const config: ExpoConfig = {
   platforms: ['android', 'web'],
   android: {
     package: 'com.wintercamp.caremate.prescription',
+    versionCode: 2,
     adaptiveIcon: {
       backgroundColor: '#FFF0DF',
       foregroundImage: '../assets/images/android-icon-foreground.png',

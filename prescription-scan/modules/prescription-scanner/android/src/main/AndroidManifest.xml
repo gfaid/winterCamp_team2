@@ -1,1 +1,6 @@
-<manifest />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- 문서 스캐너 화면은 Google Play 서비스 안에 있다. -->
+  <queries>
+    <package android:name="com.google.android.gms" />
+  </queries>
+</manifest>
