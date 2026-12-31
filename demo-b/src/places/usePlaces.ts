@@ -70,7 +70,8 @@ const remembered = new Map<string, Place>();
 
 const TYPING_MS = 400;
 
-export function useKakaoPlaces(query: string | null, known: Place[]) {
+/** query가 빈 글자면 가까운 곳을, null이면 아무것도 찾지 않는다. */
+export function useKakaoPlaces(query: string | null, known: Place[], me: Point) {
   const ready = useKakao() === 'ready';
   const [settled, setSettled] = useState(query);
   useEffect(() => {
@@ -78,10 +79,10 @@ export function useKakaoPlaces(query: string | null, known: Place[]) {
     return () => clearTimeout(timer);
   }, [query]);
   const result = useQuery({
-    queryKey: ['kakao', settled],
+    queryKey: ['kakao', settled, me.lat, me.lng],
     enabled: ready && settled !== null && query !== null,
     queryFn: async () => {
-      const found = await searchKakao(settled!);
+      const found = await searchKakao(settled!, me);
       found.forEach((place) => remembered.set(place.key, place));
       return found;
     },

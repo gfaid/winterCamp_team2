@@ -71,17 +71,19 @@ export function LoginScreen() {
           onPress={() => router.push('/signup')}
         />
       </Section>
-      <Section flush title="데모 계정" aside="누르면 이메일이 채워져요">
-        {DEMO_ACCOUNTS.map((account) => (
-          <Row
-            key={account.email}
-            left={<Art name="person" size={44} />}
-            title={account.name}
-            accessibilityLabel={account.name}
-            onPress={() => setEmail(account.email)}
-          />
-        ))}
-      </Section>
+      {DEMO_ACCOUNTS.length > 0 ? (
+        <Section flush title="데모 계정" aside="누르면 이메일이 채워져요">
+          {DEMO_ACCOUNTS.map((account) => (
+            <Row
+              key={account.email}
+              left={<Art name="person" size={44} />}
+              title={account.name}
+              accessibilityLabel={account.name}
+              onPress={() => setEmail(account.email)}
+            />
+          ))}
+        </Section>
+      ) : null}
     </Screen>
   );
 }

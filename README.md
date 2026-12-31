@@ -171,7 +171,7 @@ node demo-b/dur/build.mjs <병용금기.csv> <효능군중복.csv> <자료 날�
 2. **[앱] > [플랫폼 키]** 의 JavaScript 키에 JavaScript SDK 도메인으로 `https://wintercampteam2.github.io`를 등록합니다.
 3. `demo/index.html` 위쪽의 `kakao-map-key`에 그 JavaScript 키를 적습니다. 다시 만들어도 남습니다. `KAKAO_MAP_KEY=키 npm run demo`로 넣어도 됩니다.
 
-JavaScript 키는 웹페이지에 그대로 보이는 공개 키이고, 등록한 도메인에서만 쓸 수 있습니다. REST API 키와 어드민 키는 넣지 않습니다. 카카오맵이 켜지면 병원 검색어를 카카오로 보냅니다. 데모의 "내 위치"는 늘 정해진 예시 위치입니다.
+JavaScript 키는 웹페이지에 그대로 보이는 공개 키이고, 등록한 도메인에서만 쓸 수 있습니다. REST API 키와 어드민 키는 넣지 않습니다. 카카오맵이 켜지면 병원 검색어를 카카오로 보냅니다. 처음의 "내 위치"는 정해진 예시 위치입니다. **지금 내 위치로 보기**를 누르고 브라우저에서 허락하면 실제 위치를 기준으로 거리를 셈하고 주변 병원과 약국을 찾습니다. 위치는 저장하지 않고, 병원을 찾거나 길찾기를 열 때만 카카오로 보냅니다. `https` 주소나 `localhost`에서만 됩니다. 도착 알림은 여전히 시뮬레이션입니다.
 
 녹음은 컴퓨터가 만든 목소리(Supertonic 3)입니다. 글꼴은 Pretendard(SIL OFL 1.1)이고 쓰는 글자만 남겼습니다.
 
