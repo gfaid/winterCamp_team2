@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { AnalysisError, analyzePhoto, clean } from "./analyze.ts";
+import { REFERENCE } from "./reference.ts";
 import { requestSchema } from "./schema.ts";
 
 const image = { mediaType: "image/jpeg" as const, data: "/9j/AAAA" };
@@ -69,4 +70,37 @@ Deno.test("JPEG와 정해진 모양의 용법만 받는다", () => {
   assert(!ok({ image, usage: "</common_usage>" }));
   assert(!ok({ image: { ...image, data: "iVBORw0KGgo" } }));
   assert(!ok({ usage: "1일 3회" }));
+});
+
+Deno.test("이름 앞뒤의 표시와 양의 필요 없는 0을 뺀다", () => {
+  const name = (value: string) =>
+    clean({ medicines: [{ ...medicine, name: value }], unreadable: 0 }).medicines[0]?.name;
+  assertEquals(name("비)가나정5mg"), "가나정5mg");
+  assertEquals(name("*!대체)가나캡슐(다라마…"), "가나캡슐(다라마");
+  assertEquals(name("@가나정[0.1g/1정]"), "가나정[0.1g/1정]");
+  assertEquals(name("[임부]가나정_("), "가나정");
+  assertEquals(name("(대)가나정(다라)"), "가나정(다라)");
+  assertEquals(name("가나정(다라)_(5mg/1정)"), "가나정(다라)_(5mg/1정)");
+
+  const dosage = (value: string) =>
+    clean({ medicines: [{ ...medicine, dosage: value }], unreadable: 0 }).medicines[0]?.dosage;
+  assertEquals(["1.00정", "0.50정", "0.3333정", "10정", "20", "2.0"].map(dosage), [
+    "1정",
+    "0.5정",
+    "0.3333정",
+    "10정",
+    "20",
+    "2",
+  ]);
+});
+
+Deno.test("참고 자료는 reference.md와 같고, 규칙 뒤에 붙는다", async () => {
+  const file = await Deno.readTextFile(new URL("./reference.md", import.meta.url));
+  assertEquals(REFERENCE, file.trimEnd(), "build_reference.ts를 다시 실행해 주세요");
+  let system = "";
+  await analyzePhoto({ image }, (text) => {
+    system = text;
+    return Promise.resolve({ medicines: [], unreadable: 0 });
+  });
+  assert(system.startsWith("너는") && system.endsWith(REFERENCE));
 });

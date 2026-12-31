@@ -26,7 +26,7 @@
 | 단계 | 하는 일 | 파일 |
 | --- | --- | --- |
 | A 촬영, 가리기 | 자동이나 수동으로 찍으면 바로 넘어가 휴대폰 안에서 글자를 읽는다. 읽은 글자로 개인정보의 자리를 찾아 검게 칠한 사진을 만든 뒤 원본을 지운다 | `modules/prescription-scanner`, `src/core/area.ts` |
-| B 분석 | 가린 사진을 서버로 보내 Claude가 약을 찾는다 | `src/adapters/analyzer.ts`, [`analyze-medicine-photo`](../supabase/functions/analyze-medicine-photo/index.ts) |
+| B 분석 | 가린 사진을 서버로 보내 Claude가 약을 찾는다. 시험에서 얻은 [참고 자료](../supabase/functions/analyze-medicine-photo/reference.md)를 함께 읽는다 | `src/adapters/analyzer.ts`, [`analyze-medicine-photo`](../supabase/functions/analyze-medicine-photo/index.ts) |
 | C 검증 | Claude가 확실하지 않다고 한 약, 이름을 못 읽은 약, 휴대폰이 읽은 용량과 다른 약을 고른다. 의약품 DB는 자리만 있다 | `src/core/verify.ts`, `src/adapters/directory.ts` |
 | 저장, 연동 | 오류가 없으면 묻지 않고 휴대폰의 SQLite에 등록한다. 위에 알림이 잠깐 나오고 임시 화면 "진료 기록에 약이 등록되었어요"로 넘어간다 | `src/adapters/store.ts`, `src/ui/Toast.tsx`, `app/registered.tsx`(임시) |
 
