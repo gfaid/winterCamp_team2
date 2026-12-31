@@ -95,6 +95,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"medication_courses": {
+                  Row: {
+                    "created_at": string,"days": number,"dispensed_on": string,"id": string,"ingredient": string,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"days": number,"dispensed_on": string,"id"?: string,"ingredient"?: string,"name": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"days"?: number,"dispensed_on"?: string,"id"?: string,"ingredient"?: string,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "medication_courses_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "body": string,"created_at": string,"data": NonNullable<Json>,"event_key": string | null,"id": string,"read_at": string | null,"title": string,"type": string,"user_id": string

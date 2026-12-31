@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { useSession } from '@/contracts';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
-import { AppText, Block, Button, EmptyState, ErrorState, Loading, Screen, Section } from '@/ui';
+import { AppText, Block, Button, EmptyState, ErrorState, Loading, Row, Screen, Section } from '@/ui';
 
 import { TimelineCard } from '../components/TimelineCard';
 import { TimelineFilterPanel } from '../components/TimelineFilterPanel';
@@ -41,6 +41,16 @@ export function TimelineScreen({ patientId }: { patientId?: string }) {
         ) : undefined
       }
     >
+      {isOther ? null : (
+        <Section flush>
+          <Row
+            title="약 일정"
+            caption="먹는 약과 기간을 봐요"
+            onPress={() => router.push('/medicines')}
+          />
+        </Section>
+      )}
+
       <TimelineFilterPanel
         key={filters.search}
         filters={filters}

@@ -55,6 +55,8 @@ function RootNavigator() {
           <Stack.Screen name="records/scan-test" options={{ title: '약 글자 읽기 시험' }} />
         </Stack.Protected>
         <Stack.Screen name="questions/index" options={{ title: '담아 둔 질문' }} />
+        <Stack.Screen name="medicines/index" options={{ title: '약 일정' }} />
+        <Stack.Screen name="medicines/add" options={{ title: '약 추가' }} />
         <Stack.Screen name="family/index" options={{ title: '가족' }} />
         <Stack.Screen name="family/plan" options={{ title: '가족 플랜' }} />
         <Stack.Screen name="family/share/[linkId]" options={{ title: '공유 설정' }} />
