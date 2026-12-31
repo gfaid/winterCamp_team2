@@ -18,11 +18,24 @@ export type NewCourse = CourseInput & {
 };
 export type Course = NewCourse & { id: string };
 
+type Period = Pick<Course, 'dispensedOn' | 'days'>;
+
 /** 먹는 마지막 날. 3일치면 조제일을 포함해 3일째 되는 날 */
-export function lastDay({ dispensedOn, days }: Pick<Course, 'dispensedOn' | 'days'>): string {
+export function lastDay({ dispensedOn, days }: Period): string {
   const date = new Date(`${dispensedOn}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days - 1);
   return date.toISOString().slice(0, 10);
+}
+
+/** 하루라도 함께 먹는지 */
+export const overlaps = (a: Period, b: Period): boolean =>
+  a.dispensedOn <= lastDay(b) && b.dispensedOn <= lastDay(a);
+
+/** 확인이 필요한 약에 붙는 표시. 등록됐거나 확인한 약에는 없다. */
+export function courseMark({ status, unrecognized }: Course): string | undefined {
+  if (status === 'needs_check') return '⚠ 확인 필요';
+  if (status === 'unchecked') return unrecognized ? '미인식' : '확인 전';
+  return undefined;
 }
 
 export type MedicineDraft = { name: string; ingredient: string; days: string };

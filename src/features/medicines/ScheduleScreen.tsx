@@ -8,22 +8,19 @@ import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import { AppText, Button, EmptyState, ErrorState, Loading, Notice, Row, Screen, Section } from '@/ui';
 
 import { coursesKey, useCourses } from './api';
-import { type Course, lastDay } from './course';
-
-function badge({ status, unrecognized }: Course): string | undefined {
-  if (status === 'needs_check') return '⚠ 확인 필요';
-  if (status === 'unchecked') return unrecognized ? '미인식' : '확인 전';
-  return undefined;
-}
+import { type Course, courseMark, lastDay } from './course';
 
 function CourseRow({ course, past }: { course: Course; past?: boolean }) {
+  const router = useRouter();
   const end = lastDay(course);
   const left = daysUntil(end);
   const status = past ? '끝남' : left === 0 ? '오늘까지' : `${left}일 남음`;
   return (
     <Row
       title={course.name}
-      badge={badge(course)}
+      onPress={() => router.push(`/medicines/${course.id}`)}
+      accessibilityHint="약 정보를 열어요"
+      badge={courseMark(course)}
       over={`${formatDate(course.dispensedOn)} ~ ${formatDate(end)}`}
       caption={[status, course.ingredient].filter(Boolean).join(' · ')}
     >
@@ -57,7 +54,7 @@ export function ScheduleScreen() {
         <EmptyState title="아직 넣은 약이 없어요" message="약봉투를 보고 약을 넣어 주세요." />
       ) : (
         <>
-          {current.some(badge) ? (
+          {current.some(courseMark) ? (
             <Section>
               <Notice message="표시가 있는 약은 함께 먹어도 되는지 의사나 약사에게 확인하세요." />
             </Section>

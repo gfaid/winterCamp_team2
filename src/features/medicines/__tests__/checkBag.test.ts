@@ -1,5 +1,5 @@
-import { checkBag, overlaps } from '../checkBag';
-import type { Course, CourseInput } from '../course';
+import { checkBag } from '../checkBag';
+import { type Course, type CourseInput, overlaps } from '../course';
 import * as drugData from '../drugData';
 
 const input = (name: string, dispensedOn = '2026-12-10', days = 5): CourseInput => ({

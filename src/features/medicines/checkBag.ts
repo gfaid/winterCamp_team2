@@ -1,11 +1,6 @@
 // 새 약봉투의 약을 기존 약과 비교한다. 같은 봉투의 약끼리는 비교하지 않는다.
-import { type Course, type CourseInput, lastDay, type NewCourse } from './course';
+import { type Course, type CourseInput, type NewCourse, overlaps } from './course';
 import { findDrug, findProblem } from './drugData';
-
-type Period = Pick<Course, 'dispensedOn' | 'days'>;
-
-export const overlaps = (a: Period, b: Period): boolean =>
-  a.dispensedOn <= lastDay(b) && b.dispensedOn <= lastDay(a);
 
 export type Checked = {
   course: NewCourse;
