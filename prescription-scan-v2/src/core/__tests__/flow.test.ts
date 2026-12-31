@@ -115,6 +115,38 @@ test('5개 중 1개를 놓치면 정정을 부탁하고, 고치면 저장한다'
   expect(saved[0]?.medicines.map((medicine) => medicine.name)).toEqual(NAMES);
 });
 
+test('다 찾았으면 이름과 숫자 칸이 따로 읽혔거나 행 번호가 없어도 묻지 않고 저장한다', async () => {
+  const split = page([
+    [
+      ['처방 의약품의 명칭', 40, 300],
+      ['1회 투약량 1일 투여횟수', 600, 300],
+    ],
+    [['648500640 타이레놀정500mg', 40, 400]],
+    [['1.00 3 5 식후 30분', 600, 300]],
+    [['643501130 아모디핀정5mg 1 1 30', 40, 600]],
+  ]);
+  const answer = [found('타이레놀정500mg', [1]), found('아모디핀정5mg', [])];
+  const { flow, saved } = setup([answer], { pages: [split] });
+  await flow.capture();
+  expect(flow.getState().step).toBe('saved');
+  expect(saved[0]?.medicines).toHaveLength(2);
+});
+
+test('같은 약이 두 행에 적혔는데 하나만 찾았으면 나머지를 묻는다', async () => {
+  const twice = page([
+    [['648500640 타이레놀정500mg 1 3 5', 40, 600]],
+    [['648500640 타이레놀정500mg 1 1 7', 40, 600]],
+    [['643501130 아모디핀정5mg 1 1 30', 40, 600]],
+    [['670601560 메트포르민정500mg 1 2 30', 40, 600]],
+  ]);
+  const answer = ['타이레놀정500mg', '아모디핀정5mg', '메트포르민정500mg'].map((name) =>
+    found(name, []),
+  );
+  const { flow } = setup([answer], { pages: [twice] });
+  await flow.capture();
+  expect(flow.getState().step).toBe('correct');
+});
+
 test('5개 중 2개가 틀리면 다시 찍고, 두 번째에도 많으면 정정으로 간다', async () => {
   const bad = () => all().map((m, index) => ({ ...m, uncertain: index < 2 }));
   const { flow } = setup([bad(), bad()]);

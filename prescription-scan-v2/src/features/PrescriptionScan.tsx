@@ -19,7 +19,7 @@ const WORKING: Record<Extract<FlowState, { step: 'working' }>['task'], string> =
   reading: '글자를 읽고 있어요',
   analyzing: '약 이름을 찾고 있어요',
   rechecking: '고친 내용을 다시 확인하고 있어요',
-  saving: '저장하고 있어요',
+  saving: '진료 기록에 등록하고 있어요',
 };
 
 export function PrescriptionScan({ deps, visitId, onDone, onClose }: Props) {
@@ -127,7 +127,7 @@ export function PrescriptionScan({ deps, visitId, onDone, onClose }: Props) {
     case 'saved':
       return (
         <Screen centered>
-          <Loading label="저장했어요" />
+          <Loading label={WORKING.saving} />
         </Screen>
       );
   }

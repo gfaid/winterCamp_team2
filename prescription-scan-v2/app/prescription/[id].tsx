@@ -10,7 +10,7 @@ import { fromDraft, MedicineForm, toDraft } from '@/ui/MedicineForm';
 
 export default function PrescriptionDetail() {
   const router = useRouter();
-  const { id, saved } = useLocalSearchParams<{ id: string; saved?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const { data, isError, refetch } = useQuery({
     queryKey: ['prescriptions', id],
     queryFn: () => store.get(id),
@@ -35,18 +35,10 @@ export default function PrescriptionDetail() {
       </Screen>
     );
   }
-  return <Detail item={data} justSaved={saved === '1'} onClose={close} />;
+  return <Detail item={data} onClose={close} />;
 }
 
-function Detail({
-  item,
-  justSaved,
-  onClose,
-}: {
-  item: Prescription;
-  justSaved: boolean;
-  onClose: () => void;
-}) {
+function Detail({ item, onClose }: { item: Prescription; onClose: () => void }) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['prescriptions'] });
   const update = useMutation({
@@ -74,9 +66,6 @@ function Detail({
       onBack={onClose}
       footer={<Button label="다 봤어요" onPress={onClose} />}
     >
-      {justSaved ? (
-        <Notice tone="success" title={`약 ${item.medicines.length}개를 저장했어요`} />
-      ) : null}
       {unknown.length > 0 ? (
         <Notice tone="warning" title={`인식되지 않은 약이 ${unknown.length}개 있어요`}>
           아래에 &quot;미확인&quot;으로 표시했어요. 약 이름은 약국이나 병원에 물어봐 주세요.

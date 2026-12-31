@@ -121,6 +121,14 @@ export function looksLikeMedicine(text: string): boolean {
   return FORM.test(text) && (STRENGTH.test(text) || AMOUNTS.test(text));
 }
 
+/** 숫자 칸 옆에 적히는 말. 이것만 남으면 약 이름이 없는 행이다. */
+const USAGE =
+  /식사|식후|식전|직후|직전|즉시|아침|점심|저녁|취침|자기|하루|매일|시간|필요시|경구|캡슐|밀리리터|ml|[매전후분일회번정포]/gi;
+
+/** 이름 없이 양, 횟수, 일수, 용법만 있는 행. 표의 칸이 이름과 따로 읽히면 생긴다. */
+export const isAmountsOnly = (text: string) =>
+  !DRUG_CODE.test(text) && !/[가-힣A-Za-z]{2,}/.test(text.replace(USAGE, ' '));
+
 const PRIVATE_LABEL =
   /(환자|성\s*명|주민|전화|휴대폰|팩스|FAX|e-?mail|이메일|주\s*소|면허|의사|약사|의료기관|요양기관|질병|교부|발급|서명|날인|보험|증\s*번호)/i;
 

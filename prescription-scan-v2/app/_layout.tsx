@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSession } from '@/adapters/session';
 import { Loading, Screen } from '@/ui';
 import { colors } from '@/ui/theme';
+import { ToastHost } from '@/ui/Toast';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
@@ -31,6 +32,7 @@ export default function RootLayout() {
             <Stack.Protected guard={session !== null}>
               <Stack.Screen name="index" />
               <Stack.Screen name="scan" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="registered" />
               <Stack.Screen name="prescription/[id]" />
             </Stack.Protected>
             <Stack.Protected guard={session === null}>
@@ -38,6 +40,7 @@ export default function RootLayout() {
             </Stack.Protected>
           </Stack>
         )}
+        <ToastHost />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

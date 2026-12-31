@@ -1,4 +1,4 @@
-# 처방약 인식 0.2.0
+# 처방약 인식 0.2
 
 처방전을 찍으면 약 목록을 만들어 휴대폰에 저장하고 진료 기록과 잇는 Android 앱이다. 최종 앱에 넣기 전에 따로 만들어 보는 것이라 본 앱, 데모와 코드를 섞지 않는다. 본 앱과 나란히 설치된다.
 
@@ -25,10 +25,11 @@
 | A 촬영, 스캔 | 자동이나 수동으로 찍으면 바로 넘어가 휴대폰 안에서 글자를 읽는다. 약 표만 남기고 나머지를 검게 칠한 사진을 만든 뒤 원본을 지운다 | `modules/prescription-scanner`, `src/adapters/scanner.ts` |
 | B 분석 | 가린 사진과 표 안의 글자를 서버로 보내 Claude가 약을 찾는다. 약 행을 찾지 못하면 아무것도 보내지 않는다 | `src/adapters/analyzer.ts`, [`analyze-prescription`](../supabase/functions/analyze-prescription/index.ts) |
 | C 검증 | 약 행 수와 찾은 약 수를 맞춰 보고, Claude가 확실하지 않다고 한 약을 고른다. 의약품 DB는 자리만 있다 | `src/core/verify.ts`, `src/adapters/directory.ts` |
-| 저장, 연동 | 휴대폰의 SQLite에 저장하고 진료를 고른다 | `src/adapters/store.ts`, `src/adapters/visits.ts` |
+| 저장, 연동 | 오류가 없으면 묻지 않고 휴대폰의 SQLite에 등록한다. 위에 알림이 잠깐 나오고 임시 화면 "진료 기록에 약이 등록되었어요"로 넘어간다 | `src/adapters/store.ts`, `src/ui/Toast.tsx`, `app/registered.tsx`(임시) |
 
 - 오류가 30% 이상이면 다시 찍는다. 촬영은 최대 2번이고, 그다음은 정정으로 간다.
 - DB 대조는 최대 2번이다(첫 대조, 정정 뒤 재대조). 그래도 없으면 `미확인`으로 저장한다.
+- 의약품 DB가 아직 없어 첫 대조는 모두 통과한다. 놓친 약이나 이름이 불확실한 약이 있을 때만 정정을 묻는다.
 - 기준 값은 `src/core/verify.ts`의 `LIMITS`에 있다.
 
 ## 바꾸기

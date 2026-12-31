@@ -1,4 +1,5 @@
 // C 단계: 행 수 대조, 의약품 DB 대조, 다음에 할 일 정하기
+import { isAmountsOnly } from './rows';
 import type {
   CheckedMedicine,
   DrugCheck,
@@ -50,27 +51,47 @@ export async function verify(
     };
   });
 
-  const used = new Set(found.flatMap((medicine) => medicine.rowIds));
-  const missed = rows
-    .filter((row) => row.looksLikeMedicine && !used.has(row.id))
-    .map((row): CheckedMedicine => ({
-      key: `missed-${row.id}`,
-      name: '',
-      dosage: '',
-      timesPerDay: null,
-      days: null,
-      instruction: '',
-      rowIds: [row.id],
-      uncertain: true,
-      check: 'not_checked',
-      problem: 'missed',
-      sourceText: row.text,
-    }));
+  const missed = missedRows(rows, found).map((row): CheckedMedicine => ({
+    key: `missed-${row.id}`,
+    name: '',
+    dosage: '',
+    timesPerDay: null,
+    days: null,
+    instruction: '',
+    rowIds: [row.id],
+    uncertain: true,
+    check: 'not_checked',
+    problem: 'missed',
+    sourceText: row.text,
+  }));
 
   // 처방전에 적힌 순서대로 보여 준다. 근거가 된 행이 없는 약은 받은 순서대로 뒤에 둔다.
   const order = (medicine: CheckedMedicine) =>
     Math.min(...medicine.rowIds, Number.MAX_SAFE_INTEGER);
   return [...medicines, ...missed].sort((a, b) => order(a) - order(b));
+}
+
+const squash = (text: string) => text.toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+
+/**
+ * 약이 적힌 행인데 AI의 답에 없는 것. 이미 찾은 약을 또 묻지 않도록, 숫자 칸만 따로 읽힌 행과
+ * AI가 행 번호를 빠뜨렸거나 잘못 댄 약의 행은 뺀다.
+ */
+function missedRows(rows: Row[], found: FoundMedicine[]): Row[] {
+  const used = new Set(found.flatMap((medicine) => medicine.rowIds));
+  const texts = new Map(rows.map((row) => [row.id, squash(row.text)]));
+  // 댄 행에 이름이 없는 약. 하나가 한 행만 설명한다. 같은 약이 두 번 적혔을 수 있다.
+  const loose = found
+    .map((medicine) => ({ name: squash(medicine.name), rowIds: medicine.rowIds }))
+    .filter(
+      ({ name, rowIds }) => name !== '' && !rowIds.some((id) => texts.get(id)?.includes(name)),
+    );
+  return rows.filter((row) => {
+    if (!row.looksLikeMedicine || used.has(row.id) || isAmountsOnly(row.text)) return false;
+    const index = loose.findIndex(({ name }) => texts.get(row.id)?.includes(name));
+    if (index >= 0) loose.splice(index, 1);
+    return index < 0;
+  });
 }
 
 async function checkNames(names: string[], directory: DrugDirectory): Promise<DrugCheck[]> {
