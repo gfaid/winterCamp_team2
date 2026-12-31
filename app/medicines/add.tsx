@@ -1,10 +1,10 @@
 import { ConsentGate } from '@/features/medicines/ConsentGate';
-import { ReviewScreen } from '@/features/medicines/ReviewScreen';
+import { AddScreen } from '@/features/medicines/AddScreen';
 
 export default function AddMedicineRoute() {
   return (
     <ConsentGate>
-      <ReviewScreen />
+      <AddScreen />
     </ConsentGate>
   );
 }

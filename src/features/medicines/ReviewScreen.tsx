@@ -1,4 +1,4 @@
-// 내용 확인. 지금은 직접 적고, 나중에는 사진에서 읽은 내용을 여기서 고친다.
+// 내용 확인. 사진에서 읽은 내용을 고치거나, 빈 칸에 직접 적는다.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -8,27 +8,43 @@ import { errorMessage } from '@/lib/errorMessage';
 import { formatDate, today } from '@/lib/format';
 import { AppText, Button, Field, Notice, Screen, Section } from '@/ui';
 
-import { addCourse, coursesKey } from './api';
-import { type Draft, lastDay, readDraft } from './course';
+import { addCourses, coursesKey } from './api';
+import {
+  type CourseInput,
+  dateError,
+  daysError,
+  type Draft,
+  EMPTY_DRAFT,
+  lastDay,
+  type MedicineDraft,
+  toCourse,
+} from './course';
 
-const EMPTY: Draft = { name: '', ingredient: '', dispensedOn: '', days: '' };
-
-export function ReviewScreen() {
+export function ReviewScreen({ initial = EMPTY_DRAFT, note }: { initial?: Draft; note?: string }) {
   const { userId } = useSession();
   const router = useRouter();
   const client = useQueryClient();
-  const [draft, setDraft] = useState(EMPTY);
-  const { input, errors } = readDraft(draft, today());
+  const [dispensedOn, setDispensedOn] = useState(initial.dispensedOn);
+  // key: 가운데 약을 빼도 다른 칸이 섞이지 않게 한다.
+  const [medicines, setMedicines] = useState(() =>
+    initial.medicines.map((medicine, key) => ({ ...medicine, key })),
+  );
+  const now = today();
+  const courses = medicines.map((medicine) => toCourse(dispensedOn, medicine, now));
+  const ready = courses.every((course): course is CourseInput => course !== null);
+
   const save = useMutation({
     // 인터넷이 끊기면 기다렸다 나중에 저장하지 않고 바로 알린다.
     networkMode: 'always',
-    mutationFn: addCourse,
+    mutationFn: addCourses,
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: coursesKey(userId) });
       router.back();
     },
   });
-  const change = (key: keyof Draft) => (text: string) => setDraft({ ...draft, [key]: text });
+  const change = (key: number, changes: Partial<MedicineDraft>) =>
+    setMedicines(medicines.map((m) => (m.key === key ? { ...m, ...changes } : m)));
+  const many = medicines.length > 1;
 
   return (
     <Screen
@@ -38,52 +54,67 @@ export function ReviewScreen() {
           <Button
             label="맞아요"
             accessibilityHint="약을 일정에 넣어요"
-            disabled={!input}
+            disabled={!ready}
             loading={save.isPending}
-            onPress={() => input && save.mutate(input)}
+            onPress={() => ready && save.mutate(courses)}
           />
         </>
       }
     >
-      <Section title="약봉투를 보고 적어 주세요">
-        <Field
-          label="약 이름"
-          value={draft.name}
-          onChangeText={change('name')}
-          maxLength={60}
-        />
-        <Field
-          label="성분명 (없으면 비워 두세요)"
-          value={draft.ingredient}
-          onChangeText={change('ingredient')}
-          maxLength={200}
-        />
+      <Section title="약봉투와 같은지 확인해 주세요">
+        {note ? <Notice message={note} /> : null}
         <Field
           label="조제일"
           placeholder="예: 2026-06-20"
-          value={draft.dispensedOn}
-          onChangeText={change('dispensedOn')}
-          error={errors.dispensedOn}
+          value={dispensedOn}
+          onChangeText={setDispensedOn}
+          error={dateError(dispensedOn, now)}
           maxLength={10}
         />
-        <Field
-          label="며칠 치인가요?"
-          placeholder="예: 7"
-          value={draft.days}
-          onChangeText={change('days')}
-          error={errors.days}
-          keyboardType="number-pad"
-          maxLength={3}
-        />
       </Section>
-      {input ? (
-        <Section title="먹는 기간">
-          <AppText variant="key">
-            {`${formatDate(input.dispensedOn)}부터 ${formatDate(lastDay(input))}까지`}
-          </AppText>
-          <AppText>{'약봉투와 같으면 "맞아요"를 눌러 주세요.'}</AppText>
-        </Section>
-      ) : null}
+      {medicines.map((medicine, index) => {
+        const course = courses[index];
+        // 약이 여러 개면 어느 약의 칸인지 이름에 붙인다.
+        const label = (text: string) => (many ? `${index + 1}번 약 ${text}` : text);
+        return (
+          <Section key={medicine.key} title={many ? `${index + 1}번 약` : '약'}>
+            <Field
+              label={label('이름')}
+              value={medicine.name}
+              onChangeText={(name) => change(medicine.key, { name })}
+              maxLength={60}
+            />
+            <Field
+              label={label('성분명 (없으면 비워 두세요)')}
+              value={medicine.ingredient}
+              onChangeText={(ingredient) => change(medicine.key, { ingredient })}
+              maxLength={200}
+            />
+            <Field
+              label={label('먹는 날 수')}
+              placeholder="예: 7"
+              value={medicine.days}
+              onChangeText={(days) => change(medicine.key, { days })}
+              error={daysError(medicine.days)}
+              keyboardType="number-pad"
+              maxLength={3}
+            />
+            {course ? (
+              <AppText bold>
+                {`${formatDate(course.dispensedOn)}부터 ${formatDate(lastDay(course))}까지 먹어요`}
+              </AppText>
+            ) : null}
+            {many ? (
+              <Button
+                variant="secondary"
+                label="이 약 빼기"
+                accessibilityLabel={`${index + 1}번 약 빼기`}
+                onPress={() => setMedicines(medicines.filter((m) => m.key !== medicine.key))}
+              />
+            ) : null}
+          </Section>
+        );
+      })}
     </Screen>
   );
 }

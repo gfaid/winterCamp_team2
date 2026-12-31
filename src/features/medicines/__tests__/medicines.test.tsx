@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { today } from '@/lib/format';
 
-import { addCourse, useCourses } from '../api';
-import { type Course, lastDay, readDraft } from '../course';
+import { addCourses, useCourses } from '../api';
+import { type Course, dateError, daysError, lastDay, toCourse } from '../course';
 import { ReviewScreen } from '../ReviewScreen';
 import { ScheduleScreen } from '../ScheduleScreen';
 
@@ -13,7 +13,7 @@ jest.mock('@/contracts', () => ({ useSession: () => ({ userId: 'me', loading: fa
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
 jest.mock('@/lib/useRefreshOnFocus', () => ({ useRefreshOnFocus: jest.fn() }));
 jest.mock('../api', () => ({
-  addCourse: jest.fn(),
+  addCourses: jest.fn(),
   useCourses: jest.fn(),
   coursesKey: (id: string) => ['medicationCourses', id],
 }));
@@ -30,28 +30,26 @@ test('마지막 날은 조제일을 포함해 센다', () => {
 });
 
 test('적은 내용을 확인한다', () => {
-  const draft = { name: ' 가상약 ', ingredient: '', dispensedOn: '2026-12-30', days: '3' };
-  const read = (changes: Partial<typeof draft>) => readDraft({ ...draft, ...changes }, '2026-12-31');
-  expect(read({}).input).toEqual({
+  const now = '2026-12-31';
+  const medicine = { name: ' 가상약 ', ingredient: '', days: '3' };
+  expect(toCourse('2026-12-30', medicine, now)).toEqual({
     name: '가상약',
     ingredient: '',
     dispensedOn: '2026-12-30',
     days: 3,
   });
   for (const wrong of ['2026-02-30', '12월 30일', '2027-01-01']) {
-    expect(read({ dispensedOn: wrong }).input).toBeNull();
-    expect(read({ dispensedOn: wrong }).errors.dispensedOn).toBeTruthy();
+    expect(toCourse(wrong, medicine, now)).toBeNull();
+    expect(dateError(wrong, now)).toBeTruthy();
   }
   for (const wrong of ['0', '366', '1.5', '칠']) {
-    expect(read({ days: wrong }).input).toBeNull();
-    expect(read({ days: wrong }).errors.days).toBeTruthy();
+    expect(toCourse('2026-12-30', { ...medicine, days: wrong }, now)).toBeNull();
+    expect(daysError(wrong)).toBeTruthy();
   }
   // 아직 안 적은 칸은 저장만 막고 잘못이라고 하지 않는다.
-  expect(read({ name: ' ' }).input).toBeNull();
-  expect(read({ dispensedOn: '', days: '' })).toEqual({
-    input: null,
-    errors: { dispensedOn: null, days: null },
-  });
+  expect(toCourse('2026-12-30', { ...medicine, name: ' ' }, now)).toBeNull();
+  expect(toCourse('', { ...medicine, days: '' }, now)).toBeNull();
+  expect([dateError('', now), daysError('')]).toEqual([null, null]);
 });
 
 async function fillForm() {
@@ -63,30 +61,27 @@ async function fillForm() {
     </QueryClientProvider>,
   );
   expect(screen.getByRole('button', { name: '맞아요' })).toBeDisabled();
-  await fireEvent.changeText(screen.getByLabelText('약 이름'), '가상약');
+  await fireEvent.changeText(screen.getByLabelText('이름'), '가상약');
   await fireEvent.changeText(screen.getByLabelText('조제일'), today());
-  await fireEvent.changeText(screen.getByLabelText('며칠 치인가요?'), '3');
+  await fireEvent.changeText(screen.getByLabelText('먹는 날 수'), '3');
   await fireEvent.press(screen.getByRole('button', { name: '맞아요' }));
 }
 
 test('맞아요를 누르면 저장하고 일정으로 돌아간다', async () => {
-  jest.mocked(addCourse).mockResolvedValue();
+  jest.mocked(addCourses).mockResolvedValue();
   await fillForm();
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
-  expect(jest.mocked(addCourse).mock.calls[0]?.[0]).toEqual({
-    name: '가상약',
-    ingredient: '',
-    dispensedOn: today(),
-    days: 3,
-  });
+  expect(jest.mocked(addCourses).mock.calls[0]?.[0]).toEqual([
+    { name: '가상약', ingredient: '', dispensedOn: today(), days: 3 },
+  ]);
 });
 
 test('인터넷이 끊기면 다시 시도하라고 알리고 적은 내용을 남긴다', async () => {
-  jest.mocked(addCourse).mockRejectedValue(new TypeError('Failed to fetch'));
+  jest.mocked(addCourses).mockRejectedValue(new TypeError('Failed to fetch'));
   await fillForm();
   expect(await screen.findByText(/다시 시도해 주세요/)).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('약 이름').props.value).toBe('가상약');
+  expect(screen.getByLabelText('이름').props.value).toBe('가상약');
 });
 
 test('먹는 약과 지난 약을 나누고, 확인 전이라고 알린다', async () => {

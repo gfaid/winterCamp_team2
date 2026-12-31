@@ -1,0 +1,35 @@
+// 약봉투 사진에서 약 정보를 읽는 자리. 글자 인식 모델을 정하면 이 파일만 바꾼다.
+import { env } from '@/lib/env';
+
+import type { Draft } from './course';
+
+export type BagReading = {
+  /** 얼마나 확실하게 읽었는지. 0부터 1까지 */
+  score: number;
+  draft: Draft;
+};
+export type SampleQuality = 'clear' | 'blurry';
+
+/** 임시 값. 실제 약봉투로 시험한 뒤 정한다. 예시 결과는 0 아니면 1이라 이 값에 영향받지 않는다. */
+export const PASS_SCORE = 0.8;
+
+/** 모델이 없는 동안에는 데모에서만 예시로 흐름을 본다. 실제 앱에서는 바로 직접 적는다. */
+export const canReadBag = env.demoMode;
+
+/** 사진을 읽지 않고 고른 결과를 그대로 돌려준다. 실제 약과 헷갈리지 않는 이름만 쓴다. */
+export async function readBag(
+  _uri: string,
+  sample: SampleQuality,
+  today: string,
+): Promise<BagReading> {
+  return {
+    score: sample === 'clear' ? 1 : 0,
+    draft: {
+      dispensedOn: today,
+      medicines: [
+        { name: '예시약 가', ingredient: '예시성분 가', days: '3' },
+        { name: '예시약 나', ingredient: '예시성분 나', days: '7' },
+      ],
+    },
+  };
+}

@@ -17,31 +17,44 @@ export function lastDay({ dispensedOn, days }: Pick<Course, 'dispensedOn' | 'day
   return date.toISOString().slice(0, 10);
 }
 
-export type Draft = { name: string; ingredient: string; dispensedOn: string; days: string };
-export type DraftErrors = { dispensedOn: string | null; days: string | null };
+export type MedicineDraft = { name: string; ingredient: string; days: string };
+/** 약봉투 하나. 조제일은 같고 약은 여러 개일 수 있다. */
+export type Draft = { dispensedOn: string; medicines: MedicineDraft[] };
 
-/** 적은 내용을 확인한다. 아직 비어 있는 칸은 잘못이라고 하지 않는다. */
-export function readDraft(
-  draft: Draft,
+export const EMPTY_DRAFT: Draft = {
+  dispensedOn: '',
+  medicines: [{ name: '', ingredient: '', days: '' }],
+};
+
+// 아직 비어 있는 칸은 잘못이라고 하지 않는다.
+export function dateError(text: string, today: string): string | null {
+  const date = text.trim();
+  if (!date) return null;
+  if (!isValidDate(date)) return '날짜를 2026-06-20처럼 적어 주세요.';
+  return date > today ? '조제일이 오늘보다 뒤예요. 다시 확인해 주세요.' : null;
+}
+
+const readDays = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : 0);
+
+export function daysError(text: string): string | null {
+  const days = readDays(text);
+  return text.trim() && (days < 1 || days > 365) ? '1부터 365까지 숫자로 적어 주세요.' : null;
+}
+
+/** 약 하나를 저장할 모양으로 바꾼다. 덜 적었거나 틀린 칸이 있으면 null */
+export function toCourse(
+  dispensedOn: string,
+  medicine: MedicineDraft,
   today: string,
-): { input: CourseInput | null; errors: DraftErrors } {
-  const name = draft.name.trim();
-  const dispensedOn = draft.dispensedOn.trim();
-  const daysText = draft.days.trim();
-  const days = /^\d{1,3}$/.test(daysText) ? Number(daysText) : 0;
-  const errors: DraftErrors = {
-    dispensedOn: !dispensedOn
-      ? null
-      : !isValidDate(dispensedOn)
-        ? '날짜를 2026-06-20처럼 적어 주세요.'
-        : dispensedOn > today
-          ? '조제일이 오늘보다 뒤예요. 다시 확인해 주세요.'
-          : null,
-    days: daysText && (days < 1 || days > 365) ? '1부터 365까지 숫자로 적어 주세요.' : null,
-  };
-  const ready = name && dispensedOn && daysText && !errors.dispensedOn && !errors.days;
+): CourseInput | null {
+  const name = medicine.name.trim();
+  const date = dispensedOn.trim();
+  if (!name || !date || !medicine.days.trim()) return null;
+  if (dateError(date, today) || daysError(medicine.days)) return null;
   return {
-    input: ready ? { name, ingredient: draft.ingredient.trim(), dispensedOn, days } : null,
-    errors,
+    name,
+    ingredient: medicine.ingredient.trim(),
+    dispensedOn: date,
+    days: readDays(medicine.days),
   };
 }

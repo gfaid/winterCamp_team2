@@ -26,6 +26,11 @@ export function useCourses(userId: string | null) {
   });
 }
 
-export async function addCourse({ dispensedOn, ...rest }: CourseInput): Promise<void> {
-  await unwrap(supabase.from('medication_courses').insert({ ...rest, dispensed_on: dispensedOn }));
+/** 약봉투 하나의 약을 한 번에 저장한다. 하나라도 안 되면 모두 저장하지 않는다. */
+export async function addCourses(courses: CourseInput[]): Promise<void> {
+  await unwrap(
+    supabase
+      .from('medication_courses')
+      .insert(courses.map(({ dispensedOn, ...rest }) => ({ ...rest, dispensed_on: dispensedOn }))),
+  );
 }
