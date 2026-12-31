@@ -7,5 +7,13 @@
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "supabase", "dist", "demo-b", "mvp", "prescription-scan"]
+  "exclude": [
+    "node_modules",
+    "supabase",
+    "dist",
+    "demo-b",
+    "mvp",
+    "prescription-scan",
+    "prescription-scan-v2"
+  ]
 }

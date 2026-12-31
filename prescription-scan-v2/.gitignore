@@ -1,0 +1,20 @@
+node_modules/
+
+# expo prebuild가 만드는 폴더
+/android
+/ios
+
+# 빌드 결과
+/dist
+modules/*/android/build/
+modules/*/android/.cxx/
+
+.expo/
+expo-env.d.ts
+.kotlin/
+*.tsbuildinfo
+
+# 비밀값
+.env
+.env.*
+!.env.example
