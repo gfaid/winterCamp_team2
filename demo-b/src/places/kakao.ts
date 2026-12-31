@@ -1,7 +1,7 @@
 // 카카오맵 JavaScript API. 문서: https://apis.map.kakao.com/web/documentation/
 import { useSyncExternalStore } from 'react';
 
-import { distanceM, ME, type Point } from './geo';
+import { distanceM, NEAR_M, type Point } from './geo';
 import { departmentsOf, type Place } from './places';
 
 type LatLng = { getLat(): number; getLng(): number };
@@ -59,11 +59,12 @@ type KakaoMaps = {
   };
   services: {
     Status: { OK: string; ZERO_RESULT: string };
+    SortBy: { DISTANCE: string };
     Places: new () => {
       keywordSearch(
         keyword: string,
         done: (result: KakaoPlace[], status: string) => void,
-        options: { category_group_code: string; location: LatLng; radius: number },
+        options: { category_group_code: string; location: LatLng; radius: number; sort?: string },
       ): void;
     };
   };
@@ -116,7 +117,6 @@ export const toLatLng = ({ lat, lng }: Point) => new globalThis.kakao!.maps.LatL
 
 const HOSPITAL = 'HP8';
 const PHARMACY = 'PM9';
-const SEARCH_RADIUS_M = 20_000;
 
 const toPlace = (item: KakaoPlace): Place => ({
   key: `k-${item.id}`,
@@ -132,8 +132,8 @@ const toPlace = (item: KakaoPlace): Place => ({
   mine: null,
 });
 
-function search(keyword: string, code: string): Promise<Place[]> {
-  const { Places, Status } = globalThis.kakao!.maps.services;
+function search(keyword: string, code: string, me: Point, nearest: boolean): Promise<Place[]> {
+  const { Places, SortBy, Status } = globalThis.kakao!.maps.services;
   return new Promise((resolve, reject) => {
     new Places().keywordSearch(
       keyword,
@@ -142,26 +142,31 @@ function search(keyword: string, code: string): Promise<Place[]> {
         else if (state === Status.ZERO_RESULT) resolve([]);
         else reject(new Error('kakao_search_failed'));
       },
-      { category_group_code: code, location: toLatLng(ME), radius: SEARCH_RADIUS_M },
+      {
+        category_group_code: code,
+        location: toLatLng(me),
+        radius: NEAR_M,
+        ...(nearest ? { sort: SortBy.DISTANCE } : {}),
+      },
     );
   });
 }
 
-/** 카카오맵에서 병원과 약국만 찾는다. */
-export async function searchKakao(keyword: string): Promise<Place[]> {
+/** 카카오맵에서 병원과 약국만 찾는다. 찾는 말이 없으면 내 위치에서 가까운 곳을 찾는다. */
+export async function searchKakao(keyword: string, me: Point): Promise<Place[]> {
   const [hospitals, pharmacies] = await Promise.all([
-    search(keyword, HOSPITAL),
-    search(keyword, PHARMACY),
+    search(keyword || '병원', HOSPITAL, me, !keyword),
+    search(keyword || '약국', PHARMACY, me, !keyword),
   ]);
   // 카카오는 이름이 잘 맞는 순서로 준다. 찾아가야 하므로 가까운 순서로 바꾼다.
-  return [...hospitals, ...pharmacies].sort((a, b) => distanceM(ME, a) - distanceM(ME, b));
+  return [...hospitals, ...pharmacies].sort((a, b) => distanceM(me, a) - distanceM(me, b));
 }
 
 export type Travel = 'walk' | 'traffic' | 'car';
 
 /** 카카오맵 길찾기 주소. 키 없이 쓸 수 있다. */
-export function directionsUrl(place: Place, by: Travel): string {
+export function directionsUrl(place: Place, by: Travel, me: Point): string {
   const spot = (name: string, { lat, lng }: Point) =>
     `${encodeURIComponent(name.replace(/[,/]/g, ' '))},${lat},${lng}`;
-  return `https://map.kakao.com/link/by/${by}/${spot('내 위치', ME)}/${spot(place.name, place)}`;
+  return `https://map.kakao.com/link/by/${by}/${spot('내 위치', me)}/${spot(place.name, place)}`;
 }

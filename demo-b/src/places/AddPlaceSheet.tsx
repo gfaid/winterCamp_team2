@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { errorMessage } from '@/lib/errorMessage';
 import { AppText, Button, Field, Notice, Sheet } from '@/ui';
 
-import { ME, type Point } from './geo';
+import { nearMe, type Point } from './geo';
 import { PlaceMap } from './map/PlaceMap';
+import { useMyLocation } from './location';
 import type { Place } from './places';
 import { usePlaceMutations } from './usePlaces';
 
@@ -25,7 +26,8 @@ export function AddPlaceSheet({
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [spot, setSpot] = useState<Point | null>(null);
-  const [fit] = useState(() => [ME, ...places]);
+  const { me } = useMyLocation();
+  const [fit] = useState(() => nearMe(me, places));
   const ready = name.trim() !== '' && spot !== null;
 
   return (
@@ -62,12 +64,12 @@ export function AddPlaceSheet({
         label="병원 자리를 고르는 지도"
         places={places}
         fit={fit}
-        me={ME}
+        me={me}
         picked={spot}
         onPick={setSpot}
         height={260}
       />
-      <Button label="지금 있는 곳으로" icon="pin" variant="secondary" onPress={() => setSpot(ME)} />
+      <Button label="지금 있는 곳으로" icon="pin" variant="secondary" onPress={() => setSpot(me)} />
       <Field
         label="전화번호 (안 적어도 돼요)"
         value={phone}

@@ -104,6 +104,12 @@ iPhone은 `npm run ios`입니다. 한 번 설치한 뒤에는 `npm start`만으�
 npx supabase functions serve
 ```
 
+#### 배포한 서버
+
+2026-12-31에 Supabase 프로젝트 `caremate`(서울)에 마이그레이션 6개와 함수 7개를 올렸습니다. 가상 진료로 질문 만들기, 요약, 쉬운 설명을 실제 Claude 응답으로 확인했습니다. 데모 데이터(`seed.sql`)는 비밀번호가 공개되어 있어 넣지 않았습니다.
+
+배포한 함수는 이 저장소의 커밋 `aa13105`에 고정되어 있습니다. **`main`에 함수 코드를 올려도 서버는 저절로 바뀌지 않으므로** 다시 배포해야 합니다. 비밀값은 Supabase의 Edge Function Secrets에만 둡니다. `SONIOX_API_KEY`와 `CRON_SECRET`은 아직 없습니다.
+
 새 함수는 이렇게 시작합니다. 입력 검증, CORS, 오류 형식은 `createHandler`가 처리합니다.
 
 ```ts
@@ -182,7 +188,7 @@ node demo-b/dur/build.mjs <병용금기.csv> <효능군중복.csv> <자료 날�
 2. **[앱] > [플랫폼 키]** 의 JavaScript 키에 JavaScript SDK 도메인으로 `https://wintercampteam2.github.io`를 등록합니다.
 3. `demo/index.html` 위쪽의 `kakao-map-key`에 그 JavaScript 키를 적습니다. 다시 만들어도 남습니다. `KAKAO_MAP_KEY=키 npm run demo`로 넣어도 됩니다.
 
-JavaScript 키는 웹페이지에 그대로 보이는 공개 키이고, 등록한 도메인에서만 쓸 수 있습니다. REST API 키와 어드민 키는 넣지 않습니다. 카카오맵이 켜지면 병원 검색어를 카카오로 보냅니다. 데모의 "내 위치"는 늘 정해진 예시 위치입니다.
+JavaScript 키는 웹페이지에 그대로 보이는 공개 키이고, 등록한 도메인에서만 쓸 수 있습니다. REST API 키와 어드민 키는 넣지 않습니다. 카카오맵이 켜지면 병원 검색어를 카카오로 보냅니다. 처음의 "내 위치"는 정해진 예시 위치입니다. **지금 내 위치로 보기**를 누르고 브라우저에서 허락하면 실제 위치를 기준으로 거리를 셈하고 주변 병원과 약국을 찾습니다. 위치는 저장하지 않고, 병원을 찾거나 길찾기를 열 때만 카카오로 보냅니다. `https` 주소나 `localhost`에서만 됩니다. 도착 알림은 여전히 시뮬레이션입니다.
 
 녹음은 컴퓨터가 만든 목소리(Supertonic 3)입니다. 글꼴은 Pretendard(SIL OFL 1.1)이고 쓰는 글자만 남겼습니다.
 
@@ -203,7 +209,6 @@ npm run test:db
 ## 0단계에서 확인하지 못한 것
 
 - Android와 iOS **개발 빌드를 실제로 설치해 실행**해 보지 못했습니다. 네이티브 설정 생성과 Android JS 번들까지만 확인했습니다. 화면 이동은 웹에서 확인했습니다.
-- 실제 Anthropic API 호출은 해 보지 않았습니다. `callLLM()`은 가짜 응답으로만 테스트했습니다.
 
 - 로컬 `supabase functions serve` 컨테이너는 작업 환경의 인증서 문제로 켜 보지 못했습니다. 같은 함수를 Deno로 직접 띄워 로컬 로그인 토큰으로 확인했습니다.
 

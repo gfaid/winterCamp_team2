@@ -6,8 +6,9 @@ import { errorMessage } from '@/lib/errorMessage';
 import { AppText, Button, Notice, Sheet, SwitchRow } from '@/ui';
 
 import { arrive, forgetArrival } from './arrival';
-import { around, between, distanceM, ME, type Point, walkStart } from './geo';
+import { around, between, distanceM, type Point, walkStart } from './geo';
 import { PlaceMap } from './map/PlaceMap';
+import { useMyLocation } from './location';
 import type { Place } from './places';
 import { usePlaceMutations } from './usePlaces';
 
@@ -17,7 +18,7 @@ const STEP_MS = 60;
 const fitMeters = (radiusM: number) => (radiusM <= 250 ? 250 : 480);
 
 /** 데모의 점이 병원 쪽으로 걸어가다가 알림 거리 안에 들어오면 알린다. */
-function useWalk(place: Place, onEnter: () => void) {
+function useWalk(place: Place, me: Point, onEnter: () => void) {
   const [at, setAt] = useState<Point | null>(null);
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
   const enter = useRef(onEnter);
@@ -27,7 +28,7 @@ function useWalk(place: Place, onEnter: () => void) {
   useEffect(() => () => clearInterval(timer.current), []);
 
   const start = (radiusM: number) => {
-    const from = walkStart(place, radiusM);
+    const from = walkStart(place, radiusM, me);
     const began = Date.now();
     clearInterval(timer.current);
     setAt(from);
@@ -65,7 +66,8 @@ export function AlertSheet({
   const { lat, lng } = place;
   /** 3시간 안에 이미 알려서 알림을 건너뛰었다. */
   const [skipped, setSkipped] = useState(false);
-  const walk = useWalk(place, () => {
+  const { me } = useMyLocation();
+  const walk = useWalk(place, me, () => {
     void arrive(hospitalId).then((result) => {
       if (result === 'alert') onArrive();
       else setSkipped(true);
@@ -102,7 +104,7 @@ export function AlertSheet({
         places={pins}
         selected={place.key}
         fit={fit}
-        me={walk.at ?? ME}
+        me={walk.at ?? me}
         circle={circle}
         height={230}
         hideNames

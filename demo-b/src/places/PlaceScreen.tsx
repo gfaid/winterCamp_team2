@@ -35,8 +35,9 @@ import { recordsKey, useRecords } from '@b/records/useRecords';
 import { AlertSheet } from './AlertSheet';
 import { ArrivalSheet } from './ArrivalSheet';
 import { CallSheet, DirectionsSheet } from './ContactSheets';
-import { around, distanceM, ME, metersText, walkMinutes } from './geo';
+import { around, distanceM, NEAR_M, wayText } from './geo';
 import { PlaceMap } from './map/PlaceMap';
+import { useMyLocation } from './location';
 import { type Place, sampleQueue } from './places';
 import { ReserveSheet } from './ReserveSheet';
 import { usePlace, usePlaceMutations } from './usePlaces';
@@ -115,12 +116,14 @@ function PlaceDetail({ place }: { place: Place }) {
     [lat, lng, radiusM],
   );
   const pins = useMemo(() => [place], [place]);
+  const { me } = useMyLocation();
+  const meters = distanceM(me, place);
+  const near = meters <= NEAR_M;
   const fit = useMemo(
-    () => (radiusM === null ? [ME, { lat, lng }] : [ME, ...around({ lat, lng }, radiusM * 1.3)]),
-    [lat, lng, radiusM],
+    () => [...(near ? [me] : []), ...around({ lat, lng }, (radiusM ?? 100) * 1.3)],
+    [near, me, lat, lng, radiusM],
   );
 
-  const meters = distanceM(ME, place);
   const visits = (records.data?.records ?? []).filter((r) => r.hospitalId === hospitalId);
   const plans = upcoming(events.data?.events ?? [], now).filter(
     (event) => hospitalId !== null && event.hospitalId === hospitalId,
@@ -155,7 +158,7 @@ function PlaceDetail({ place }: { place: Place }) {
           places={pins}
           selected={place.key}
           fit={fit}
-          me={ME}
+          me={me}
           circle={circle}
           height={280}
         />
@@ -169,7 +172,7 @@ function PlaceDetail({ place }: { place: Place }) {
             badge={mine ? '내 병원' : undefined}
             caption={place.address || '주소를 적지 않았어요'}
           />
-          <AppText>{`걸어서 약 ${walkMinutes(meters)}분 (${metersText(meters)})`}</AppText>
+          <AppText>{wayText(meters)}</AppText>
           <View style={styles.buttons}>
             <Button flex label="전화" variant="secondary" onPress={() => setSheet('call')} />
             <Button flex label="길찾기" variant="secondary" onPress={() => setSheet('way')} />

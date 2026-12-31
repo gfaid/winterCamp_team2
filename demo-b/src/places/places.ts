@@ -1,5 +1,5 @@
 // 병원과 약국을 한 모양으로 다루는 순수 함수
-import { distanceM, ME, type Point } from './geo';
+import { distanceM, type Point } from './geo';
 
 export type Place = Point & {
   /** 화면 주소에 쓰는 이름. h-병원, p-약국, k-카카오맵 장소 */
@@ -60,14 +60,19 @@ const inCategory = (place: Place, category: Category) => {
 };
 
 /** 분류와 검색어로 거르고, 내 위치에서 가까운 순서로 놓는다. */
-export function findPlaces(places: Place[], category: Category, search: string): Place[] {
+export function findPlaces(
+  places: Place[],
+  category: Category,
+  search: string,
+  me: Point,
+): Place[] {
   const words = search.trim().split(/\s+/).filter(Boolean);
   return places
     .filter((place) => {
       const text = [place.name, place.address, ...place.departments].join(' ');
       return inCategory(place, category) && words.every((word) => text.includes(word));
     })
-    .sort((a, b) => distanceM(ME, a) - distanceM(ME, b));
+    .sort((a, b) => distanceM(me, a) - distanceM(me, b));
 }
 
 /** 카카오맵에 보낼 검색어. 찾을 것이 없으면 null */
