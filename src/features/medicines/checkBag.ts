@@ -1,6 +1,6 @@
 // 새 약봉투의 약을 기존 약과 비교한다. 같은 봉투의 약끼리는 비교하지 않는다.
 import { type Course, type CourseInput, type NewCourse, overlaps } from './course';
-import { findDrug, findProblem } from './drugData';
+import { type Drug, findDrug, findProblem } from './drugData';
 
 export type Checked = {
   course: NewCourse;
@@ -19,28 +19,28 @@ export async function checkBag(
   existing: Course[],
   corrected: boolean,
 ): Promise<BagCheck> {
-  const find = () => Promise.all(bag.map((course) => findDrug(course.name)));
-  let ids = await find();
-  if (ids.includes(null)) {
+  const find = () => Promise.all(bag.map((course) => findDrug(course)));
+  let drugs = await find();
+  if (drugs.includes(null)) {
     if (!corrected) {
-      return { kind: 'missing', missing: ids.flatMap((id, i) => (id === null ? [i] : [])) };
+      return { kind: 'missing', missing: drugs.flatMap((drug, i) => (drug === null ? [i] : [])) };
     }
     // 정정한 뒤에도 없으면 한 번 더 대조한다.
     const again = await find();
-    ids = ids.map((id, i) => id ?? again[i] ?? null);
+    drugs = drugs.map((drug, i) => drug ?? again[i] ?? null);
   }
-  const results = await Promise.all(bag.map((course, i) => checkOne(course, ids[i]!, existing)));
+  const results = await Promise.all(bag.map((course, i) => checkOne(course, drugs[i]!, existing)));
   return { kind: 'checked', results };
 }
 
 async function checkOne(
   course: CourseInput,
-  id: string | null,
+  drug: Drug | null,
   existing: Course[],
 ): Promise<Checked> {
   const others = existing.filter((other) => overlaps(course, other));
   const overlapped = others.length > 0;
-  if (id === null) {
+  if (drug === null) {
     return {
       course: { ...course, status: 'unchecked', unrecognized: true, warning: '' },
       overlapped,
@@ -50,12 +50,12 @@ async function checkOne(
   const warnings: string[] = [];
   const notCompared: string[] = [];
   for (const other of others) {
-    const otherId = other.unrecognized ? null : await findDrug(other.name);
-    if (otherId === null) {
+    const otherDrug = await findDrug(other);
+    if (otherDrug === null) {
       notCompared.push(other.name);
       continue;
     }
-    const problem = await findProblem(id, otherId);
+    const problem = await findProblem(drug, otherDrug);
     if (problem) warnings.push(`${other.name}: ${problem}`);
   }
   return {

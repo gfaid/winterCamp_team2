@@ -1,6 +1,5 @@
 // 내용 확인. 사진에서 읽은 내용을 고치거나, 빈 칸에 직접 적는다.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useSession } from '@/contracts';
@@ -20,13 +19,11 @@ import {
   type MedicineDraft,
   toCourse,
 } from './course';
-import { canCheck, SAMPLE_NOTE } from './drugData';
 
-type Props = { initial?: Draft; onChecked: (results: Checked[]) => void };
+type Props = { initial?: Draft; note?: string; onChecked: (results: Checked[]) => void };
 
-export function ReviewScreen({ initial = EMPTY_DRAFT, onChecked }: Props) {
+export function ReviewScreen({ initial = EMPTY_DRAFT, note, onChecked }: Props) {
   const { userId } = useSession();
-  const router = useRouter();
   const client = useQueryClient();
   const [dispensedOn, setDispensedOn] = useState(initial.dispensedOn);
   // key: 가운데 약을 빼도 다른 칸이 섞이지 않게 한다.
@@ -43,30 +40,18 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, onChecked }: Props) {
     // 인터넷이 끊기면 기다렸다 나중에 저장하지 않고 바로 알린다.
     networkMode: 'always',
     mutationFn: async (bag: CourseInput[]) => {
-      if (!canCheck) {
-        await addCourses(
-          bag.map((course) => ({
-            ...course,
-            status: 'unchecked',
-            unrecognized: false,
-            warning: '',
-          })),
-        );
-        return null;
-      }
       // 빠진 약이 없도록 화면에 남은 값 대신 지금 저장된 약을 새로 읽어 비교한다.
       const check = await checkBag(bag, await fetchCourses(userId!), missing !== null);
       if (check.kind === 'checked') await addCourses(check.results.map(({ course }) => course));
       return check;
     },
     onSuccess: (check) => {
-      if (check?.kind === 'missing') {
+      if (check.kind === 'missing') {
         setMissing(check.missing.map((index) => medicines[index]!.key));
         return;
       }
       void client.invalidateQueries({ queryKey: coursesKey(userId) });
-      if (check) onChecked(check.results);
-      else router.back();
+      onChecked(check.results);
     },
   });
   const change = (key: number, changes: Partial<MedicineDraft>) =>
@@ -92,7 +77,7 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, onChecked }: Props) {
       }
     >
       <Section title="약봉투와 같은지 확인해 주세요">
-        {canCheck ? <Notice message={SAMPLE_NOTE} /> : null}
+        {note ? <Notice message={note} /> : null}
         <Field
           label="조제일"
           placeholder="예: 2026-06-20"

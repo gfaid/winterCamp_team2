@@ -46,11 +46,12 @@ test('잘 읽히면 약을 모두 보이고, 뺀 약은 저장하지 않는다',
   await press('사진 찍기');
   expect(await screen.findByLabelText('2번 약 이름')).toBeTruthy();
   expect(discardPhoto).toHaveBeenCalledWith('file:///photo.jpg');
+  expect(screen.getByText(/시험용 예시예요/)).toBeTruthy();
   await press('1번 약 빼기');
   await press('맞아요');
   await waitFor(() => expect(addCourses).toHaveBeenCalled());
   expect(jest.mocked(addCourses).mock.calls[0]?.[0]).toMatchObject([
-    { name: '예시약 나', days: 7 },
+    { name: '암로디핀정', days: 7 },
   ]);
 });
 
@@ -102,7 +103,7 @@ test('자료에 없는 약은 이름을 한 번 확인한 뒤 미인식으로 �
   expect(await screen.findByText('약을 찾지 못했어요 1')).toBeTruthy();
   expect(screen.getByText(/함께 먹어도 되는지 확인하지 못했습니다/)).toBeTruthy();
   expect(jest.mocked(addCourses).mock.calls[0]?.[0]).toMatchObject([
-    { name: '예시약 라', status: 'unchecked', unrecognized: true },
+    { name: '예시약', status: 'unchecked', unrecognized: true },
   ]);
 });
 

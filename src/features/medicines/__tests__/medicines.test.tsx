@@ -3,17 +3,18 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { today } from '@/lib/format';
 
-import { addCourses, useCourses } from '../api';
+import { addCourses, fetchCourses, useCourses } from '../api';
 import { type Course, dateError, daysError, lastDay, toCourse } from '../course';
 import { ReviewScreen } from '../ReviewScreen';
 import { ScheduleScreen } from '../ScheduleScreen';
 
-const mockBack = jest.fn();
+const onChecked = jest.fn();
 jest.mock('@/contracts', () => ({ useSession: () => ({ userId: 'me', loading: false }) }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 jest.mock('@/lib/useRefreshOnFocus', () => ({ useRefreshOnFocus: jest.fn() }));
 jest.mock('../api', () => ({
   addCourses: jest.fn(),
+  fetchCourses: jest.fn(),
   useCourses: jest.fn(),
   coursesKey: (id: string) => ['medicationCourses', id],
 }));
@@ -21,7 +22,10 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
 }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(fetchCourses).mockResolvedValue([]);
+});
 
 test('마지막 날은 조제일을 포함해 센다', () => {
   expect(lastDay({ dispensedOn: '2026-12-31', days: 1 })).toBe('2026-12-31');
@@ -57,27 +61,27 @@ async function fillForm() {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } })}
     >
-      <ReviewScreen onChecked={jest.fn()} />
+      <ReviewScreen onChecked={onChecked} />
     </QueryClientProvider>,
   );
   expect(screen.getByRole('button', { name: '맞아요' })).toBeDisabled();
-  await fireEvent.changeText(screen.getByLabelText('이름'), '가상약');
+  await fireEvent.changeText(screen.getByLabelText('이름'), '암로디핀정');
   await fireEvent.changeText(screen.getByLabelText('조제일'), today());
   await fireEvent.changeText(screen.getByLabelText('먹는 날 수'), '3');
   await fireEvent.press(screen.getByRole('button', { name: '맞아요' }));
 }
 
-test('맞아요를 누르면 저장하고 일정으로 돌아간다', async () => {
+test('맞아요를 누르면 저장하고 결과를 보인다', async () => {
   jest.mocked(addCourses).mockResolvedValue();
   await fillForm();
-  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  await waitFor(() => expect(onChecked).toHaveBeenCalled());
   expect(jest.mocked(addCourses).mock.calls[0]?.[0]).toEqual([
     {
-      name: '가상약',
+      name: '암로디핀정',
       ingredient: '',
       dispensedOn: today(),
       days: 3,
-      status: 'unchecked',
+      status: 'registered',
       unrecognized: false,
       warning: '',
     },
@@ -88,8 +92,8 @@ test('인터넷이 끊기면 다시 시도하라고 알리고 적은 내용을 �
   jest.mocked(addCourses).mockRejectedValue(new TypeError('Failed to fetch'));
   await fillForm();
   expect(await screen.findByText(/다시 시도해 주세요/)).toBeTruthy();
-  expect(mockBack).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('이름').props.value).toBe('가상약');
+  expect(onChecked).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('이름').props.value).toBe('암로디핀정');
 });
 
 test('먹는 약과 지난 약을 나누고, 확인이 필요한 약을 표시한다', async () => {

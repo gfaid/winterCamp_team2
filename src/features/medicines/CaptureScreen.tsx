@@ -90,9 +90,9 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
           value={sample}
           onChange={setSample}
           options={[
-            { value: 'clear', label: '약 2개 (가, 나)' },
-            { value: 'problem', label: '가와 함께 먹으면 안 되는 약 (다)' },
-            { value: 'unknown', label: '자료에 없는 약 (라)' },
+            { value: 'clear', label: '약 2개 (심바스타틴, 암로디핀)' },
+            { value: 'problem', label: '심바스타틴과 병용금기 (클래리트로마이신)' },
+            { value: 'unknown', label: '자료에 없는 약 (예시약)' },
             { value: 'blurry', label: '잘 안 읽힘' },
           ]}
         />

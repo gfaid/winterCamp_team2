@@ -210,7 +210,7 @@ const data = {
     .join('|'),
 };
 if (reasons.some((reason) => reason.includes('|'))) throw new Error('이유에 구분 기호가 있음');
-const file = new URL('../src/prescriptions/dur.json', import.meta.url);
+const file = new URL('../../src/features/medicines/dur.json', import.meta.url);
 writeFileSync(file, `${JSON.stringify(data, null, 1)}\n`);
 process.stdout.write(
   `${rows}줄 → 성분 ${ids.length}(한글 ${ids.filter((p) => korean.has(p)).length}), 병용금기 ${pairs.size}, 효능군 ${groups.size}, 제품 ${data.products.split('|').length}, ${Math.round(JSON.stringify(data).length / 1024)}KB\n`,

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { AppText, Block, Button, Notice, Screen, Section } from '@/ui';
 
 import type { Checked } from './checkBag';
-import { SAMPLE_NOTE } from './drugData';
+import { SOURCE } from './drugData';
 
 export const NOT_CHECKED =
   '이 약은 함께 먹어도 되는지 확인하지 못했습니다. 의사나 약사에게 확인하세요.';
@@ -17,9 +17,6 @@ export function ResultScreen({ results }: { results: Checked[] }) {
 
   return (
     <Screen footer={<Button label="일정으로 가기" onPress={() => router.back()} />}>
-      <Section>
-        <Notice message={SAMPLE_NOTE} />
-      </Section>
       {problems.length > 0 ? (
         <Section flush title="⚠ 확인이 필요해요" count={problems.length}>
           {problems.map(({ course, notCompared }, i) => (
@@ -54,7 +51,7 @@ export function ResultScreen({ results }: { results: Checked[] }) {
               ) : (
                 <AppText>
                   {overlapped
-                    ? '기간이 겹치는 약과 비교해 문제를 찾지 못했어요. 모든 부작용을 알 수 있는 것은 아니에요.'
+                    ? '병용금기 자료에서는 문제를 찾지 못했어요. 모든 부작용을 알 수 있는 것은 아니에요.'
                     : '기존에 먹던 약과 기간이 겹치지 않아요.'}
                 </AppText>
               )}
@@ -62,6 +59,11 @@ export function ResultScreen({ results }: { results: Checked[] }) {
           ))}
         </Section>
       ) : null}
+      <Section>
+        <AppText variant="caption" tone="muted">
+          {SOURCE}
+        </AppText>
+      </Section>
     </Screen>
   );
 }
