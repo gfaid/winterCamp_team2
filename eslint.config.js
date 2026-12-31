@@ -3,7 +3,7 @@ const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'src/types/database.ts'] },
+  { ignores: ['dist/*', 'mvp/dist/*', '.expo/*', 'android/*', 'ios/*', 'src/types/database.ts'] },
   {
     // 음성, 대화, 요약이 로그에 남지 않도록 콘솔 출력을 막는다 (계약 6절 7항).
     rules: { 'no-console': 'error' },
@@ -20,8 +20,13 @@ module.exports = defineConfig([
   },
   {
     // demo-b/tsconfig.json과 metro.config.js가 정하는 이름이다. 타입 검사가 확인한다.
-    files: ['demo-b/**/*.{ts,tsx}'],
+    files: ['demo-b/**/*.{ts,tsx}', 'mvp/**/*.{ts,tsx}'],
     rules: { 'import/no-unresolved': ['error', { ignore: ['^@b/', '^@/ui$', '^react-dom$'] }] },
+  },
+  {
+    // MVP 서버는 Node에서 돈다.
+    files: ['mvp/server/**/*.js', 'mvp/metro.js'],
+    languageOptions: { globals: { Buffer: 'readonly', __dirname: 'readonly' } },
   },
   {
     // 개발자가 직접 실행하는 평가 스크립트는 결과를 화면에 출력한다. 가상 대화만 쓴다.

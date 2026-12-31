@@ -5,5 +5,5 @@ module.exports = {
     '^@b/(.*)$': '<rootDir>/demo-b/src/$1',
   },
   setupFiles: ['<rootDir>/jest.setup.js'],
-  testPathIgnorePatterns: ['/node_modules/', '/supabase/', '/dist/'],
+  testPathIgnorePatterns: ['/node_modules/', '/supabase/', '/dist/', '/mvp/'],
 };

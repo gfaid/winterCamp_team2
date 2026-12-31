@@ -18,7 +18,12 @@
     "gen:types": "supabase gen types typescript --local > src/types/database.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:functions && npm run test:functions",
     "demo": "node demo-b/build.mjs",
-    "demo:a": "node demo/build-a.mjs"
+    "demo:a": "node demo/build-a.mjs",
+    "mvp": "npm run mvp:build && npm run mvp:start",
+    "mvp:build": "node mvp/build.mjs",
+    "mvp:start": "node --disable-warning=ExperimentalWarning mvp/dist/server.mjs",
+    "test:mvp": "node --disable-warning=ExperimentalWarning --test --test-timeout=60000 mvp/test/server.test.mjs",
+    "mvp:reset": "node --disable-warning=ExperimentalWarning mvp/dist/server.mjs --reset"
   },
   "dependencies": {
     "@expo-google-fonts/jua": "^0.4.1",
@@ -56,6 +61,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@electric-sql/pglite": "0.6.4",
     "@testing-library/react-native": "^14.2.0",
     "@types/jest": "30.0.0",
@@ -67,6 +73,7 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.18",
     "supabase": "^3.8.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "ws": "^8.23.4"
   }
 }

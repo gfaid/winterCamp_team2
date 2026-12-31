@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CareMate</title>
+    <meta name="theme-color" content="#ffffff" />
+    <!-- 카카오 디벨로퍼스의 JavaScript 키. 등록한 사이트에서만 쓸 수 있는 공개 키다. 열지 못하면 그린 지도를 쓴다. -->
+    <meta name="kakao-map-key" content="" />
+    <style>
+      @font-face {
+        font-family: PretendardMedium;
+        src: url(/fonts/Pretendard-Medium.woff2) format('woff2');
+        font-display: swap;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        overflow: hidden;
+        background: #ffe9d0;
+        color: #34302d;
+        font:
+          16px/1.6 PretendardMedium,
+          'Apple SD Gothic Neo',
+          'Malgun Gothic',
+          sans-serif;
+        word-break: keep-all;
+      }
+      #page {
+        height: 100%;
+        height: 100dvh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      #phone {
+        position: relative;
+        width: 390px;
+        height: min(844px, calc(100vh - 48px));
+        border-radius: 36px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow:
+          0 0 0 10px #34302d,
+          0 24px 60px rgb(120 78 36 / 28%);
+        transform: translateZ(0);
+      }
+      #root {
+        display: flex;
+        width: 100%;
+        height: 100%;
+      }
+      #root:not(:empty) + #loading {
+        display: none;
+      }
+      #loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      @media (max-width: 600px) {
+        #phone {
+          width: 100%;
+          height: 100%;
+          border-radius: 0;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="page">
+      <main id="phone">
+        <div id="root"></div>
+        <div id="loading" role="status">CareMate를 여는 중이에요</div>
+      </main>
+    </div>
+    <!-- 설정 -->
+    <script>
+      window.__demoFonts = {
+        PretendardMedium: '/fonts/Pretendard-Medium.woff2',
+        PretendardBold: '/fonts/Pretendard-Bold.woff2',
+        PretendardExtraBold: '/fonts/Pretendard-ExtraBold.woff2',
+      };
+    </script>
+    <script src="/boot.js"></script>
+    <!-- 앱 -->
+  </body>
+</html>

@@ -53,3 +53,6 @@ example
 !.env.example
 supabase/functions/.env
 coverage/
+
+# MVP 서버의 기록과 녹음
+mvp/data/
