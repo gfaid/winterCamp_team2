@@ -1,0 +1,46 @@
+# 처방약 인식
+
+처방전을 찍으면 약 목록을 만들어 휴대폰에 저장하고 진료 기록과 잇는 Android 앱이다. 최종 앱에 넣기 전에 따로 만들어 보는 것이라 본 앱, 데모와 코드를 섞지 않는다. 본 앱과 나란히 설치된다.
+
+결정과 남은 일은 [위키](../wiki/projects/처방약-인식.md)에 있다.
+
+## 흐름
+
+| 단계 | 하는 일 | 파일 |
+| --- | --- | --- |
+| A 촬영, 스캔 | ML Kit이 자동으로 찍고 휴대폰 안에서 글자를 읽는다. 사진은 바로 지운다 | `modules/prescription-scanner`, `src/adapters/scanner.ts` |
+| B 분석 | 이름, 주민번호, 병원 행을 빼고 글자만 서버로 보내 Claude가 약을 찾는다 | `src/adapters/analyzer.ts`, [`analyze-prescription`](../supabase/functions/analyze-prescription/index.ts) |
+| C 검증 | 약 행 수와 찾은 약 수, 글자의 신뢰도를 맞춰 본다. 의약품 DB는 자리만 있다 | `src/core/verify.ts`, `src/adapters/directory.ts` |
+| 저장, 연동 | 휴대폰의 SQLite에 저장하고 진료를 고른다 | `src/adapters/store.ts`, `src/adapters/visits.ts` |
+
+- 오류가 30% 이상이면 다시 찍는다. 촬영은 최대 2번이고, 그다음은 정정으로 간다.
+- DB 대조는 최대 2번이다(첫 대조, 정정 뒤 재대조). 그래도 없으면 `미확인`으로 저장한다.
+- 기준 값은 `src/core/verify.ts`의 `LIMITS`에 있다.
+
+## 바꾸기
+
+- 스캔 모델, 의약품 DB, 저장소: `src/core/types.ts`의 형식을 지키는 어댑터를 만들고 `src/adapters/index.ts`에서 고른다.
+- 다른 앱에 넣기: `src/core`, `src/features`, `src/ui`를 옮기고 `<PrescriptionScan deps visitId onDone onClose />`를 연다. 이 앱에서는 `/scan?visitId=진료번호`로도 열린다.
+
+## 실행
+
+`.env.example`을 `.env.local`로 복사해 Supabase의 공개 주소와 publishable key를 적는다. Claude 키는 Supabase에만 있다. 로그인할 계정은 Supabase의 **Authentication > Users > Add user**에서 만들고 **Auto Confirm User**를 켠다.
+
+```bash
+npm install
+npm run verify
+```
+
+설치 파일은 `scripts/build-apk.sh`가 만든다. Android SDK가 필요하다.
+
+```bash
+ANDROID_HOME=/path/to/sdk bash scripts/build-apk.sh
+```
+
+`npm run web`은 화면을 확인할 때만 쓴다. 가짜 스캐너가 가상의 처방전을 읽은 것처럼 답한다.
+
+## 한계
+
+- 개인정보 행은 낱말로 찾아 뺀다. 처방전 모양에 따라 놓칠 수 있다.
+- 숫자 칸의 순서가 바뀌어 읽히면(횟수와 일수) 걸러 내지 못한다. 그래서 저장한 약은 사용자가 확인하기 전까지 "확인 안 됨"이다.
+- 휴대폰을 바꾸거나 앱을 지우면 저장한 약 목록이 사라진다.

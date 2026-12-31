@@ -108,6 +108,8 @@ Deno.serve(createHandler("my-function", z.object({ visitId: z.uuid() }), async (
 
 ## MVP (SQLite)
 
+처방전을 찍어 약 목록을 만드는 앱은 따로 만들고 있습니다. [prescription-scan/README.md](prescription-scan/README.md)에 있습니다.
+
 지금 단계의 MVP는 Supabase 없이 작은 서버 하나와 SQLite 파일로 돕니다. 화면은 데모B와 같고, 기록이 남으며, 가족이 각자 기기에서 함께 씁니다. 켜는 방법과 아직 안 되는 것은 [mvp/README.md](mvp/README.md)에 있습니다.
 
 ```bash

@@ -16,9 +16,10 @@ Anthropic의 LLM이다. CareMate의 AI 답을 모두 맡는다.
 | `generate-questions` | 진료 중 질문 최대 3개, 화자 추정 | low | 10초 |
 | `summarize-visit` | 진료 요약 | medium | 30초 |
 | `explain-sentence` | 문장을 쉽게 설명 | low | 30초 |
+| `analyze-prescription` | 처방전 글자에서 약 목록 찾기([처방약 인식](../projects/처방약-인식.md)) | low | 30초 |
 
 - 답은 정해 둔 형식(Zod)으로 받고, 형식에 맞지 않으면 쓰지 않는다.
-- [처방약 인식](../projects/처방약-인식.md)에서 스캔한 글자를 분석하는 데에도 쓸 예정이다([요청](../sources/처방약-인식-요청.md)). 어느 서버에서 부를지는 [Claude 호출 서버 선택](../analyses/Claude-호출-서버-선택.md)에서 다룬다.
+- 처방전 분석을 Supabase 함수로 부르는 까닭은 [Claude 호출 서버 선택](../analyses/Claude-호출-서버-선택.md)에 있다. 가상 처방전 8가지를 모두 맞혔고 1.1~7.0초 걸렸다([평가](../../supabase/functions/analyze-prescription/eval/cases.json)). 손으로 쓴 행이라 실제 사진의 결과는 아니다.
 
 ## 상태 (2026-12-31)
 

@@ -3,7 +3,17 @@ const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', 'mvp/dist/*', '.expo/*', 'android/*', 'ios/*', 'src/types/database.ts'] },
+  {
+    ignores: [
+      'dist/*',
+      'mvp/dist/*',
+      '.expo/*',
+      'android/*',
+      'ios/*',
+      'src/types/database.ts',
+      'prescription-scan/{dist,android,.expo}/*',
+    ],
+  },
   {
     // 음성, 대화, 요약이 로그에 남지 않도록 콘솔 출력을 막는다 (계약 6절 7항).
     rules: { 'no-console': 'error' },
@@ -22,6 +32,11 @@ module.exports = defineConfig([
     // demo-b/tsconfig.json과 metro.config.js가 정하는 이름이다. 타입 검사가 확인한다.
     files: ['demo-b/**/*.{ts,tsx}', 'mvp/**/*.{ts,tsx}'],
     rules: { 'import/no-unresolved': ['error', { ignore: ['^@b/', '^@/ui$', '^react-dom$'] }] },
+  },
+  {
+    // 이름은 prescription-scan/tsconfig.json이 정하고, 그 폴더의 타입 검사가 확인한다.
+    files: ['prescription-scan/**/*.{ts,tsx}'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^@/'] }] },
   },
   {
     // MVP 서버는 Node에서 돈다.

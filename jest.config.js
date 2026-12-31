@@ -5,5 +5,13 @@ module.exports = {
     '^@b/(.*)$': '<rootDir>/demo-b/src/$1',
   },
   setupFiles: ['<rootDir>/jest.setup.js'],
-  testPathIgnorePatterns: ['/node_modules/', '/supabase/', '/dist/', '/mvp/'],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '/supabase/',
+    '/dist/',
+    '/mvp/',
+    '/prescription-scan/',
+  ],
+  // 따로 설치한 패키지가 본 앱의 것과 겹쳐 보이지 않게 한다.
+  modulePathIgnorePatterns: ['<rootDir>/prescription-scan/'],
 };

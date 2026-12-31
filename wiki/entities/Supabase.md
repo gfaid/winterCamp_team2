@@ -19,20 +19,22 @@ sources: 7
 | `generate-questions` | 진료 중 질문 만들기 |
 | `summarize-visit` | 진료 요약 |
 | `explain-sentence` | 문장을 쉽게 설명 |
+| `analyze-prescription` | 처방전 글자에서 약 목록 찾기 |
 | `notify` | 알림 보내기 |
 | `delete-data` | 녹음, 진료, 계정 지우기 |
 | `purge-audio` | 30일 지난 녹음 지우기 |
 
 ## 상태 (2026-12-31)
 
-- 서울 지역에 마이그레이션 6개와 함수 7개를 배포했다. 가상 진료로 질문, 요약, 쉬운 설명을 실제 [Claude](Claude-API.md) 응답으로 확인했다.
+- 서울 지역에 마이그레이션 6개와 함수 8개를 배포했다. 가상 진료로 질문, 요약, 쉬운 설명을 실제 [Claude](Claude-API.md) 응답으로 확인했다.
 - 사용자와 데이터는 없다. 데모 데이터는 비밀번호가 공개되어 있어 넣지 않았다.
+- [처방약 인식](../projects/처방약-인식.md) 앱은 로그인, 진료 읽기, `analyze-prescription`을 쓴다. 약 목록은 휴대폰에 저장한다.
 - `[확정]` 나중을 위해 그대로 두고, MVP 단계는 SQLite를 쓴다.
 - `SONIOX_API_KEY`와 `CRON_SECRET`이 없다. 그래서 실제 받아쓰기와 30일 지난 녹음 지우기가 돌지 않는다.
 
 ## 제약
 
-- 배포한 함수는 커밋 `aa13105`의 코드다. `main`에 올려도 저절로 바뀌지 않으므로 다시 배포해야 한다.
+- 배포한 함수는 커밋 `aa13105`의 코드다. `analyze-prescription`만 `9319384`다. `main`에 올려도 저절로 바뀌지 않으므로 다시 배포해야 한다.
 - 비밀키는 Edge Function Secrets에만 둔다. 앱의 `EXPO_PUBLIC_` 변수에는 공개해도 되는 값만 넣는다.
 - 녹음 자동 삭제에는 `CRON_SECRET`과 함께 Vault에 값 2개를 넣어야 한다([0304 마이그레이션](../../supabase/migrations/0304_purge_audio_schedule.sql)). 배포한 서버에서 실제로 지워지는지는 미확인이다.
 - 요약은 뒤에서 도는 작업이다. 무료 요금제의 150초 제한 때문에 Claude 호출을 한 번에 30초로 묶었다([코드 주석](../../supabase/functions/summarize-visit/llm.ts) 기준).
