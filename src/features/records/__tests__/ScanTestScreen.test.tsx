@@ -26,12 +26,15 @@ const show = () =>
 
 test('읽은 성분을 확인 안 됨으로 보이고, 나가면 사진을 지운다', async () => {
   jest.mocked(pickPhoto).mockResolvedValue('file:///cache/a.jpg');
-  jest.mocked(readText).mockResolvedValue(['유효성분: 심바스타틴 20mg']);
+  jest.mocked(readText).mockResolvedValue([
+    { text: '유효성분: 심바스타틴 20mg', score: 0.93, frame: { x: 0, y: 0, width: 9, height: 9 } },
+  ]);
   const view = await show();
   await fireEvent.press(screen.getByText('사진 찍기'));
   expect(await screen.findByText('심바스타틴')).toBeTruthy();
   expect(screen.getByText('20mg')).toBeTruthy();
   expect(screen.getByText('확인 안 됨')).toBeTruthy();
+  expect(screen.getByText(/\(93%\)/)).toBeTruthy();
   expect(discardPhoto).not.toHaveBeenCalled();
   await view.unmount();
   expect(discardPhoto).toHaveBeenCalledWith('file:///cache/a.jpg');

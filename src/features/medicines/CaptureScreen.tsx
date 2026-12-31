@@ -7,7 +7,7 @@ import { today } from '@/lib/format';
 import { AppText, Button, ChoiceGroup, Notice, Screen, Section } from '@/ui';
 
 import type { Draft } from './course';
-import { PASS_SCORE, readBag, type SampleQuality } from './readBag';
+import { PASS_SCORE, readBag, readsPhoto, type SampleQuality } from './readBag';
 
 export const MAX_RETAKES = 5;
 
@@ -15,6 +15,7 @@ type Props = { onRead: (draft: Draft) => void; onTypeInstead: () => void };
 
 export function CaptureScreen({ onRead, onTypeInstead }: Props) {
   const [failed, setFailed] = useState(0);
+  const [score, setScore] = useState<number | null>(null);
   const [sample, setSample] = useState<SampleQuality>('clear');
 
   const shoot = useMutation({
@@ -25,8 +26,10 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
       if (!uri) return null; // 찍지 않고 돌아오면 횟수를 세지 않는다.
       try {
         const reading = await readBag(uri, sample, today());
+        setScore(reading.score);
         return reading.score >= PASS_SCORE ? reading.draft : 'unclear';
       } catch {
+        setScore(null);
         return 'unclear' as const; // 읽다가 실패해도 다시 찍게 한다.
       } finally {
         discardPhoto(uri); // 개인정보가 있는 사진은 읽자마자 지운다.
@@ -84,18 +87,30 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
         <AppText tone="muted">사진은 읽은 뒤 바로 지워요.</AppText>
       </Section>
       <Section title="시험용 설정">
-        <AppText>아직 사진 속 글자를 읽지 않아요. 어떤 결과를 볼지 골라 주세요.</AppText>
-        <ChoiceGroup
-          label="사진 결과"
-          value={sample}
-          onChange={setSample}
-          options={[
-            { value: 'clear', label: '약 2개 (심바스타틴, 암로디핀)' },
-            { value: 'problem', label: '심바스타틴과 병용금기 (클래리트로마이신)' },
-            { value: 'unknown', label: '자료에 없는 약 (예시약)' },
-            { value: 'blurry', label: '잘 안 읽힘' },
-          ]}
-        />
+        {readsPhoto ? (
+          <AppText>
+            {failed === 0
+              ? '사진 속 글자를 휴대폰 안에서 읽어요.'
+              : score === null
+                ? '글자 읽기가 실패했어요.'
+                : `인식률 ${Math.round(score * 100)}% (임시 기준 ${PASS_SCORE * 100}%)`}
+          </AppText>
+        ) : (
+          <>
+            <AppText>아직 사진 속 글자를 읽지 않아요. 어떤 결과를 볼지 골라 주세요.</AppText>
+            <ChoiceGroup
+              label="사진 결과"
+              value={sample}
+              onChange={setSample}
+              options={[
+                { value: 'clear', label: '약 2개 (심바스타틴, 암로디핀)' },
+                { value: 'problem', label: '심바스타틴과 병용금기 (클래리트로마이신)' },
+                { value: 'unknown', label: '자료에 없는 약 (예시약)' },
+                { value: 'blurry', label: '잘 안 읽힘' },
+              ]}
+            />
+          </>
+        )}
       </Section>
     </Screen>
   );

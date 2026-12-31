@@ -55,6 +55,14 @@ test('잘 읽히면 약을 모두 보이고, 뺀 약은 저장하지 않는다',
   ]);
 });
 
+test('사진에서 빠진 약을 더 적을 수 있다', async () => {
+  await press('사진 찍기');
+  await screen.findByLabelText('2번 약 이름');
+  await press('약 더 적기');
+  expect(screen.getByLabelText('3번 약 이름').props.value).toBe('');
+  expect(screen.getByRole('button', { name: '맞아요' })).toBeDisabled();
+});
+
 test('다시 찍기 5번 뒤에도 안 읽히면 직접 적는다', async () => {
   await fireEvent.press(screen.getByRole('radio', { name: '잘 안 읽힘' }));
   await press('사진 찍기');

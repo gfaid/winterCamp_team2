@@ -1,7 +1,11 @@
-// 약봉투 사진에서 약 정보를 읽는 자리. 글자 인식 모델을 정하면 이 파일만 바꾼다.
+// 약봉투 사진에서 약 정보를 읽는 자리. 글자 인식 모델을 바꾸면 이 파일만 바꾼다.
+import { Platform } from 'react-native';
+
+import { canReadText, readText } from '@/features/records/scan/readText';
 import { env } from '@/lib/env';
 
 import type { Draft } from './course';
+import { parseBag } from './parseBag';
 
 export type BagReading = {
   /** 얼마나 확실하게 읽었는지. 0부터 1까지 */
@@ -11,7 +15,18 @@ export type BagReading = {
 /** clear: 약 2개, problem: 첫 봉투와 함께 먹으면 안 되는 약, unknown: 자료에 없는 약 */
 export type SampleQuality = 'clear' | 'problem' | 'unknown' | 'blurry';
 
-export const SAMPLE_NOTE = '사진을 읽은 결과가 아니라 시험용 예시예요. 실제 약으로 쓰지 마세요.';
+/** 임시 값. 실제 약봉투로 시험한 뒤 정한다. */
+export const PASS_SCORE = 0.8;
+
+/** 모델을 정하기 전이라 시험용(데모)에서만 촬영을 연다. 아니면 바로 직접 적는다. */
+export const canReadBag = env.demoMode;
+
+/** 실제로 사진을 읽는지. 신뢰도 점수가 나오는 안드로이드만 읽고, 나머지는 예시를 보인다. */
+export const readsPhoto = canReadText && Platform.OS === 'android';
+
+export const REVIEW_NOTE = readsPhoto
+  ? '사진에서 읽은 내용이에요. 잘못 읽었거나 빠진 약이 없는지 약봉투와 꼭 비교해 주세요.'
+  : '사진을 읽은 결과가 아니라 시험용 예시예요. 실제 약으로 쓰지 마세요.';
 
 const medicine = (name: string, ingredient: string, days: string) => ({ name, ingredient, days });
 const SAMPLES = {
@@ -21,23 +36,14 @@ const SAMPLES = {
   blurry: [],
 };
 
-/** 임시 값. 실제 약봉투로 시험한 뒤 정한다. 예시 결과는 0 아니면 1이라 이 값에 영향받지 않는다. */
-export const PASS_SCORE = 0.8;
-
-/** 모델이 없는 동안에는 데모에서만 예시로 흐름을 본다. 실제 앱에서는 바로 직접 적는다. */
-export const canReadBag = env.demoMode;
-
-/** 사진을 읽지 않고 고른 결과를 그대로 돌려준다. 비교를 볼 수 있게 자료에 있는 이름을 쓴다. */
 export async function readBag(
-  _uri: string,
+  uri: string,
   sample: SampleQuality,
   today: string,
 ): Promise<BagReading> {
+  if (readsPhoto) return parseBag(await readText(uri));
   return {
     score: sample === 'blurry' ? 0 : 1,
-    draft: {
-      dispensedOn: today,
-      medicines: SAMPLES[sample],
-    },
+    draft: { dispensedOn: today, medicines: SAMPLES[sample] },
   };
 }

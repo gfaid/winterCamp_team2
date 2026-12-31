@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CaptureScreen } from './CaptureScreen';
 import type { Checked } from './checkBag';
 import { type Draft, EMPTY_DRAFT } from './course';
-import { canReadBag, SAMPLE_NOTE } from './readBag';
+import { canReadBag, REVIEW_NOTE } from './readBag';
 import { ResultScreen } from './ResultScreen';
 import { ReviewScreen } from './ReviewScreen';
 
@@ -13,7 +13,7 @@ export function AddScreen() {
   const [results, setResults] = useState<Checked[] | null>(null);
   if (results) return <ResultScreen results={results} />;
   if (draft) {
-    const note = draft === EMPTY_DRAFT ? undefined : SAMPLE_NOTE;
+    const note = draft === EMPTY_DRAFT ? undefined : REVIEW_NOTE;
     return <ReviewScreen initial={draft} note={note} onChecked={setResults} />;
   }
   return <CaptureScreen onRead={setDraft} onTypeInstead={() => setDraft(EMPTY_DRAFT)} />;

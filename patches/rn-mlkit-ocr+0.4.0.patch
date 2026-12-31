@@ -1,0 +1,38 @@
+diff --git a/node_modules/rn-mlkit-ocr/android/src/main/java/com/rnmlkitocr/RnMlkitOcrModule.kt b/node_modules/rn-mlkit-ocr/android/src/main/java/com/rnmlkitocr/RnMlkitOcrModule.kt
+index 9883205..c2310dc 100644
+--- a/node_modules/rn-mlkit-ocr/android/src/main/java/com/rnmlkitocr/RnMlkitOcrModule.kt
++++ b/node_modules/rn-mlkit-ocr/android/src/main/java/com/rnmlkitocr/RnMlkitOcrModule.kt
+@@ -209,6 +209,7 @@ class RnMlkitOcrModule(reactContext: ReactApplicationContext) :
+               val lineMap = Arguments.createMap()
+               lineMap.putString("text", line.text)
+               lineMap.putMap("frame", getFrameMap(line.boundingBox))
++              lineMap.putDouble("confidence", line.confidence.toDouble())
+               
+               val elementsArray = Arguments.createArray()
+               for (element in line.elements) {
+diff --git a/node_modules/rn-mlkit-ocr/lib/typescript/src/index.d.ts b/node_modules/rn-mlkit-ocr/lib/typescript/src/index.d.ts
+index b7befd8..0667a16 100644
+--- a/node_modules/rn-mlkit-ocr/lib/typescript/src/index.d.ts
++++ b/node_modules/rn-mlkit-ocr/lib/typescript/src/index.d.ts
+@@ -10,6 +10,8 @@ export interface OcrElement {
+ }
+ export interface OcrLine {
+     text: string;
++    /** 0 to 1. Android only. */
++    confidence?: number;
+     frame: OcrFrame;
+     elements: OcrElement[];
+ }
+diff --git a/node_modules/rn-mlkit-ocr/src/index.tsx b/node_modules/rn-mlkit-ocr/src/index.tsx
+index 1433e96..1bf8654 100644
+--- a/node_modules/rn-mlkit-ocr/src/index.tsx
++++ b/node_modules/rn-mlkit-ocr/src/index.tsx
+@@ -14,6 +14,8 @@ export interface OcrElement {
+ 
+ export interface OcrLine {
+   text: string;
++  /** 0 to 1. Android only. */
++  confidence?: number;
+   frame: OcrFrame;
+   elements: OcrElement[];
+ }

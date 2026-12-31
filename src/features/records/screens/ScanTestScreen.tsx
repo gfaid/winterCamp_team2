@@ -31,7 +31,7 @@ export function ScanTestScreen() {
     mutationFn: async (uri: string) => {
       const start = Date.now();
       const lines = await readText(uri);
-      return { lines, found: findIngredients(lines), seconds: (Date.now() - start) / 1000 };
+      return { lines, found: findIngredients(lines.map(({ text }) => text)), seconds: (Date.now() - start) / 1000 };
     },
   });
   const pick = useMutation({
@@ -115,7 +115,13 @@ export function ScanTestScreen() {
             </Section>
           ) : null}
           <Section title="읽은 글자 전체" aside={`${result.seconds.toFixed(1)}초`}>
-            <AppText selectable>{result.lines.join('\n') || '읽은 글자가 없어요.'}</AppText>
+            <AppText selectable>
+              {result.lines
+                .map(({ text, score }) =>
+                  score === null ? text : `${text} (${Math.round(score * 100)}%)`,
+                )
+                .join('\n') || '읽은 글자가 없어요.'}
+            </AppText>
           </Section>
         </>
       ) : null}

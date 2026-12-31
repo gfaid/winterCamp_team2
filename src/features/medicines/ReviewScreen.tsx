@@ -57,6 +57,10 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note, onChecked }: Props) 
   const change = (key: number, changes: Partial<MedicineDraft>) =>
     setMedicines(medicines.map((m) => (m.key === key ? { ...m, ...changes } : m)));
   const many = medicines.length > 1;
+  const addMedicine = () => {
+    const key = Math.max(...medicines.map((m) => m.key)) + 1;
+    setMedicines([...medicines, { name: '', ingredient: '', days: '', key }]);
+  };
 
   return (
     <Screen
@@ -138,6 +142,9 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note, onChecked }: Props) 
           </Section>
         );
       })}
+      <Section>
+        <Button variant="outline" label="약 더 적기" onPress={addMedicine} />
+      </Section>
     </Screen>
   );
 }
