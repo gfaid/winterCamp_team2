@@ -50,6 +50,8 @@
 | `careMate_structure.pdf` | GitHub. `raw/` 아래에 둔다 |
 | 나머지 | GitHub |
 
+- 복사는 구글 Apps Script가 맡는다([스크립트](tools/drive-sync/Code.gs)). 한 시간마다 작업 브랜치를 확인하고, 자기가 올린 파일만 바꾸고 지운다. 스크립트를 고치면 구글 쪽에도 다시 붙여 넣어야 한다.
+- APK는 git에 없어 스크립트가 옮기지 못한다. 새로 만들면 드라이브에 직접 올린다.
 - `testImg/`에는 실제 서류일 수 있는 사진이 있다. 공개 저장소에는 올리지 않는다(`.gitignore`).
 - git에서 제외된 `private/`는 드라이브에도 올리지 않는다.
 
