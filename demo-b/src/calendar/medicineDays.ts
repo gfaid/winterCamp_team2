@@ -1,5 +1,5 @@
 // 달력의 하루에 보일 약을 고르는 순수 함수
-import { type Course, courseMark, lastDay } from '@/features/medicines/course';
+import { type Course, courseMarkOn, type Existing, lastDay } from '@/features/medicines/course';
 import { shortDay, timeText } from '@b/lib/time';
 import { sameDrug } from '@b/prescriptions/safety';
 import type { PrescribedVisit } from '@b/prescriptions/usePrescriptions';
@@ -20,8 +20,10 @@ export type DayMedicine = {
   visitId: string | null;
   /** 약 일정에 넣은 약봉투의 약이면 그 약 */
   courseId: string | null;
-  /** 약봉투의 약에 붙은 표시 (⚠ 확인 필요, 미인식) */
+  /** 약봉투의 약에 그날 붙은 표시 (⚠ 확인 필요, 미인식) */
   mark?: string;
+  /** 함께 먹으면 안 되는 약을 둘 다 먹는 날인지 */
+  danger?: boolean;
 };
 
 const DAY_MS = 86_400_000;
@@ -43,6 +45,8 @@ export function medicinesOn(
   { schedule, intakes }: MedicineHistory,
   visits: PrescribedVisit[],
   courses: Course[] = [],
+  /** 약 시간과 처방의 약. 경고에 나온 약과 겹치는 날을 찾는 데 쓴다. */
+  others: Existing[] = [],
 ): DayMedicine[] {
   const planned = schedule
     .filter((medicine) => medicine.from <= day)
@@ -72,7 +76,8 @@ export function medicinesOn(
     });
   const bags = courses
     .filter((course) => course.dispensedOn <= day && day <= lastDay(course))
-    .map((course): DayMedicine => ({
+    .map((course) => ({ course, mark: courseMarkOn(day, course, [...courses, ...others]) }))
+    .map(({ course, mark }): DayMedicine => ({
       key: course.id,
       name: course.name,
       caption: `약봉투 · ${course.days}일 치 중 ${dayNumber(day) - dayNumber(course.dispensedOn) + 1}일째`,
@@ -80,7 +85,8 @@ export function medicinesOn(
       confirmed: true,
       visitId: null,
       courseId: course.id,
-      mark: courseMark(course),
+      mark,
+      danger: course.status === 'needs_check' && mark !== undefined,
     }));
   const received = visits
     .flatMap((visit) => visit.prescriptions)
@@ -105,10 +111,10 @@ export function medicinesOn(
   return [...bags, ...planned, ...received];
 }
 
-/** 달력 칸에 붙일 표시. 확인이 필요한 약이 있으면 check, 시간표의 약을 모두 먹었다고 표시했으면 done */
+/** 달력 칸에 붙일 표시. 함께 먹으면 안 되는 약을 둘 다 먹는 날이면 check, 시간표의 약을 모두 먹었다고 표시했으면 done */
 export function dayMark(medicines: DayMedicine[]): 'none' | 'some' | 'done' | 'check' {
   if (medicines.length === 0) return 'none';
-  if (medicines.some((medicine) => medicine.mark)) return 'check';
+  if (medicines.some((medicine) => medicine.danger)) return 'check';
   const marked = medicines.filter((medicine) => medicine.taken !== null);
   return marked.length > 0 && marked.every((medicine) => medicine.taken) ? 'done' : 'some';
 }

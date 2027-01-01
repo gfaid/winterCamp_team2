@@ -30,6 +30,7 @@ import { usePerson } from '@b/family/usePerson';
 import { clock, dayStart, dayText, distanceText, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
 import { medicineHint, medicineHref } from '@b/medicine/links';
+import { otherMedicines } from '@b/medicine/otherMedicines';
 import { medicinesKey, useMedicineHistory } from '@b/medicine/useMedicines';
 import { prescriptionsKey } from '@b/prescriptions/keys';
 import { usePrescriptions } from '@b/prescriptions/usePrescriptions';
@@ -47,7 +48,7 @@ const VIEWS: { value: View_; label: string }[] = [
 const MARKS = {
   some: { text: '약', label: '약 있음' },
   done: { text: '약 ✓', label: '약 모두 먹음' },
-  check: { text: '약 ⚠', label: '확인이 필요한 약 있음' },
+  check: { text: '약 ⚠', label: '함께 먹으면 안 되는 약이 겹치는 날' },
 };
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -163,9 +164,17 @@ export function CalendarScreen() {
   }
   const weeks = view === 'month' ? monthWeeks(day) : [weekOf(day)];
   const onDay = (value: string) => data.events.filter((event) => event.day === value);
+  const others = prescriptions.data ? otherMedicines(prescriptions.data) : [];
   const medicinesOf = (value: string) =>
     history.data && prescriptions.data && courses.data
-      ? medicinesOn(value, today(now), history.data, prescriptions.data.visits, courses.data)
+      ? medicinesOn(
+          value,
+          today(now),
+          history.data,
+          prescriptions.data.visits,
+          courses.data,
+          others,
+        )
       : [];
   const medicines = medicinesOf(day);
   const medicineError = history.error ?? prescriptions.error ?? courses.error;

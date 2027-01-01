@@ -1,5 +1,5 @@
 // 약 시간, 약 일정(약봉투), 처방에 흩어진 지금 먹는 약을 한 줄씩 모으는 순수 함수
-import { type Course, courseMark, lastDay } from '@/features/medicines/course';
+import { type Course, courseMarkOn, type Existing, lastDay } from '@/features/medicines/course';
 import type { MedicineHistory } from '@b/calendar/medicineDays';
 import { shortDay, timeText } from '@b/lib/time';
 import { drugsOf } from '@b/prescriptions/safety';
@@ -36,6 +36,7 @@ export function nowTaking(
   schedule: MedicineHistory['schedule'],
   courses: Course[],
   visits: PrescribedVisit[],
+  others: Existing[] = [],
 ): TakingMedicine[] {
   const found = new Map<string, TakingMedicine>();
   const add = (drug: string, line: string, item: Omit<TakingMedicine, 'lines'>) => {
@@ -60,7 +61,7 @@ export function nowTaking(
     add(drugKey(course.name, course.ingredient), `약봉투 · ${shortDay(end)}까지`, {
       key: course.id,
       name: course.name,
-      mark: courseMark(course),
+      mark: courseMarkOn(today, course, [...courses, ...others]),
       courseId: course.id,
       visitId: null,
       unsure: false,

@@ -1,3 +1,4 @@
+import type { Course, Existing } from '@/features/medicines/course';
 import { dayMark, type MedicineHistory, medicinesOn } from '@b/calendar/medicineDays';
 import { prescribed } from '@b/prescriptions/safety';
 import type { PrescribedVisit } from '@b/prescriptions/usePrescriptions';
@@ -77,5 +78,46 @@ describe('달력의 약', () => {
     expect(
       ['2026-12-19', '2026-12-28', '2026-12-29', '2026-12-31'].map((d) => dayMark(on(d))),
     ).toEqual(['none', 'done', 'some', 'some']);
+  });
+});
+
+describe('함께 먹으면 안 되는 약의 경고', () => {
+  const bag = (id: string, from: string, days: number, extra: Partial<Course> = {}): Course => ({
+    id,
+    name: id,
+    ingredient: '',
+    dispensedOn: from,
+    days,
+    status: 'registered',
+    unrecognized: false,
+    warning: '',
+    ...extra,
+  });
+  const danger = { status: 'needs_check', warning: '기존: 이유' } as const;
+  const empty: MedicineHistory = { schedule: [], intakes: [] };
+  const marks = (courses: Course[], others: Existing[] = []) =>
+    ['01', '04', '05', '07', '08', '09', '10'].map((d) =>
+      dayMark(medicinesOn(`2027-01-${d}`, '2027-01-05', empty, [], courses, others)),
+    );
+  const old = bag('기존', '2027-01-01', 7);
+  const added = bag('새약', '2027-01-05', 5, danger);
+
+  it('둘 다 먹는 날에만 붙는다', () => {
+    const expected = ['some', 'some', 'check', 'check', 'some', 'some', 'none'];
+    expect(marks([old, added])).toEqual(expected);
+    // 약 시간이나 처방에 적힌 약과 겹쳐도 같다.
+    expect(marks([added], [old])).toEqual(['none', 'none', ...expected.slice(2)]);
+  });
+
+  it('겹치는 날을 알 수 없으면 먹는 날 모두에 붙고, 확인하면 사라진다', () => {
+    expect(marks([added])).toEqual(['none', 'none', 'check', 'check', 'check', 'check', 'none']);
+    expect(marks([old, { ...added, status: 'confirmed' }])).not.toContain('check');
+  });
+
+  it('미인식인 약만 있으면 달력 칸에는 붙지 않고 이름 옆에 미인식으로 보인다', () => {
+    const unknown = bag('모르는약', '2027-01-05', 1, { status: 'unchecked', unrecognized: true });
+    const [medicine] = medicinesOn('2027-01-05', '2027-01-05', empty, [], [unknown]);
+    expect(medicine?.mark).toBe('미인식');
+    expect(dayMark([medicine!])).toBe('some');
   });
 });

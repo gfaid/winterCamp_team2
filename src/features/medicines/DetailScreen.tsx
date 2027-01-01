@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/contracts';
 import { errorMessage } from '@/lib/errorMessage';
+import { formatDate } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import {
   AppText,
@@ -17,7 +18,7 @@ import {
 } from '@/ui';
 
 import { confirmCourse, coursesKey, useCourses } from './api';
-import { courseMark, type Existing, overlaps, periodText } from './course';
+import { courseMark, dangerPeriods, type Existing, overlaps, periodText } from './course';
 import { NOT_CHECKED } from './ResultScreen';
 
 type Props = { courseId: string; /** 약 일정 말고 다른 곳에 적힌 약 */ others?: Existing[] };
@@ -68,15 +69,18 @@ export function DetailScreen({ courseId, others: elsewhere = [] }: Props) {
       {course.warning ? (
         <Section title={confirmed ? '확인 전에 나온 경고' : '확인이 필요한 이유'}>
           <Notice tone={confirmed ? 'soft' : 'danger'} message={course.warning} />
+          {dangerPeriods(course, [...others, ...elsewhereNow]).map(({ id, name, from, to }) => (
+            <AppText key={id}>
+              {`함께 먹는 기간 (${name}): ${formatDate(from)} ~ ${formatDate(to)}`}
+            </AppText>
+          ))}
         </Section>
       ) : null}
 
       {mark ? (
         <Section>
           <Notice
-            message={
-              course.status === 'needs_check' ? '의사나 약사에게 확인하세요.' : NOT_CHECKED
-            }
+            message={course.status === 'needs_check' ? '의사나 약사에게 확인하세요.' : NOT_CHECKED}
           />
           {confirm.error ? <Notice tone="danger" message={errorMessage(confirm.error)} /> : null}
           <ConfirmButton

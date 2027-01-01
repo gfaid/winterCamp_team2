@@ -58,6 +58,11 @@ test('이유와 기간이 겹치는 약만 보이고, 한 번 더 물은 뒤 확
   await waitFor(() => expect(confirmCourse).toHaveBeenCalledWith('1'));
 });
 
+test('경고에 나온 약과 함께 먹는 기간을 보인다', async () => {
+  await show({ warning: '겹치는약: 이유' });
+  expect(screen.getByText(/함께 먹는 기간 \(겹치는약\): 12월 14일.*~ 12월 14일/)).toBeTruthy();
+});
+
 test('바꾸지 못하면 알리고 표시를 그대로 둔다', async () => {
   jest.mocked(confirmCourse).mockRejectedValue(new TypeError('Failed to fetch'));
   await show();

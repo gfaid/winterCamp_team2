@@ -22,6 +22,7 @@ import { usePrescriptions } from '@b/prescriptions/usePrescriptions';
 
 import { medicineHint, medicineHref } from './links';
 import { nowTaking, type TakingMedicine } from './nowTaking';
+import { otherMedicines } from './otherMedicines';
 import { medicinesKey, useMedicineHistory } from './useMedicines';
 
 function MedicineRow({ medicine }: { medicine: TakingMedicine }) {
@@ -55,7 +56,13 @@ export function NowScreen() {
       void Promise.all([history.refetch(), prescriptions.refetch(), courses.refetch()]);
     return error ? <ErrorState message={errorMessage(error)} onRetry={retry} /> : <Loading />;
   }
-  const all = nowTaking(today(now), history.data.schedule, courses.data, prescriptions.data.visits);
+  const all = nowTaking(
+    today(now),
+    history.data.schedule,
+    courses.data,
+    prescriptions.data.visits,
+    otherMedicines(prescriptions.data),
+  );
   const taking = all.filter((medicine) => !medicine.unsure);
   const unsure = all.filter((medicine) => medicine.unsure);
   const marked = taking.filter((medicine) => medicine.mark).length;

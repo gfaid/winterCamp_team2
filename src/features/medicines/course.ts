@@ -50,6 +50,40 @@ export function courseMark({ status, unrecognized }: Course): string | undefined
   return undefined;
 }
 
+export type Together = { id: string; name: string; from: string; to: string };
+
+/** 경고에 나온 기존 약마다 이 약과 함께 먹는 첫날과 마지막 날 */
+export function dangerPeriods(course: Course, existing: Existing[]): Together[] {
+  const warnings = course.warning.split('\n');
+  return existing
+    .filter((other) => other.id !== course.id && overlaps(course, other))
+    .filter(({ name }) => warnings.some((warning) => warning.startsWith(`${name}: `)))
+    .map((other) => ({
+      id: other.id,
+      name: other.name,
+      from: course.dispensedOn > other.dispensedOn ? course.dispensedOn : other.dispensedOn,
+      to: lastDay(course) < lastDay(other) ? lastDay(course) : lastDay(other),
+    }));
+}
+
+/**
+ * 그날 붙일 표시. ⚠는 함께 먹으면 안 되는 약을 둘 다 먹는 날에만 붙는다.
+ * 기존 약을 지웠거나 이름을 바꿔 기간을 알 수 없으면, 경고를 놓치지 않게 먹는 날 모두에 붙인다.
+ */
+export function courseMarkOn(
+  day: string,
+  course: Course,
+  existing: Existing[],
+): string | undefined {
+  if (course.status === 'needs_check') {
+    const periods = dangerPeriods(course, existing);
+    if (periods.length > 0 && !periods.some(({ from, to }) => from <= day && day <= to)) {
+      return undefined;
+    }
+  }
+  return courseMark(course);
+}
+
 export type MedicineDraft = { name: string; ingredient: string; days: string };
 /** 약봉투 하나. 조제일은 같고 약은 여러 개일 수 있다. */
 export type Draft = { dispensedOn: string; medicines: MedicineDraft[] };

@@ -97,7 +97,7 @@ export function TryScreen() {
       </Section>
 
       <Section title="5. 일정 반영과 표시">
-        <AppText>넣은 약이 일정에 나오고, 확인이 필요한 약에 ⚠ 표시가 붙었는지 봐요.</AppText>
+        <AppText>넣은 약이 일정에 나오고, 함께 먹으면 안 되는 약이 겹치는 날에만 ⚠ 표시가 붙었는지 봐요.</AppText>
         <Button
           variant="secondary"
           label="달력에서 보기"
