@@ -18,6 +18,11 @@ export type NewCourse = CourseInput & {
   warning: string;
 };
 export type Course = NewCourse & { id: string };
+/** 새 약과 비교할 기존 약. 약 일정 말고 다른 곳에 적힌 약이면 어디인지 place에 적는다. */
+export type Existing = CourseInput & { id: string; place?: string };
+
+/** 끝나는 날 없이 계속 먹는 약의 복용 일수 */
+export const ONGOING_DAYS = 36500;
 
 type Period = Pick<Course, 'dispensedOn' | 'days'>;
 
@@ -30,7 +35,9 @@ export function lastDay({ dispensedOn, days }: Period): string {
 
 /** 먹는 첫날과 마지막 날 */
 export const periodText = (course: Period): string =>
-  `${formatDate(course.dispensedOn)} ~ ${formatDate(lastDay(course))}`;
+  course.days >= ONGOING_DAYS
+    ? `${formatDate(course.dispensedOn)}부터 계속`
+    : `${formatDate(course.dispensedOn)} ~ ${formatDate(lastDay(course))}`;
 
 /** 하루라도 함께 먹는지 */
 export const overlaps = (a: Period, b: Period): boolean =>

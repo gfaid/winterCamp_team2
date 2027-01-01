@@ -3,19 +3,33 @@ import { useState } from 'react';
 
 import { CaptureScreen } from './CaptureScreen';
 import type { Checked } from './checkBag';
-import { type Draft, EMPTY_DRAFT } from './course';
+import { type Draft, EMPTY_DRAFT, type Existing } from './course';
 import { canReadBag, REVIEW_NOTE } from './readBag';
 import { ResultScreen } from './ResultScreen';
 import { ReviewScreen } from './ReviewScreen';
 
-/** @param initial 데모에서 사진 없이 바로 확인할 예시 */
-export function AddScreen({ initial, doneLabel }: { initial?: Draft; doneLabel?: string }) {
+type Props = {
+  /** 데모에서 사진 없이 바로 확인할 예시 */
+  initial?: Draft;
+  doneLabel?: string;
+  /** 약 일정 말고 다른 곳에 적힌 기존 약 */
+  fetchOthers?: () => Promise<Existing[]>;
+};
+
+export function AddScreen({ initial, doneLabel, fetchOthers }: Props) {
   const [draft, setDraft] = useState<Draft | null>(initial ?? (canReadBag ? null : EMPTY_DRAFT));
   const [results, setResults] = useState<Checked[] | null>(null);
   if (results) return <ResultScreen results={results} doneLabel={doneLabel} />;
   if (draft) {
     const note = draft === EMPTY_DRAFT ? undefined : REVIEW_NOTE;
-    return <ReviewScreen initial={draft} note={note} onChecked={setResults} />;
+    return (
+      <ReviewScreen
+        initial={draft}
+        note={note}
+        fetchOthers={fetchOthers}
+        onChecked={setResults}
+      />
+    );
   }
   return <CaptureScreen onRead={setDraft} onTypeInstead={() => setDraft(EMPTY_DRAFT)} />;
 }

@@ -42,87 +42,89 @@ export function usePrescriptions(patientId: string | null) {
   return useQuery({
     queryKey: [...prescriptionsKey, patientId],
     enabled: patientId !== null,
-    queryFn: async (): Promise<Prescriptions> => {
-      const [visits, medicines] = await Promise.all([
-        unwrap(
-          supabase
-            .from('visits')
-            .select('id, department, hospital_id, started_at, created_at, hospitals(name)')
-            .eq('patient_id', patientId!)
-            .eq('status', 'done')
-            .order('created_at', { ascending: false }),
-        ),
-        unwrap(demoDb.from('medicines').select('id, name, created_at').eq('user_id', patientId!)),
-      ]);
-      const [rows, intakes] = await Promise.all([
-        visits.length > 0
-          ? unwrap(
-              demoDb
-                .from('visit_medications')
-                .select('id, visit_id, name, dosage, instruction, confirmed, days')
-                .in(
-                  'visit_id',
-                  visits.map((visit) => visit.id),
-                ),
-            )
-          : [],
-        medicines.length > 0
-          ? unwrap(
-              demoDb
-                .from('medicine_intakes')
-                .select('medicine_id, day')
-                .in(
-                  'medicine_id',
-                  medicines.map((medicine) => medicine.id),
-                ),
-            )
-          : [],
-      ]);
-      return {
-        visits: visits.map((visit) => {
-          const day = dayOf(new Date(visit.started_at ?? visit.created_at));
-          return {
-            visitId: visit.id,
-            day,
-            hospitalName: visit.hospitals?.name ?? null,
-            department: visit.department,
-            prescriptions: rows
-              .filter((row) => row.visit_id === visit.id)
-              .map((row) => {
-                const item = prescribed({
-                  ...row,
-                  visitId: visit.id,
-                  hospitalId: visit.hospital_id,
-                  hospitalName: visit.hospitals?.name ?? null,
-                  day,
-                });
-                const same = medicines.filter((medicine) => sameDrug(medicine.name, row.name));
-                const taken = intakes.filter(
-                  (intake) =>
-                    same.some((medicine) => medicine.id === intake.medicine_id) &&
-                    intake.day >= item.from &&
-                    intake.day <= item.to,
-                );
-                return {
-                  item,
-                  instruction: row.instruction,
-                  days: row.days,
-                  scheduled: same.length > 0,
-                  takenDays: new Set(taken.map((intake) => intake.day)).size,
-                };
-              }),
-          };
-        }),
-        schedule: medicines.map((medicine) =>
-          scheduled({
-            id: medicine.id,
-            name: medicine.name,
-            since: dayOf(new Date(medicine.created_at)),
-          }),
-        ),
-      };
-    },
+    queryFn: () => fetchPrescriptions(patientId!),
   });
+}
+
+export async function fetchPrescriptions(patientId: string): Promise<Prescriptions> {
+  const [visits, medicines] = await Promise.all([
+    unwrap(
+      supabase
+        .from('visits')
+        .select('id, department, hospital_id, started_at, created_at, hospitals(name)')
+        .eq('patient_id', patientId)
+        .eq('status', 'done')
+        .order('created_at', { ascending: false }),
+    ),
+    unwrap(demoDb.from('medicines').select('id, name, created_at').eq('user_id', patientId)),
+  ]);
+  const [rows, intakes] = await Promise.all([
+    visits.length > 0
+      ? unwrap(
+          demoDb
+            .from('visit_medications')
+            .select('id, visit_id, name, dosage, instruction, confirmed, days')
+            .in(
+              'visit_id',
+              visits.map((visit) => visit.id),
+            ),
+        )
+      : [],
+    medicines.length > 0
+      ? unwrap(
+          demoDb
+            .from('medicine_intakes')
+            .select('medicine_id, day')
+            .in(
+              'medicine_id',
+              medicines.map((medicine) => medicine.id),
+            ),
+        )
+      : [],
+  ]);
+  return {
+    visits: visits.map((visit) => {
+      const day = dayOf(new Date(visit.started_at ?? visit.created_at));
+      return {
+        visitId: visit.id,
+        day,
+        hospitalName: visit.hospitals?.name ?? null,
+        department: visit.department,
+        prescriptions: rows
+          .filter((row) => row.visit_id === visit.id)
+          .map((row) => {
+            const item = prescribed({
+              ...row,
+              visitId: visit.id,
+              hospitalId: visit.hospital_id,
+              hospitalName: visit.hospitals?.name ?? null,
+              day,
+            });
+            const same = medicines.filter((medicine) => sameDrug(medicine.name, row.name));
+            const taken = intakes.filter(
+              (intake) =>
+                same.some((medicine) => medicine.id === intake.medicine_id) &&
+                intake.day >= item.from &&
+                intake.day <= item.to,
+            );
+            return {
+              item,
+              instruction: row.instruction,
+              days: row.days,
+              scheduled: same.length > 0,
+              takenDays: new Set(taken.map((intake) => intake.day)).size,
+            };
+          }),
+      };
+    }),
+    schedule: medicines.map((medicine) =>
+      scheduled({
+        id: medicine.id,
+        name: medicine.name,
+        since: dayOf(new Date(medicine.created_at)),
+      }),
+    ),
+  };
 }
 
 const itemsOf = (visit: PrescribedVisit) => visit.prescriptions.map(({ item }) => item);

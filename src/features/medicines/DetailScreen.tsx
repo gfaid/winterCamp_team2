@@ -17,10 +17,12 @@ import {
 } from '@/ui';
 
 import { confirmCourse, coursesKey, useCourses } from './api';
-import { courseMark, overlaps, periodText } from './course';
+import { courseMark, type Existing, overlaps, periodText } from './course';
 import { NOT_CHECKED } from './ResultScreen';
 
-export function DetailScreen({ courseId }: { courseId: string }) {
+type Props = { courseId: string; /** 약 일정 말고 다른 곳에 적힌 약 */ others?: Existing[] };
+
+export function DetailScreen({ courseId, others: elsewhere = [] }: Props) {
   const { userId } = useSession();
   const client = useQueryClient();
   const courses = useCourses(userId);
@@ -42,6 +44,7 @@ export function DetailScreen({ courseId }: { courseId: string }) {
   if (!course) return <EmptyState title="약을 찾을 수 없어요" />;
 
   const others = courses.data.filter((other) => other.id !== courseId && overlaps(course, other));
+  const elsewhereNow = elsewhere.filter((other) => overlaps(course, other));
   const mark = courseMark(course);
   const confirmed = course.status === 'confirmed';
 
@@ -86,13 +89,20 @@ export function DetailScreen({ courseId }: { courseId: string }) {
         </Section>
       ) : null}
 
-      <Section flush title="기간이 겹치는 약" count={others.length}>
+      <Section flush title="기간이 겹치는 약" count={others.length + elsewhereNow.length}>
         {others.map((other) => (
           <Row
             key={other.id}
             title={other.name}
             badge={courseMark(other)}
             caption={periodText(other)}
+          />
+        ))}
+        {elsewhereNow.map((other) => (
+          <Row
+            key={other.id}
+            title={other.name}
+            caption={[periodText(other), other.place].filter(Boolean).join(' · ')}
           />
         ))}
       </Section>

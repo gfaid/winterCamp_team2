@@ -34,11 +34,11 @@ test('함께 먹으면 안 되면 경고창이 뜨고, 닫으면 내용이 남�
   await fireEvent.press(screen.getByRole('button', { name: '내용 보기' }));
   expect(screen.queryByText('⚠ 함께 먹으면 안 되는 약이 있어요')).toBeNull();
   expect(screen.getByText('⚠ 확인이 필요해요 1')).toBeTruthy();
-  expect(screen.getByText(/기간이 겹쳐서 비교한 약 심바스타틴정/)).toBeTruthy();
+  expect(screen.getByText(/기간이 겹쳐서 비교한 약 • 심바스타틴정/)).toBeTruthy();
 });
 
 test('기간이 겹치지 않으면 경고창 없이 비교하지 않은 약을 알린다', async () => {
   await show('2026-12-20');
   expect(screen.queryByText('⚠ 함께 먹으면 안 되는 약이 있어요')).toBeNull();
-  expect(screen.getByText(/기간이 안 겹쳐서 비교하지 않은 약 심바스타틴정/)).toBeTruthy();
+  expect(screen.getByText(/기간이 안 겹쳐서 비교하지 않은 약 • 심바스타틴정/)).toBeTruthy();
 });

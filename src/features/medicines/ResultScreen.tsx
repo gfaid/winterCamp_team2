@@ -5,12 +5,31 @@ import { useState } from 'react';
 import { AppText, Block, Button, Notice, Screen, Section } from '@/ui';
 
 import type { Checked } from './checkBag';
-import { periodText } from './course';
+import { type Existing, periodText } from './course';
 import { SOURCE } from './drugData';
 import { WarningPopup } from './WarningPopup';
 
 export const NOT_CHECKED =
   '이 약은 함께 먹어도 되는지 확인하지 못했습니다. 의사나 약사에게 확인하세요.';
+
+const describe = (other: Existing) =>
+  `• ${other.name}${other.place ? ` (${other.place})` : ''}: ${periodText(other)}`;
+
+/** 기존 약을 기간이 겹쳐 비교한 것, 비교하지 못한 것, 안 겹치는 것으로 나눈다. 없는 묶음은 뺀다. */
+function groupByPeriod(
+  unrecognized: boolean,
+  together: Existing[],
+  apart: Existing[],
+  notCompared: string[],
+) {
+  const failed = (other: Existing) => unrecognized || notCompared.includes(other.name);
+  const groups: [string, Existing[]][] = [
+    ['기간이 겹쳐서 비교한 약', together.filter((other) => !failed(other))],
+    ['기간이 겹치지만 비교하지 못한 약', together.filter(failed)],
+    ['기간이 안 겹쳐서 비교하지 않은 약', apart],
+  ];
+  return groups.filter(([, others]) => others.length > 0);
+}
 
 type Props = { results: Checked[]; doneLabel?: string };
 
@@ -72,20 +91,11 @@ export function ResultScreen({ results, doneLabel = '일정으로 가기' }: Pro
             {together.length + apart.length === 0 ? (
               <AppText>아직 비교할 약이 없어요.</AppText>
             ) : null}
-            {together.map((other) => (
-              <AppText key={other.id}>
-                {`${
-                  course.unrecognized || notCompared.includes(other.name)
-                    ? '기간이 겹치지만 비교하지 못한 약'
-                    : '기간이 겹쳐서 비교한 약'
-                }\n${other.name}: ${periodText(other)}`}
-              </AppText>
-            ))}
-            {apart.map((other) => (
-              <AppText key={other.id} tone="muted">
-                {`기간이 안 겹쳐서 비교하지 않은 약\n${other.name}: ${periodText(other)}`}
-              </AppText>
-            ))}
+            {groupByPeriod(course.unrecognized, together, apart, notCompared).map(
+              ([title, others]) => (
+                <AppText key={title}>{[title, ...others.map(describe)].join('\n')}</AppText>
+              ),
+            )}
           </Block>
         ))}
       </Section>

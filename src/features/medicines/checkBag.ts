@@ -1,13 +1,13 @@
 // 새 약봉투의 약을 기존 약과 비교한다. 같은 봉투의 약끼리는 비교하지 않는다.
-import { type Course, type CourseInput, type NewCourse, overlaps } from './course';
+import { type CourseInput, type Existing, type NewCourse, overlaps } from './course';
 import { type Drug, findDrug, findProblem } from './drugData';
 
 export type Checked = {
   course: NewCourse;
   /** 먹는 기간이 겹쳐서 비교한 기존 약 */
-  together: Course[];
+  together: Existing[];
   /** 먹는 기간이 겹치지 않아 비교하지 않은 기존 약 */
-  apart: Course[];
+  apart: Existing[];
   /** 기간이 겹치지만 자료에 없어 비교하지 못한 기존 약 */
   notCompared: string[];
 };
@@ -18,7 +18,7 @@ export type BagCheck =
 /** @param corrected 이름 정정을 이미 한 번 요청했는지 */
 export async function checkBag(
   bag: CourseInput[],
-  existing: Course[],
+  existing: Existing[],
   corrected: boolean,
 ): Promise<BagCheck> {
   const find = () => Promise.all(bag.map((course) => findDrug(course)));
@@ -38,7 +38,7 @@ export async function checkBag(
 async function checkOne(
   course: CourseInput,
   drug: Drug | null,
-  existing: Course[],
+  existing: Existing[],
 ): Promise<Checked> {
   const together = existing.filter((other) => overlaps(course, other));
   const apart = existing.filter((other) => !overlaps(course, other));
@@ -50,26 +50,27 @@ async function checkOne(
       notCompared: [],
     };
   }
-  const warnings: string[] = [];
-  const notCompared: string[] = [];
+  // 같은 약이 여러 곳에 적혀 있어도 한 번만 알린다.
+  const warnings = new Set<string>();
+  const notCompared = new Set<string>();
   for (const other of together) {
     const otherDrug = await findDrug(other);
     if (otherDrug === null) {
-      notCompared.push(other.name);
+      notCompared.add(other.name);
       continue;
     }
     const problem = await findProblem(drug, otherDrug);
-    if (problem) warnings.push(`${other.name}: ${problem}`);
+    if (problem) warnings.add(`${other.name}: ${problem}`);
   }
   return {
     course: {
       ...course,
-      status: warnings.length > 0 ? 'needs_check' : 'registered',
+      status: warnings.size > 0 ? 'needs_check' : 'registered',
       unrecognized: false,
-      warning: warnings.join('\n'),
+      warning: [...warnings].join('\n'),
     },
     together,
     apart,
-    notCompared,
+    notCompared: [...notCompared],
   };
 }

@@ -15,14 +15,21 @@ import {
   daysError,
   type Draft,
   EMPTY_DRAFT,
+  type Existing,
   lastDay,
   type MedicineDraft,
   toCourse,
 } from './course';
 
-type Props = { initial?: Draft; note?: string; onChecked: (results: Checked[]) => void };
+type Props = {
+  initial?: Draft;
+  note?: string;
+  /** 약 일정 말고 다른 곳에 적힌 기존 약을 새로 읽는다. */
+  fetchOthers?: () => Promise<Existing[]>;
+  onChecked: (results: Checked[]) => void;
+};
 
-export function ReviewScreen({ initial = EMPTY_DRAFT, note, onChecked }: Props) {
+export function ReviewScreen({ initial = EMPTY_DRAFT, note, fetchOthers, onChecked }: Props) {
   const { userId } = useSession();
   const client = useQueryClient();
   const [dispensedOn, setDispensedOn] = useState(initial.dispensedOn);
@@ -41,7 +48,8 @@ export function ReviewScreen({ initial = EMPTY_DRAFT, note, onChecked }: Props) 
     networkMode: 'always',
     mutationFn: async (bag: CourseInput[]) => {
       // 빠진 약이 없도록 화면에 남은 값 대신 지금 저장된 약을 새로 읽어 비교한다.
-      const check = await checkBag(bag, await fetchCourses(userId!), missing !== null);
+      const [courses, others = []] = await Promise.all([fetchCourses(userId!), fetchOthers?.()]);
+      const check = await checkBag(bag, [...courses, ...others], missing !== null);
       if (check.kind === 'checked') await addCourses(check.results.map(({ course }) => course));
       return check;
     },
