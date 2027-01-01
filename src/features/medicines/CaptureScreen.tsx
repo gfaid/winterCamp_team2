@@ -42,11 +42,13 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
   });
 
   const left = MAX_RETAKES + 1 - failed;
-  const typeInstead = <Button label="직접 적기" onPress={onTypeInstead} />;
+  const typeInstead = (variant?: 'secondary') => (
+    <Button label="직접 적기" variant={variant} onPress={onTypeInstead} />
+  );
 
   if (left === 0) {
     return (
-      <Screen footer={typeInstead}>
+      <Screen footer={typeInstead()}>
         <Section title="글자를 읽지 못했어요">
           <AppText>{`${MAX_RETAKES}번 다시 찍었지만 글자가 잘 보이지 않았어요.`}</AppText>
           <AppText>약봉투를 보고 직접 적어 주세요.</AppText>
@@ -65,7 +67,7 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
             loading={shoot.isPending}
             onPress={() => shoot.mutate()}
           />
-          {shoot.error ? typeInstead : null}
+          {shoot.error ? typeInstead() : failed === 0 ? typeInstead('secondary') : null}
         </>
       }
     >

@@ -17,7 +17,8 @@ const toExisting = (item: DrugItem, place: string): Existing => ({
 });
 
 export const otherMedicines = ({ visits, schedule }: Prescriptions): Existing[] => [
-  ...schedule.map((item) => toExisting(item, '약 시간')),
+  // 약 일정에서 고른 약은 약 일정에서 이미 비교한다.
+  ...schedule.filter((item) => !item.courseId).map((item) => toExisting(item, '약 시간')),
   ...visits
     .flatMap((visit) => visit.prescriptions)
     .map(({ item }) =>

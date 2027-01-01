@@ -4,10 +4,15 @@
 create table public.medicines (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 40),
+  name text not null check (char_length(name) between 1 and 60),
   memo text not null default '' check (char_length(memo) <= 60),   -- 예: 식사 후 한 알. 본인이 적는다.
   times text[] not null check (cardinality(times) between 1 and 6),  -- '08:00' 형식, 기기 시간
   remind boolean not null default true,
+  -- 약 일정에서 고른 약과 그 먹는 기간. 약 일정의 날짜는 바뀌지 않아 옮겨 적어 둔다.
+  -- 피보호자의 약 일정은 보호자가 읽을 수 없어, 기간을 여기서 읽는다.
+  course_id uuid references public.medication_courses(id) on delete cascade,
+  starts_on date,
+  ends_on date,                                                      -- 비어 있으면 계속 먹는 약
   created_at timestamptz not null default now()
 );
 create table public.medicine_intakes (

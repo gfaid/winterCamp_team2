@@ -5,8 +5,15 @@ import { sameDrug } from '@b/prescriptions/safety';
 import type { PrescribedVisit } from '@b/prescriptions/usePrescriptions';
 
 export type MedicineHistory = {
-  /** 약 시간표에 넣은 약. from은 넣은 날 */
-  schedule: { id: string; name: string; times: string[]; from: string }[];
+  /** 약 시간표에 넣은 약. from은 넣은 날, to는 먹는 마지막 날(없으면 계속), courseId는 약 일정에서 고른 약 */
+  schedule: {
+    id: string;
+    name: string;
+    times: string[];
+    from: string;
+    to?: string | null;
+    courseId?: string | null;
+  }[];
   intakes: { medicineId: string; day: string; time: string }[];
 };
 export type DayMedicine = {
@@ -37,7 +44,7 @@ function takenText(taken: number, total: number, isToday: boolean): string {
 
 /**
  * 그날 먹는 약. 처방받은 약을 시간표에도 넣었으면 시간표의 것만 보인다.
- * 약봉투로 넣은 약은 경고를 놓치지 않게 늘 따로 보인다.
+ * 약 일정에서 골라 시간을 정한 약은 경고와 시간을 한 줄에 함께 보인다.
  */
 export function medicinesOn(
   day: string,
@@ -49,7 +56,7 @@ export function medicinesOn(
   others: Existing[] = [],
 ): DayMedicine[] {
   const planned = schedule
-    .filter((medicine) => medicine.from <= day)
+    .filter((medicine) => medicine.from <= day && (!medicine.to || day <= medicine.to))
     .map((medicine): DayMedicine => {
       const marks = intakes.filter((i) => i.medicineId === medicine.id && i.day === day);
       // 지난날은 그 뒤에 약 시간을 고쳤을 수 있어 횟수만 센다.
@@ -71,7 +78,7 @@ export function medicinesOn(
         taken: day > today ? null : taken >= total,
         confirmed: true,
         visitId: null,
-        courseId: null,
+        courseId: medicine.courseId ?? null,
       };
     });
   const bags = courses
@@ -108,7 +115,19 @@ export function medicinesOn(
       visitId: item.visitId,
       courseId: null,
     }));
-  return [...bags, ...planned, ...received];
+  const timed = planned.map((medicine) => {
+    const bag = bags.find(({ courseId }) => courseId === medicine.courseId);
+    return bag
+      ? {
+          ...medicine,
+          caption: `${medicine.caption}\n${bag.caption}`,
+          mark: bag.mark,
+          danger: bag.danger,
+        }
+      : medicine;
+  });
+  const untimed = bags.filter((bag) => !timed.some(({ courseId }) => courseId === bag.courseId));
+  return [...untimed, ...timed, ...received];
 }
 
 /** 달력 칸에 붙일 표시. 함께 먹으면 안 되는 약을 둘 다 먹는 날이면 check, 시간표의 약을 모두 먹었다고 표시했으면 done */

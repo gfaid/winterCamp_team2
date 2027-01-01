@@ -20,9 +20,11 @@ async function check(query, visitId) {
        where v.patient_id = $1 and v.status = 'done'`,
       [visit.patient_id],
     ),
-    query('select id, name, created_at from public.medicines where user_id = $1', [
-      visit.patient_id,
-    ]),
+    query(
+      `select id, name, created_at, starts_on::text, ends_on::text
+       from public.medicines where user_id = $1`,
+      [visit.patient_id],
+    ),
     query('select alerted from public.prescription_checks where visit_id = $1', [visitId]),
   ]);
   const items = rows.map((row) =>
@@ -38,7 +40,12 @@ async function check(query, visitId) {
   const others = [
     ...items.filter((item) => item.visitId !== visitId),
     ...medicines.map((m) =>
-      scheduled({ id: m.id, name: m.name, since: dayOf(new Date(m.created_at)) }),
+      scheduled({
+        id: m.id,
+        name: m.name,
+        since: m.starts_on ?? dayOf(new Date(m.created_at)),
+        until: m.ends_on,
+      }),
     ),
   ];
   const keys = checkNew(fresh, recentItems(fresh, others, dayOf(new Date(visit.at))))

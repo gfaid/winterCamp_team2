@@ -23,17 +23,19 @@ export function useMedicines(userId: string | null) {
     queryKey: [...medicinesKey, userId, day],
     enabled: userId !== null,
     queryFn: async () => {
-      const [medicines, intakes] = await Promise.all([
+      const [all, intakes] = await Promise.all([
         unwrap(
           demoDb
             .from('medicines')
-            .select('id, name, memo, times, remind')
+            .select('id, name, memo, times, remind, course_id, ends_on')
             .eq('user_id', userId!)
             .order('created_at'),
         ),
         // 볼 수 있는 다른 사람의 것이 섞여도 buildSlots가 이 사람의 약만 고른다.
         unwrap(demoDb.from('medicine_intakes').select('medicine_id, time').eq('day', day)),
       ]);
+      // 먹는 기간이 끝난 약은 시간표에서 빠지고 알리지 않는다. 먹은 기록은 달력에 남는다.
+      const medicines = all.filter(({ ends_on }) => !ends_on || ends_on >= day);
       return {
         medicines,
         slots: buildSlots(
@@ -54,7 +56,7 @@ export function useMedicineHistory(userId: string | null) {
       const medicines = await unwrap(
         demoDb
           .from('medicines')
-          .select('id, name, times, created_at')
+          .select('id, name, times, created_at, course_id, ends_on')
           .eq('user_id', userId!)
           .order('created_at'),
       );
@@ -71,9 +73,11 @@ export function useMedicineHistory(userId: string | null) {
             )
           : [];
       return {
-        schedule: medicines.map(({ created_at, ...medicine }) => ({
+        schedule: medicines.map(({ created_at, course_id, ends_on, ...medicine }) => ({
           ...medicine,
           from: today(new Date(created_at)),
+          to: ends_on,
+          courseId: course_id,
         })),
         intakes: intakes.map(({ medicine_id, ...mark }) => ({ medicineId: medicine_id, ...mark })),
       };
@@ -110,7 +114,16 @@ export function useTakeDoses() {
   });
 }
 
-export type MedicineDraft = { name: string; memo: string; times: string[]; remind: boolean };
+export type MedicineDraft = {
+  name: string;
+  memo: string;
+  times: string[];
+  remind: boolean;
+  /** 약 일정에서 고른 약이면 그 약과 먹는 기간 */
+  course_id?: string;
+  starts_on?: string;
+  ends_on?: string;
+};
 
 export function useSaveMedicine(patientId: string) {
   return useMutation({

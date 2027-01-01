@@ -20,7 +20,7 @@ import {
   Screen,
   Section,
 } from '@/ui';
-import { dayText, timeText } from '@b/lib/time';
+import { dayText, shortDay, timeText } from '@b/lib/time';
 import { useNow } from '@b/lib/useNow';
 
 import { dueSlot, type Medicine } from './doses';
@@ -52,6 +52,7 @@ export function MedicinesScreen() {
         <MedicineSheet
           medicine={editing === 'new' ? null : editing}
           patientId={userId}
+          timed={data.medicines.flatMap(({ course_id }) => course_id ?? [])}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -59,7 +60,7 @@ export function MedicinesScreen() {
         <Section>
           <EmptyState
             title="아직 넣은 약이 없어요"
-            message="약을 추가하면 시간에 맞춰 알려 드려요."
+            message="등록한 약을 골라 먹는 시간을 적으면 알려 드려요."
           />
         </Section>
       ) : (
@@ -109,16 +110,20 @@ export function MedicinesScreen() {
               key={medicine.id}
               left={<ArtTile name="pill" tint="sun" />}
               title={medicine.name}
-              caption={`${medicine.times.map(timeText).join(', ')} · ${
-                medicine.remind ? '알림 켜짐' : '알림 꺼짐'
-              }`}
+              caption={[
+                medicine.times.map(timeText).join(', '),
+                medicine.ends_on ? `${shortDay(medicine.ends_on)}까지` : '',
+                medicine.remind ? '알림 켜짐' : '알림 꺼짐',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               accessibilityLabel={`${medicine.name} 고치기`}
               onPress={() => setEditing(medicine)}
             />
           ))}
         </Section>
       ) : null}
-      <Button label="약 추가" icon="plus" onPress={() => setEditing('new')} />
+      <Button label="약 시간 추가" icon="plus" onPress={() => setEditing('new')} />
     </Screen>
   );
 }

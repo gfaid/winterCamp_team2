@@ -55,10 +55,13 @@ export function nowTaking(
     same.unsure = same.unsure && item.unsure;
   };
 
+  const courseKeys = new Map(
+    courses.map((course) => [course.id, drugKey(course.name, course.ingredient)]),
+  );
   for (const course of courses) {
     const end = lastDay(course);
     if (course.dispensedOn > today || end < today) continue;
-    add(drugKey(course.name, course.ingredient), `약봉투 · ${shortDay(end)}까지`, {
+    add(courseKeys.get(course.id)!, `약봉투 · ${shortDay(end)}까지`, {
       key: course.id,
       name: course.name,
       mark: courseMarkOn(today, course, [...courses, ...others]),
@@ -68,8 +71,9 @@ export function nowTaking(
     });
   }
   for (const medicine of schedule) {
-    if (medicine.from > today) continue;
-    add(drugKey(medicine.name), `약 시간 · ${medicine.times.map(timeText).join(', ')}`, {
+    if (medicine.from > today || (medicine.to && medicine.to < today)) continue;
+    const key = courseKeys.get(medicine.courseId ?? '') ?? drugKey(medicine.name);
+    add(key, `약 시간 · ${medicine.times.map(timeText).join(', ')}`, {
       key: medicine.id,
       name: medicine.name,
       courseId: null,

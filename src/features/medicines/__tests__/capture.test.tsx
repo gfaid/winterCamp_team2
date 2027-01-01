@@ -78,6 +78,12 @@ test('다시 찍기 5번 뒤에도 안 읽히면 직접 적는다', async () => 
   expect(screen.getByLabelText('이름').props.value).toBe('');
 });
 
+test('사진을 찍지 않고 처음부터 직접 적을 수 있다', async () => {
+  await press('직접 적기');
+  expect(screen.getByLabelText('이름').props.value).toBe('');
+  expect(pickPhoto).not.toHaveBeenCalled();
+});
+
 test('찍지 않고 돌아오면 횟수를 세지 않는다', async () => {
   jest.mocked(pickPhoto).mockResolvedValue(null);
   await press('사진 찍기');

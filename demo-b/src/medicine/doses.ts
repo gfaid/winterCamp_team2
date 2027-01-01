@@ -1,6 +1,16 @@
 // 하루 약 시간표를 만드는 순수 함수
 
-export type Medicine = { id: string; name: string; memo: string; times: string[]; remind: boolean };
+export type Medicine = {
+  id: string;
+  name: string;
+  memo: string;
+  times: string[];
+  remind: boolean;
+  /** 약 일정에서 고른 약 */
+  course_id?: string | null;
+  /** 먹는 마지막 날. 없으면 계속 먹는 약 */
+  ends_on?: string | null;
+};
 export type Intake = { medicineId: string; time: string };
 export type Dose = { medicine: Medicine; time: string; taken: boolean };
 export type Slot = { time: string; doses: Dose[] };

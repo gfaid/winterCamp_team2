@@ -17,6 +17,9 @@ type Medicine = {
   memo: string;
   times: string[];
   remind: boolean;
+  course_id: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
   created_at: string;
 };
 type Intake = { medicine_id: string; day: string; time: string; taken_at: string };

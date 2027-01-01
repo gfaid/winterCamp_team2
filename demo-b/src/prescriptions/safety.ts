@@ -24,6 +24,8 @@ export type DrugItem = {
   to: string;
   /** 며칠 치인지 알고 있는지 */
   sure: boolean;
+  /** 약 일정에서 골라 시간을 정한 약이면 그 약 */
+  courseId?: string | null;
 };
 
 export type Finding = {
@@ -77,7 +79,14 @@ export function prescribed(row: {
 }
 
 /** 약 시간표에 넣어 지금도 먹는 약 */
-export const scheduled = (row: { id: string; name: string; since: string }): DrugItem => ({
+export const scheduled = (row: {
+  id: string;
+  name: string;
+  since: string;
+  /** 먹는 마지막 날. 없으면 계속 먹는 약 */
+  until?: string | null;
+  courseId?: string | null;
+}): DrugItem => ({
   id: row.id,
   name: row.name,
   dosage: '',
@@ -86,8 +95,9 @@ export const scheduled = (row: { id: string; name: string; since: string }): Dru
   hospitalId: null,
   place: '약 시간표',
   from: row.since,
-  to: FOREVER,
+  to: row.until ?? FOREVER,
   sure: true,
+  courseId: row.courseId,
 });
 
 /** 바르거나 넣는 약은 먹는 약과 다르게 봐야 해서 비교하지 않는다. */

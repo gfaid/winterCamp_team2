@@ -56,7 +56,12 @@ export async function fetchPrescriptions(patientId: string): Promise<Prescriptio
         .eq('status', 'done')
         .order('created_at', { ascending: false }),
     ),
-    unwrap(demoDb.from('medicines').select('id, name, created_at').eq('user_id', patientId)),
+    unwrap(
+      demoDb
+        .from('medicines')
+        .select('id, name, created_at, course_id, starts_on, ends_on')
+        .eq('user_id', patientId),
+    ),
   ]);
   const [rows, intakes] = await Promise.all([
     visits.length > 0
@@ -121,7 +126,9 @@ export async function fetchPrescriptions(patientId: string): Promise<Prescriptio
       scheduled({
         id: medicine.id,
         name: medicine.name,
-        since: dayOf(new Date(medicine.created_at)),
+        since: medicine.starts_on ?? dayOf(new Date(medicine.created_at)),
+        until: medicine.ends_on,
+        courseId: medicine.course_id,
       }),
     ),
   };

@@ -75,3 +75,8 @@ test('같은 약이 여러 곳에 적혀 있어도 경고는 한 번만 한다',
   expect(both.together).toHaveLength(2);
   expect(both.course.warning.split('\n')).toHaveLength(1);
 });
+
+test('약 일정에서 골라 시간을 정한 약은 두 번 비교하지 않는다', () => {
+  const timed = scheduled({ id: 'm1', name: '심바스타틴정', since: '2026-12-20', courseId: 'c1' });
+  expect(otherMedicines({ visits: [], schedule: [timed] })).toEqual([]);
+});

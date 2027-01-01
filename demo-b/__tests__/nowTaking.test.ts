@@ -114,3 +114,20 @@ test('달력에 약봉투의 약이 먹는 날만 나오고, 확인하면 표시
   expect(dayMark(on(TODAY, 'needs_check'))).toBe('check');
   expect(dayMark(on(TODAY, 'confirmed'))).toBe('some');
 });
+
+test('약 일정에서 골라 시간을 정한 약은 먹는 기간에만 한 줄로 나온다', () => {
+  // 이름만으로는 같은 약인지 모르는 약도 합친다.
+  const bag = course('예시상품', { ingredient: '암로디핀', status: 'needs_check' });
+  const timed = { ...planned('예시상품'), from: TODAY, to: '2027-01-03', courseId: bag.id };
+  expect(nowTaking(TODAY, [timed], [bag], [])).toMatchObject([
+    { lines: ['약봉투 · 1월 3일까지', '약 시간 · 오전 8시'], mark: '⚠ 확인 필요' },
+  ]);
+  expect(nowTaking('2027-01-04', [timed], [bag], [])).toEqual([]);
+
+  const on = (day: string) =>
+    medicinesOn(day, TODAY, { schedule: [timed], intakes: [] }, [], [bag]);
+  expect(on('2027-01-03')).toMatchObject([
+    { caption: '오전 8시\n약봉투 · 5일 치 중 5일째', danger: true, courseId: bag.id },
+  ]);
+  expect(on('2027-01-04')).toEqual([]);
+});
