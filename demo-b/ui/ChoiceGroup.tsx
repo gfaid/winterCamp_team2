@@ -52,6 +52,9 @@ const styles = StyleSheet.create({
   option: {
     minHeight: MIN_TOUCH_HEIGHT,
     minWidth: 64,
+    // 긴 글은 칸 밖으로 나가지 않고 줄을 바꾼다.
+    maxWidth: '100%',
+    paddingVertical: spacing.sm,
     borderWidth: 1.5,
     borderColor: colors.border,
     borderRadius: 999,
