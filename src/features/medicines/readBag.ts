@@ -4,22 +4,12 @@ import { Platform } from 'react-native';
 import { canReadText, readText } from '@/features/records/scan/readText';
 import { env } from '@/lib/env';
 
-import type { Draft } from './course';
-import { parseBag } from './parseBag';
+import { type BagReading, parseBag, PASS_SCORE, READ_NOTE } from './parseBag';
 
-export type BagReading = {
-  /** 얼마나 확실하게 읽었는지. 0부터 1까지 */
-  score: number;
-  draft: Draft;
-};
 /** clear: 약 2개, problem: 첫 봉투와 함께 먹으면 안 되는 약, unknown: 자료에 없는 약 */
 export type SampleQuality = 'clear' | 'problem' | 'unknown' | 'blurry';
 
-/**
- * 임시 값. 실제 약봉투로 시험한 뒤 정한다.
- * 깨끗한 가상 약봉투를 ML Kit가 모두 맞게 읽었을 때도 약 이름의 점수가 0.79였다.
- */
-export const PASS_SCORE = 0.6;
+export { PASS_SCORE };
 
 /** 모델을 정하기 전이라 시험용(데모)에서만 촬영을 연다. 아니면 바로 직접 적는다. */
 export const canReadBag = env.demoMode;
@@ -28,7 +18,7 @@ export const canReadBag = env.demoMode;
 export const readsPhoto = canReadText && Platform.OS !== 'ios';
 
 export const REVIEW_NOTE = readsPhoto
-  ? '사진에서 읽은 내용이에요. 잘못 읽었거나 빠진 약이 없는지 약봉투와 꼭 비교해 주세요.'
+  ? READ_NOTE
   : '사진을 읽은 결과가 아니라 시험용 예시예요. 실제 약으로 쓰지 마세요.';
 
 const medicine = (name: string, ingredient: string, days: string) => ({ name, ingredient, days });

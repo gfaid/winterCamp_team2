@@ -40,7 +40,7 @@ function MedicineRow({ medicine }: { medicine: TakingMedicine }) {
 }
 
 /** 지금 먹는 약을 적힌 곳에 상관없이 한 번에 본다. */
-export function NowScreen() {
+export function NowScreen({ places = '약 시간, 약 일정, 처방' }: { places?: string }) {
   const now = useNow();
   const { userId } = useSession();
   useRefreshOnFocus(medicinesKey);
@@ -93,8 +93,7 @@ export function NowScreen() {
       ) : null}
       <Section>
         <AppText variant="caption" tone="muted">
-          약 시간, 약 일정, 처방에 있는 약을 모았어요. 성분이 같으면 한 줄로 보여요. 이 화면은
-          약끼리 함께 먹어도 되는지 새로 확인하지 않아요.
+          {`${places}에 있는 약을 모았어요. 성분이 같으면 한 줄로 보여요. 이 화면은 약끼리 함께 먹어도 되는지 새로 확인하지 않아요.`}
         </AppText>
       </Section>
     </Screen>

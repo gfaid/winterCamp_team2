@@ -4,10 +4,11 @@ import { useState } from 'react';
 
 import { CameraDeniedError, discardPhoto, pickPhoto } from '@/features/records/scan/photo';
 import { today } from '@/lib/format';
-import { AppText, Button, ChoiceGroup, Notice, Screen, Section } from '@/ui';
+import { AppText, Button, Notice, Screen, Section } from '@/ui';
 
 import type { Draft } from './course';
-import { PASS_SCORE, readBag, readsPhoto, type SampleQuality } from './readBag';
+import { PASS_SCORE, readBag, type SampleQuality } from './readBag';
+import { TestSettings } from './TestSettings';
 
 export const MAX_RETAKES = 5;
 
@@ -86,32 +87,7 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
         <AppText>밝은 곳에서 약 이름과 조제일이 보이게, 똑바로 찍어 주세요.</AppText>
         <AppText tone="muted">사진은 읽은 뒤 바로 지워요.</AppText>
       </Section>
-      <Section title="시험용 설정">
-        {readsPhoto ? (
-          <AppText>
-            {failed === 0
-              ? '사진 속 글자를 휴대폰 안에서 읽어요.'
-              : score === null
-                ? '글자 읽기가 실패했어요.'
-                : `인식률 ${Math.round(score * 100)}% (임시 기준 ${PASS_SCORE * 100}%)`}
-          </AppText>
-        ) : (
-          <>
-            <AppText>아직 사진 속 글자를 읽지 않아요. 어떤 결과를 볼지 골라 주세요.</AppText>
-            <ChoiceGroup
-              label="사진 결과"
-              value={sample}
-              onChange={setSample}
-              options={[
-                { value: 'clear', label: '약 2개 (심바스타틴, 암로디핀)' },
-                { value: 'problem', label: '심바스타틴과 병용금기 (클래리트로마이신)' },
-                { value: 'unknown', label: '자료에 없는 약 (예시약)' },
-                { value: 'blurry', label: '잘 안 읽힘' },
-              ]}
-            />
-          </>
-        )}
-      </Section>
+      <TestSettings failed={failed > 0} score={score} sample={sample} onSample={setSample} />
     </Screen>
   );
 }

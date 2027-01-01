@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "jest"],
+    "paths": {
+      "@/ui": ["../demo-b/ui"],
+      "@/*": ["../src/*"],
+      "@b/*": ["../demo-b/src/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../demo-b/react-dom.d.ts"],
+  "exclude": ["android"]
+}

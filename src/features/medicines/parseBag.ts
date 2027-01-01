@@ -6,6 +6,21 @@ import type { ReadLine } from '@/features/records/scan/readLine';
 import type { Draft, MedicineDraft } from './course';
 import { durNames } from './dur';
 
+export type BagReading = {
+  /** 얼마나 확실하게 읽었는지. 0부터 1까지 */
+  score: number;
+  draft: Draft;
+};
+
+/**
+ * 임시 값. 실제 약봉투로 시험한 뒤 정한다.
+ * 깨끗한 가상 약봉투를 ML Kit가 모두 맞게 읽었을 때도 약 이름의 점수가 0.79였다.
+ */
+export const PASS_SCORE = 0.6;
+
+export const READ_NOTE =
+  '사진에서 읽은 내용이에요. 잘못 읽었거나 빠진 약이 없는지 약봉투와 꼭 비교해 주세요.';
+
 type Row = { text: string; lines: ReadLine[] };
 
 /** 표의 칸이 따로 읽히므로, 높이가 비슷한 줄을 왼쪽부터 이어 한 행으로 만든다. */
@@ -62,7 +77,7 @@ function medicineIn(text: string): MedicineDraft | null {
   return { name: name.trim().slice(0, 60), ingredient: ingredient.trim(), days: '' };
 }
 
-export function parseBag(lines: ReadLine[]): { score: number; draft: Draft } {
+export function parseBag(lines: ReadLine[]): BagReading {
   const rows = toRows(lines);
   const used: ReadLine[] = [];
   let dispensedOn = '';

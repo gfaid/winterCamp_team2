@@ -221,6 +221,22 @@ cd demo-b/phone && ./gradlew :app:assembleRelease
 - 자료는 앱이 켜져 있는 동안만 남습니다. 앱을 완전히 닫으면 처음 상태로 돌아갑니다.
 - 위치는 쓰지 않습니다. 카카오맵 키는 등록한 주소에서만 되므로 그린 지도가 나올 수 있습니다.
 
+### 약 관리 앱
+
+`medicine-app/`은 약 관리 기능만 담은 Android 앱입니다. 로그인과 서버가 없고, 시험용 설정과 예시 약도 없습니다. 약봉투를 찍으면 휴대폰의 ML Kit로 읽고, 약 정보는 휴대폰 안에만 저장합니다. 앱을 지우면 함께 지워집니다.
+
+화면은 `src/features/medicines/`와 `demo-b/`의 것을 그대로 씁니다. 서버에 저장하던 파일과 시험용 파일만 `medicine-app/src/`의 것으로 바꿉니다. 바꾸는 목록은 `medicine-app/metro.config.js`에 있습니다.
+
+```bash
+cd medicine-app
+npx expo prebuild -p android --no-install
+cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+- JDK 17과 Android SDK가 필요하고, 파일은 `android/app/build/outputs/apk/release/app-release.apk`에 생깁니다. 시험용 서명이라 스토어에는 올리지 못합니다. APK는 저장소에 올리지 않습니다.
+- 약 시간 알림은 앱을 열어 두었을 때만 뜹니다.
+- 화면만 볼 때는 `npx expo start --web`을 씁니다. 브라우저에서는 사진을 읽지 못합니다.
+
 ## 0단계에서 확인하지 못한 것
 
 - Android와 iOS **개발 빌드를 실제로 설치해 실행**해 보지 못했습니다. 네이티브 설정 생성과 Android JS 번들까지만 확인했습니다. 화면 이동은 웹에서 확인했습니다.

@@ -3,7 +3,7 @@ const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'src/types/database.ts'] },
+  { ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'medicine-app/android/*', 'src/types/database.ts'] },
   {
     // 음성, 대화, 요약이 로그에 남지 않도록 콘솔 출력을 막는다 (계약 6절 7항).
     rules: { 'no-console': 'error' },
@@ -19,8 +19,8 @@ module.exports = defineConfig([
     rules: { 'import/no-unresolved': ['error', { ignore: ['^demo:'] }] },
   },
   {
-    // demo-b/tsconfig.json과 metro.config.js가 정하는 이름이다. 타입 검사가 확인한다.
-    files: ['demo-b/**/*.{ts,tsx}'],
+    // demo-b와 medicine-app의 tsconfig.json, metro.config.js가 정하는 이름이다. 타입 검사가 확인한다.
+    files: ['demo-b/**/*.{ts,tsx}', 'medicine-app/**/*.{ts,tsx}'],
     rules: { 'import/no-unresolved': ['error', { ignore: ['^@b/', '^@/ui$', '^react-dom$'] }] },
   },
   {
