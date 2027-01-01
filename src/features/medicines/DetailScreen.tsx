@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/contracts';
 import { errorMessage } from '@/lib/errorMessage';
-import { formatDate } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import {
   AppText,
@@ -18,11 +17,8 @@ import {
 } from '@/ui';
 
 import { confirmCourse, coursesKey, useCourses } from './api';
-import { type Course, courseMark, lastDay, overlaps } from './course';
+import { courseMark, overlaps, periodText } from './course';
 import { NOT_CHECKED } from './ResultScreen';
-
-const period = (course: Course) =>
-  `${formatDate(course.dispensedOn)} ~ ${formatDate(lastDay(course))}`;
 
 export function DetailScreen({ courseId }: { courseId: string }) {
   const { userId } = useSession();
@@ -58,7 +54,7 @@ export function DetailScreen({ courseId }: { courseId: string }) {
             ✓ 확인함
           </AppText>
         ) : null}
-        <AppText>{`먹는 기간: ${period(course)}`}</AppText>
+        <AppText>{`먹는 기간: ${periodText(course)}`}</AppText>
         <AppText>{`복용 일수: ${course.days}일`}</AppText>
         {course.ingredient ? <AppText>{`성분명: ${course.ingredient}`}</AppText> : null}
         {course.unrecognized ? (
@@ -92,7 +88,12 @@ export function DetailScreen({ courseId }: { courseId: string }) {
 
       <Section flush title="기간이 겹치는 약" count={others.length}>
         {others.map((other) => (
-          <Row key={other.id} title={other.name} badge={courseMark(other)} caption={period(other)} />
+          <Row
+            key={other.id}
+            title={other.name}
+            badge={courseMark(other)}
+            caption={periodText(other)}
+          />
         ))}
       </Section>
     </Screen>

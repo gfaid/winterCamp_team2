@@ -1,4 +1,5 @@
 // 달력의 하루에 보일 약을 고르는 순수 함수
+import { type Course, courseMark, lastDay } from '@/features/medicines/course';
 import { shortDay, timeText } from '@b/lib/time';
 import { sameDrug } from '@b/prescriptions/safety';
 import type { PrescribedVisit } from '@b/prescriptions/usePrescriptions';
@@ -15,8 +16,12 @@ export type DayMedicine = {
   /** 그날 것을 다 먹었다고 표시했는지. 아직 오지 않은 날이거나 시간표에 없는 약이면 null */
   taken: boolean | null;
   confirmed: boolean;
-  /** 받은 진료. 약 시간표의 약이면 null */
+  /** 받은 진료. 약 시간표나 약봉투의 약이면 null */
   visitId: string | null;
+  /** 약 일정에 넣은 약봉투의 약이면 그 약 */
+  courseId: string | null;
+  /** 약봉투의 약에 붙은 표시 (⚠ 확인 필요, 미인식) */
+  mark?: string;
 };
 
 const DAY_MS = 86_400_000;
@@ -28,12 +33,16 @@ function takenText(taken: number, total: number, isToday: boolean): string {
   return isToday ? '아직 표시하지 않음' : '먹었다는 표시가 없음';
 }
 
-/** 그날 먹는 약. 처방받은 약을 시간표에도 넣었으면 시간표의 것만 보인다. */
+/**
+ * 그날 먹는 약. 처방받은 약을 시간표에도 넣었으면 시간표의 것만 보인다.
+ * 약봉투로 넣은 약은 경고를 놓치지 않게 늘 따로 보인다.
+ */
 export function medicinesOn(
   day: string,
   today: string,
   { schedule, intakes }: MedicineHistory,
   visits: PrescribedVisit[],
+  courses: Course[] = [],
 ): DayMedicine[] {
   const planned = schedule
     .filter((medicine) => medicine.from <= day)
@@ -58,8 +67,21 @@ export function medicinesOn(
         taken: day > today ? null : taken >= total,
         confirmed: true,
         visitId: null,
+        courseId: null,
       };
     });
+  const bags = courses
+    .filter((course) => course.dispensedOn <= day && day <= lastDay(course))
+    .map((course): DayMedicine => ({
+      key: course.id,
+      name: course.name,
+      caption: `약봉투 · ${course.days}일 치 중 ${dayNumber(day) - dayNumber(course.dispensedOn) + 1}일째`,
+      taken: null,
+      confirmed: true,
+      visitId: null,
+      courseId: course.id,
+      mark: courseMark(course),
+    }));
   const received = visits
     .flatMap((visit) => visit.prescriptions)
     .filter(({ item }) =>
@@ -78,13 +100,15 @@ export function medicinesOn(
       taken: null,
       confirmed: item.confirmed,
       visitId: item.visitId,
+      courseId: null,
     }));
-  return [...planned, ...received];
+  return [...bags, ...planned, ...received];
 }
 
-/** 달력 칸에 붙일 표시. 그날 시간표의 약을 모두 먹었다고 표시했으면 done */
-export function dayMark(medicines: DayMedicine[]): 'none' | 'some' | 'done' {
+/** 달력 칸에 붙일 표시. 확인이 필요한 약이 있으면 check, 시간표의 약을 모두 먹었다고 표시했으면 done */
+export function dayMark(medicines: DayMedicine[]): 'none' | 'some' | 'done' | 'check' {
   if (medicines.length === 0) return 'none';
+  if (medicines.some((medicine) => medicine.mark)) return 'check';
   const marked = medicines.filter((medicine) => medicine.taken !== null);
   return marked.length > 0 && marked.every((medicine) => medicine.taken) ? 'done' : 'some';
 }

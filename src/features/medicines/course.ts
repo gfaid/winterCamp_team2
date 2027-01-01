@@ -1,5 +1,6 @@
 // 약 하나와 먹는 기간. 날짜는 모두 'YYYY-MM-DD'이고 이 모양은 글자 순서가 날짜 순서와 같다.
 import { isValidDate } from '@/features/records/model/format';
+import { formatDate } from '@/lib/format';
 
 export type CourseInput = {
   name: string;
@@ -26,6 +27,10 @@ export function lastDay({ dispensedOn, days }: Period): string {
   date.setUTCDate(date.getUTCDate() + days - 1);
   return date.toISOString().slice(0, 10);
 }
+
+/** 먹는 첫날과 마지막 날 */
+export const periodText = (course: Period): string =>
+  `${formatDate(course.dispensedOn)} ~ ${formatDate(lastDay(course))}`;
 
 /** 하루라도 함께 먹는지 */
 export const overlaps = (a: Period, b: Period): boolean =>

@@ -26,6 +26,7 @@ const TITLES: Record<string, { title: string; subtitle?: string }> = {
   'prescriptions/index': { title: '처방 내역', subtitle: '진료마다 받은 약이에요' },
   'medicines/add': { title: '약 추가' },
   'medicines/[courseId]': { title: '약 정보' },
+  'medicines/try': { title: '기능 확인하기', subtitle: '시험용 예시 약으로 해 봐요' },
   'family/index': { title: '가족' },
   'family/add': { title: '가족 추가' },
   'family/talk': { title: '가족 대화', subtitle: '가족 플랜에 있는 모두가 봐요' },

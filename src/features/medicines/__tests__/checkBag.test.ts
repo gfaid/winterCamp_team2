@@ -37,11 +37,16 @@ test('기간이 겹치는 기존 약과 문제가 있으면 확인 필요', asyn
   const [result] = await check([input('클래리트로마이신정')], [saved('심바스타틴정')]);
   expect(result?.course).toMatchObject({ status: 'needs_check', unrecognized: false });
   expect(result?.course.warning).toContain('심바스타틴정');
+  expect(result?.together).toMatchObject([{ name: '심바스타틴정' }]);
 });
 
 test('기간이 겹치지 않거나 같은 봉투면 비교하지 않는다', async () => {
   const [apart] = await check([input('클래리트로마이신정')], [saved('심바스타틴정', '2026-11-01')]);
-  expect(apart).toMatchObject({ course: { status: 'registered' }, overlapped: false });
+  expect(apart).toMatchObject({
+    course: { status: 'registered' },
+    together: [],
+    apart: [{ name: '심바스타틴정' }],
+  });
   const bag = await check([input('심바스타틴정'), input('클래리트로마이신정')], []);
   expect(bag.map(({ course }) => course.status)).toEqual(['registered', 'registered']);
 });

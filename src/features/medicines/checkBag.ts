@@ -4,8 +4,10 @@ import { type Drug, findDrug, findProblem } from './drugData';
 
 export type Checked = {
   course: NewCourse;
-  /** 기간이 겹치는 기존 약이 있는지 */
-  overlapped: boolean;
+  /** 먹는 기간이 겹쳐서 비교한 기존 약 */
+  together: Course[];
+  /** 먹는 기간이 겹치지 않아 비교하지 않은 기존 약 */
+  apart: Course[];
   /** 기간이 겹치지만 자료에 없어 비교하지 못한 기존 약 */
   notCompared: string[];
 };
@@ -38,18 +40,19 @@ async function checkOne(
   drug: Drug | null,
   existing: Course[],
 ): Promise<Checked> {
-  const others = existing.filter((other) => overlaps(course, other));
-  const overlapped = others.length > 0;
+  const together = existing.filter((other) => overlaps(course, other));
+  const apart = existing.filter((other) => !overlaps(course, other));
   if (drug === null) {
     return {
       course: { ...course, status: 'unchecked', unrecognized: true, warning: '' },
-      overlapped,
+      together,
+      apart,
       notCompared: [],
     };
   }
   const warnings: string[] = [];
   const notCompared: string[] = [];
-  for (const other of others) {
+  for (const other of together) {
     const otherDrug = await findDrug(other);
     if (otherDrug === null) {
       notCompared.push(other.name);
@@ -65,7 +68,8 @@ async function checkOne(
       unrecognized: false,
       warning: warnings.join('\n'),
     },
-    overlapped,
+    together,
+    apart,
     notCompared,
   };
 }

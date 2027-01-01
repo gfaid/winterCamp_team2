@@ -3,12 +3,12 @@ import { useRouter } from 'expo-router';
 
 import { useSession } from '@/contracts';
 import { errorMessage } from '@/lib/errorMessage';
-import { daysUntil, formatDate, today } from '@/lib/format';
+import { daysUntil, today } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/useRefreshOnFocus';
 import { AppText, Button, EmptyState, ErrorState, Loading, Notice, Row, Screen, Section } from '@/ui';
 
 import { coursesKey, useCourses } from './api';
-import { type Course, courseMark, lastDay } from './course';
+import { type Course, courseMark, lastDay, periodText } from './course';
 
 function CourseRow({ course, past }: { course: Course; past?: boolean }) {
   const router = useRouter();
@@ -21,7 +21,7 @@ function CourseRow({ course, past }: { course: Course; past?: boolean }) {
       onPress={() => router.push(`/medicines/${course.id}`)}
       accessibilityHint="약 정보를 열어요"
       badge={courseMark(course)}
-      over={`${formatDate(course.dispensedOn)} ~ ${formatDate(end)}`}
+      over={periodText(course)}
       caption={[status, course.ingredient].filter(Boolean).join(' · ')}
     >
       {course.status === 'needs_check' ? (
