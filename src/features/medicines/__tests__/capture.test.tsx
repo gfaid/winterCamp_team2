@@ -43,6 +43,7 @@ beforeEach(async () => {
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
 test('잘 읽히면 약을 모두 보이고, 뺀 약은 저장하지 않는다', async () => {
+  expect(screen.queryByText('직접 적기')).toBeNull();
   await press('사진 찍기');
   expect(await screen.findByLabelText('2번 약 이름')).toBeTruthy();
   expect(discardPhoto).toHaveBeenCalledWith('file:///photo.jpg');
@@ -76,12 +77,6 @@ test('다시 찍기 5번 뒤에도 안 읽히면 직접 적는다', async () => 
   expect(discardPhoto).toHaveBeenCalledTimes(6);
   await press('직접 적기');
   expect(screen.getByLabelText('이름').props.value).toBe('');
-});
-
-test('사진을 찍지 않고 처음부터 직접 적을 수 있다', async () => {
-  await press('직접 적기');
-  expect(screen.getByLabelText('이름').props.value).toBe('');
-  expect(pickPhoto).not.toHaveBeenCalled();
 });
 
 test('찍지 않고 돌아오면 횟수를 세지 않는다', async () => {
