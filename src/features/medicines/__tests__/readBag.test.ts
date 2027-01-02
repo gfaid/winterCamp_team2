@@ -15,5 +15,6 @@ test('안드로이드에서는 예시 대신 사진에서 읽은 약과 점수�
   expect(await readBag('file:///a.jpg', 'clear', '2026-12-31')).toEqual({
     score: 0.7,
     draft: { dispensedOn: '', medicines: [{ name: '암로디핀정', ingredient: '', days: '7' }] },
+    noMedicine: false,
   });
 });

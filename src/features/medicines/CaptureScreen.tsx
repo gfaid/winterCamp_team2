@@ -12,6 +12,14 @@ import { TestSettings } from './TestSettings';
 
 export const MAX_RETAKES = 5;
 
+/** 읽지 못한 이유 */
+const REASONS = {
+  unclear: '글자가 잘 안 보여요.',
+  noMedicine: '글자는 읽었지만 약 이름을 찾지 못했어요.',
+  error: '사진을 읽다가 문제가 생겼어요.',
+};
+type Reason = keyof typeof REASONS;
+
 type Props = {
   onRead: (draft: Draft) => void;
   onTypeInstead: () => void;
@@ -21,29 +29,33 @@ type Props = {
 
 export function CaptureScreen({ onRead, onTypeInstead, canPick }: Props) {
   const [failed, setFailed] = useState(0);
+  const [reason, setReason] = useState<Reason>('unclear');
   const [score, setScore] = useState<number | null>(null);
   const [sample, setSample] = useState<SampleQuality>('clear');
 
   const shoot = useMutation({
     networkMode: 'always',
     gcTime: 0,
-    mutationFn: async (from: 'camera' | 'library') => {
+    mutationFn: async (from: 'camera' | 'library'): Promise<Draft | Reason | null> => {
       const uri = await pickPhoto(from);
       if (!uri) return null; // 찍지 않고 돌아오면 횟수를 세지 않는다.
       try {
         const reading = await readBag(uri, sample, today());
         setScore(reading.score);
-        return reading.score >= PASS_SCORE ? reading.draft : 'unclear';
+        if (reading.score >= PASS_SCORE) return reading.draft;
+        return reading.noMedicine ? 'noMedicine' : 'unclear';
       } catch {
         setScore(null);
-        return 'unclear' as const; // 읽다가 실패해도 다시 찍게 한다.
+        return 'error'; // 읽다가 실패해도 다시 찍게 한다.
       } finally {
         discardPhoto(uri); // 개인정보가 있는 사진은 읽자마자 지운다.
       }
     },
     onSuccess: (result) => {
-      if (result === 'unclear') setFailed((count) => count + 1);
-      else if (result) onRead(result);
+      if (typeof result === 'string') {
+        setReason(result);
+        setFailed((count) => count + 1);
+      } else if (result) onRead(result);
     },
   });
 
@@ -85,7 +97,13 @@ export function CaptureScreen({ onRead, onTypeInstead, canPick }: Props) {
     >
       <Section title="약봉투를 찍어 주세요">
         {failed ? (
-          <Notice message={`글자가 잘 안 보여요. 다시 찍어 주세요. ${left}번 더 찍을 수 있어요.`} />
+          <Notice
+            message={
+              canPick
+                ? `${REASONS[reason]} 다시 찍거나 더 크고 또렷한 사진을 골라 주세요. ${left}번 더 할 수 있어요.`
+                : `${REASONS[reason]} 다시 찍어 주세요. ${left}번 더 찍을 수 있어요.`
+            }
+          />
         ) : null}
         {shoot.error ? (
           <Notice
