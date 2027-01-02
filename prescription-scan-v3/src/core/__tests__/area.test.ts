@@ -216,3 +216,35 @@ test('글자를 거의 읽지 못했거나 약도 표 제목도 없으면 아무
     ),
   ).toBeNull();
 });
+
+test('영수증 칸의 위쪽이 잘려 금액과 주소만 남아도 가린다', () => {
+  const read = bagPage('left');
+  const top = Math.min(...read.lines.filter((l) => /정|시럽/.test(l.text)).map((l) => l.box.y));
+  const shown = visible({
+    ...read,
+    lines: [
+      ...read.lines.filter(({ box, text }) => box.x > 440 && !/환자|약국|의원|내과/.test(text)),
+      line('11,300', 60, top, 90),
+      line('26,650', 60, top + 40, 90),
+      line('11.300', 60, top + 80, 90),
+      line('11', 20, top + 110, 20),
+      line('가상로 160', 20, top + 150, 160),
+      line('(가상빌딩) 423호', 20, top + 190, 200),
+    ],
+  });
+  expect(shown.join()).not.toMatch(/300|650|가상/);
+  expect(shown).toContain('코푸시럽');
+});
+
+test('종이가 휘어 제목이 표보다 더 기울어도 제목 바로 위는 가린다', () => {
+  const read = bagPage();
+  const heading = read.lines.find(({ text }) => text === '복약안내')!;
+  heading.slope = 0.08;
+  const { x, y, width, height } = heading.box;
+  const area = safeArea(read)!;
+  const hidden = (at: number, up: number) =>
+    !contains(area.keep, { x: at, y: up }) ||
+    area.hide.some((quad) => contains(quad, { x: at, y: up }));
+  expect(hidden(x + width, y)).toBe(true);
+  expect(hidden(x + width / 2, y + height / 2)).toBe(false);
+});

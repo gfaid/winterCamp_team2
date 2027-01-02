@@ -68,20 +68,7 @@ internal fun maskImage(
 
 /** 사진에 적힌 방향대로 바로 세우고 왼쪽 위를 (0, 0)으로 맞춘다. */
 private fun uprightMatrix(file: String, photo: Bitmap): Matrix {
-  val degrees =
-    when (
-      ExifInterface(file)
-        .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-    ) {
-      ExifInterface.ORIENTATION_UNDEFINED,
-      ExifInterface.ORIENTATION_NORMAL -> 0f
-      ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-      ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-      ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-      // 카메라는 뒤집힌 사진을 만들지 않는다. 짐작해서 가리지 않는다.
-      else -> error("Unexpected orientation")
-    }
-  val matrix = Matrix().apply { setRotate(degrees) }
+  val matrix = Matrix().apply { setRotate(photoDegrees(ExifInterface(file)).toFloat()) }
   val bounds = RectF(0f, 0f, photo.width.toFloat(), photo.height.toFloat())
   matrix.mapRect(bounds)
   matrix.postTranslate(-bounds.left, -bounds.top)

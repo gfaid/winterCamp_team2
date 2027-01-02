@@ -63,11 +63,20 @@ class PrescriptionScannerModule : Module() {
 
   private suspend fun recognizeText(uri: String): Map<String, Any?> =
     try {
-      // fromFilePath가 EXIF 회전을 적용하므로 크기와 위치는 바로 선 사진 기준이다.
-      val image = withContext(Dispatchers.IO) { InputImage.fromFilePath(context, Uri.parse(uri)) }
-      val text =
-        TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build()).use {
-          it.process(image).await()
+      val (image, text) =
+        TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build()).use { recognizer ->
+          val image = loadImage(uri)
+          val text = recognizer.process(image).await()
+          // 눕혀 찍은 사진은 표의 위쪽이 어디인지 알 수 없어 가리지 못한다. 바로 세워 한 번만 다시 읽는다.
+          val turn = neededTurn(text)
+          val file = if (turn == 0) null else cachedFile(uri)
+          if (file == null) {
+            image to text
+          } else {
+            withContext(Dispatchers.IO) { turnPhoto(file, turn) }
+            val upright = loadImage(uri)
+            upright to recognizer.process(upright).await()
+          }
         }
       mapOf(
         "width" to image.width,
@@ -96,13 +105,21 @@ class PrescriptionScannerModule : Module() {
       throw CodedException("RECOGNITION_FAILED", "Text recognition failed", e)
     }
 
-  /** 앱 캐시 안의 파일만 지운다. 갤러리의 원본은 건드리지 않는다. */
+  /** fromFilePath가 EXIF 회전을 적용하므로 크기와 위치는 바로 선 사진 기준이다. */
+  private suspend fun loadImage(uri: String): InputImage =
+    withContext(Dispatchers.IO) { InputImage.fromFilePath(context, Uri.parse(uri)) }
+
   private fun deleteScan(uri: String) {
+    cachedFile(uri)?.delete()
+  }
+
+  /** 앱 캐시 안의 파일만 고치거나 지운다. 갤러리의 원본은 건드리지 않는다. */
+  private fun cachedFile(uri: String): File? {
     val parsed = Uri.parse(uri)
     val path = parsed.path
-    if (parsed.scheme != "file" || path == null) return
+    if (parsed.scheme != "file" || path == null) return null
     val file = File(path).canonicalFile
-    if (file.isFile && file.startsWith(context.cacheDir.canonicalFile)) file.delete()
+    return file.takeIf { it.isFile && it.startsWith(context.cacheDir.canonicalFile) }
   }
 }
 

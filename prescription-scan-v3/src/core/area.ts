@@ -9,7 +9,7 @@ const LONG_LINE = 3;
 /** 전체와 이만큼 넘게 다른 기울기는 잘못 잰 것으로 본다. */
 const SLOPE_OUTLIER = 0.06;
 
-/** 사진이 옆으로 눕거나 뒤집혔는가. 그러면 표의 위쪽이 어디인지 알 수 없어 가릴 수 없다. */
+/** 바로 세우지 못해 아직 눕거나 뒤집혔는가. 그러면 표의 위쪽이 어디인지 알 수 없어 가릴 수 없다. */
 function isSideways({ lines }: OcrPage): boolean {
   const words = lines.filter((line) => line.text.replace(/\s+/g, '').length >= 4);
   return words.filter((line) => line.slope === null).length > words.length / 2;
@@ -95,7 +95,7 @@ function flatLines(page: OcrPage, { flatten }: Tilt): Line[] {
 /** 의료기관 칸에도 "명칭"이 있으므로 그 말만으로는 약 표의 제목이 아니다. */
 const NAME_HEADING = /약품(의?명|영|사[진관전])|^약품$/;
 const OTHER_HEADINGS = [
-  /복약안내/,
+  /복[가-힣]?안내/,
   /주의사항/,
   /효능/,
   /투[약여]량/,
@@ -123,12 +123,17 @@ const FEW_DIGITS = /^\d{1,2}([.,]\d+)?(\s+\d{1,2}){0,2}$/;
 /** 약봉투의 영수증 칸에 적히는 말 */
 const RECEIPT =
   /영수증|계산서|약제비|본인부담|보험자|공단부담|비급여|수납|총액|합계|현금|카드|사업자|사업장|상호|발행일|승인번호|신분확인/;
+/** 금액만 적힌 줄. 영수증 칸의 위쪽이 잘려 제목이 없어도 금액은 남는다. */
+const MONEY = /^\d{1,3}[.,]\d{3}원?$/;
+const isReceipt = ({ key }: Line) => RECEIPT.test(key) || MONEY.test(key);
 
 /** 옆이나 뒤에 사람, 병원, 약국을 적는 이름표 */
 const LABEL =
   /환자(명|성|정|이|:|$)|한자명|성명|이름[:：]|주민|생년월일|연령|나이|전화|휴대폰|연락처|팩스|(?<![a-z])(?:fax|tel)(?![a-z])|주소|면허|처방의(?!약)|의사(?:[:：성]|\s+[가-힣]{2,4}$)|약사|조제자|교부번호|의료기관|병원(정보|명)|발행기관|요양기관|피보험자|사업자|사업장|소재지|대표자|상호(?!작용)|차트|접수번호|등록번호|복약상담|e-?mail/i;
 const FACILITY =
   /[가-힣]{2,}(의원|병원|약국|이비인후과|소아과|소아청소년과|정형외과|피부과|비뇨의학과|산부인과|보건소)/;
+/** 도로명 주소와 호수. "가상로 160", "(가상빌딩) 423호" */
+const ADDRESS = /[가-힣]{2,}(?<!으)(로|길)\d{1,4}(번길|[,(]|$)|(^|\D)\d{3,4}호($|[,)])/;
 const AGE =
   /(?<![가-힣])(남|여)[/,(·]*만?\d{1,3}세?|\d{1,3}(세[/,)·]*|[/,)·]+)\(?(남|여)(?![가-힣])/;
 /** 약 이름으로 보이는 줄. 약을 세는 데 쓰지 않고, 약이 있는 곳을 찾고 가리지 않게 하는 데만 쓴다. */
@@ -148,6 +153,7 @@ const isPrivate = ({ text, key }: Line) =>
   (!looksLikeName(text) &&
     (((LABEL.test(key) || LABEL.test(text)) && !(ADVICE.test(key) && !/[:：]/.test(key))) ||
       FACILITY.test(text) ||
+      ADDRESS.test(key) ||
       AGE.test(key)));
 
 const NAME = /^[가-힣]{2,4}$/;
@@ -209,17 +215,23 @@ function findReceiptTop(
   page: OcrPage,
   lineHeight: number,
 ): Zone | 'unreadable' | null {
-  const words = lines.filter(
-    (line) =>
-      RECEIPT.test(line.key) &&
-      !/조제약/.test(line.key) &&
-      line.right - line.left < page.width * 0.45,
-  );
-  const middleX = median(words.map((line) => (line.left + line.right) / 2));
-  const near = words.filter(
-    (line) => Math.abs((line.left + line.right) / 2 - middleX) < page.width * 0.25,
-  );
-  if (near.length < 3) return words.some(({ key }) => TITLE.test(key)) ? 'unreadable' : null;
+  const find = (isWord: (line: Line) => boolean) => {
+    const words = lines.filter(
+      (line) =>
+        isWord(line) && !/조제약/.test(line.key) && line.right - line.left < page.width * 0.45,
+    );
+    const middleX = median(words.map((line) => (line.left + line.right) / 2));
+    const near = words.filter(
+      (line) => Math.abs((line.left + line.right) / 2 - middleX) < page.width * 0.25,
+    );
+    return { words, middleX, near };
+  };
+  let { words, middleX, near } = find(({ key }) => RECEIPT.test(key));
+  if (near.length < 3) {
+    if (words.some(({ key }) => TITLE.test(key))) return 'unreadable';
+    ({ words, middleX, near } = find(isReceipt));
+    if (near.length < 3) return null;
+  }
 
   const edge = lineHeight / 2;
   let left = 0;
@@ -238,7 +250,7 @@ function findReceiptTop(
   const inside = lines.filter((line) => line.left >= left - edge && line.right <= right + edge);
   // 아래쪽 목록이 시작하는 곳까지 모두 가린다. 못 읽은 상호나 이름이 그 사이에 있을 수 있다.
   const middleLabel = near[Math.floor(near.length / 2)]!;
-  const labels = inside.filter((line) => RECEIPT.test(line.key) || isPrivate(line));
+  const labels = inside.filter((line) => isReceipt(line) || isPrivate(line));
   const lastLabel = Math.max(...labels.map((line) => line.bottom));
   const list =
     inside.find(
@@ -318,9 +330,27 @@ export function safeArea(page: OcrPage): SafeArea | null {
     return [at(left, top), at(right, top), at(right, bottom), at(left, bottom)];
   };
   const margin = lineHeight / 3;
+  // 종이가 휘면 제목 줄이 표보다 더 기울어, 제목 바로 위의 줄이 걸쳐 남는다.
+  const aboveHeading = page.lines
+    .filter((line) =>
+      heading?.some(({ text, left }) => text === line.text.trim() && left === line.box.x),
+    )
+    .map(({ box, slope }): Quad => {
+      const end = box.x + box.width * 1.5;
+      const edge = (x: number) =>
+        box.y + (slope ?? 0) * (x - box.x - box.width / 2) - box.height * 0.1;
+      const far = lineHeight * 3;
+      return [
+        { x: box.x, y: edge(box.x) - far },
+        { x: end, y: edge(end) - far },
+        { x: end, y: edge(end) },
+        { x: box.x, y: edge(box.x) },
+      ];
+    });
   return {
     keep: quad({ left: 0, right: page.width, top, bottom }),
     hide: [
+      ...aboveHeading,
       ...(receipt && receipt.bottom > top ? [quad({ ...receipt, top: top - lineHeight })] : []),
       ...[...hidden].map((line) =>
         quad({
