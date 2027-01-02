@@ -133,12 +133,23 @@ test('영수증의 이름표를 덜 읽었거나 약 목록을 못 읽어도 못
   expect(visible(read).join()).not.toMatch(PRIVATE);
 });
 
+test('옆으로 눕거나 뒤집힌 사진은 가릴 곳을 알 수 없어 보내지 않는다', () => {
+  const read = bagPage();
+  const turned = (count: number) => ({
+    ...read,
+    lines: read.lines.map((item, at) => (at < count ? { ...item, slope: null } : item)),
+  });
+  expect(safeArea(turned(read.lines.length))).toBeNull();
+  // 몇 줄만 기울기를 못 쟀으면 그대로 읽는다.
+  expect(safeArea(turned(3))).not.toBeNull();
+});
+
 /** 새 줄을 끼울 때 쓴다. */
 const line = (text: string, x: number, y: number, width: number) => ({
   text,
   confidence: 0.9,
   box: { x, y, width, height: 32 },
-  slope: null,
+  slope: 0,
 });
 
 test('처방전의 표 제목을 읽지 못해도 바로 위의 개인정보는 남지 않는다', () => {

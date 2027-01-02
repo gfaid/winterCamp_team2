@@ -9,6 +9,12 @@ const LONG_LINE = 3;
 /** 전체와 이만큼 넘게 다른 기울기는 잘못 잰 것으로 본다. */
 const SLOPE_OUTLIER = 0.06;
 
+/** 사진이 옆으로 눕거나 뒤집혔는가. 그러면 표의 위쪽이 어디인지 알 수 없어 가릴 수 없다. */
+function isSideways({ lines }: OcrPage): boolean {
+  const words = lines.filter((line) => line.text.replace(/\s+/g, '').length >= 4);
+  return words.filter((line) => line.slope === null).length > words.length / 2;
+}
+
 type Tilt = {
   /** 사진 위의 점을 가운데 세로선 위의 높이로 옮긴다. 같은 행이면 같은 값이 된다. */
   flatten: (point: Point) => number;
@@ -251,7 +257,7 @@ function findReceiptTop(
 export function safeArea(page: OcrPage): SafeArea | null {
   const tilt = measureTilt(page);
   const lines = flatLines(page, tilt);
-  if (lines.length < 4) return null;
+  if (lines.length < 4 || isSideways(page)) return null;
   const lineHeight = median(lines.map((line) => line.bottom - line.top));
 
   const heading = findHeading(lines, lineHeight);

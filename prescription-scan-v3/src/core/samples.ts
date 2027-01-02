@@ -13,7 +13,7 @@ export function page(rows: Cell[][]): OcrPage {
         text,
         confidence,
         box: { x, y: 80 + row * 60 + (column % 2) * 4, width, height: 32 },
-        slope: null,
+        slope: 0,
       })),
     ),
   };
@@ -76,7 +76,7 @@ export function bagPage(side: 'left' | 'right' = 'right'): OcrPage {
     text,
     confidence: 0.8,
     box: { x, y, width, height },
-    slope: null,
+    slope: 0,
   });
   const drug = (name: string, look: string, use: string, y: number) => [
     line(name, table + 40, y, 320),

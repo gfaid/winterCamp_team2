@@ -8,7 +8,7 @@
 
 인식 방법이 달라 서로 덮어쓰지 않고 따로 둔다. 휴대폰에도 나란히 설치된다. 저장한 약 목록과 로그인은 버전마다 따로다.
 
-| | [0.1.1](../prescription-scan/README.md) | [0.2.1](../prescription-scan-v2/README.md) | [0.3.0](../prescription-scan-v3/README.md) |
+| | [0.1.1](../prescription-scan/README.md) | [0.2.1](../prescription-scan-v2/README.md) | [0.3.1](../prescription-scan-v3/README.md) |
 | --- | --- | --- | --- |
 | 폴더 | `prescription-scan` | `prescription-scan-v2` | `prescription-scan-v3` |
 | 휴대폰에 보이는 이름 | 처방약 인식 | 처방약 인식 0.2 | 처방약 인식 0.3 |

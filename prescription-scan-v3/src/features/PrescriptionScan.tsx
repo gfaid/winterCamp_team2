@@ -80,6 +80,7 @@ export function PrescriptionScan({ deps, visitId, onDone, onClose }: Props) {
           </Notice>
           <Card>
             <AppText variant="key">이렇게 하면 잘 읽혀요</AppText>
+            <AppText>· 글자가 똑바로 보이는 방향으로 찍어요.</AppText>
             <AppText>· 그림자가 지지 않는 밝은 곳에서 찍어요.</AppText>
             <AppText>· 접힌 곳을 펴고 평평하게 놓아요.</AppText>
             <AppText>· 글자가 흐리지 않게 휴대폰을 가만히 들어요.</AppText>

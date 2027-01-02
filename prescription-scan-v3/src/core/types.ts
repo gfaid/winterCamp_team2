@@ -14,7 +14,7 @@ export type OcrLine = {
   confidence: number | null;
   /** 줄이 기울었으면 가운데는 그대로 두고 반듯하게 돌려놓은 크기 */
   box: Box;
-  /** 오른쪽으로 1픽셀 갈 때 내려가는 픽셀. 반듯하면 0 */
+  /** 오른쪽으로 1픽셀 갈 때 내려가는 픽셀. 반듯하면 0, 옆으로 눕거나 뒤집혔으면 null */
   slope: number | null;
 };
 
