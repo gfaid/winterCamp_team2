@@ -12,9 +12,14 @@ import { TestSettings } from './TestSettings';
 
 export const MAX_RETAKES = 5;
 
-type Props = { onRead: (draft: Draft) => void; onTypeInstead: () => void };
+type Props = {
+  onRead: (draft: Draft) => void;
+  onTypeInstead: () => void;
+  /** 이미 찍어 둔 사진도 고를 수 있는지 (약 관리 앱) */
+  canPick?: boolean;
+};
 
-export function CaptureScreen({ onRead, onTypeInstead }: Props) {
+export function CaptureScreen({ onRead, onTypeInstead, canPick }: Props) {
   const [failed, setFailed] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [sample, setSample] = useState<SampleQuality>('clear');
@@ -22,8 +27,8 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
   const shoot = useMutation({
     networkMode: 'always',
     gcTime: 0,
-    mutationFn: async () => {
-      const uri = await pickPhoto('camera');
+    mutationFn: async (from: 'camera' | 'library') => {
+      const uri = await pickPhoto(from);
       if (!uri) return null; // 찍지 않고 돌아오면 횟수를 세지 않는다.
       try {
         const reading = await readBag(uri, sample, today());
@@ -64,8 +69,16 @@ export function CaptureScreen({ onRead, onTypeInstead }: Props) {
             label={failed ? '다시 찍기' : '사진 찍기'}
             variant={shoot.error ? 'secondary' : 'primary'}
             loading={shoot.isPending}
-            onPress={() => shoot.mutate()}
+            onPress={() => shoot.mutate('camera')}
           />
+          {canPick ? (
+            <Button
+              label="사진 고르기"
+              variant="outline"
+              disabled={shoot.isPending}
+              onPress={() => shoot.mutate('library')}
+            />
+          ) : null}
           {shoot.error ? typeInstead : null}
         </>
       }
